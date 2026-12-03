@@ -1,1 +1,96 @@
+function applyAllUI() {
+  document.documentElement.style.setProperty("--primary", appState.color || "#1e3a8a");
+  document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
+  renderTable(); renderPool(); renderReports(); renderDecisions(); renderCustomIcons();
+}
+
+function toggleRole() {
+  if (!isAdmin) {
+    const p = prompt("أدخل الرقم السري للمسؤول:");
+    if (p === appState.pin) { isAdmin = true; document.getElementById("roleBtn").innerText = "مسؤول ✅"; applyAllUI(); }
+    else if (p !== null) alert("الرقم السري غير صحيح");
+  } else { isAdmin = false; document.getElementById("roleBtn").innerText = "موظف 🔒"; applyAllUI(); }
+}
+
+function editShiftTime() {
+  const val = prompt("أدخل توقيت الوردية وعدد الساعات:", appState.shiftTimes[currentShift]);
+  if (val && val.trim()) { appState.shiftTimes[currentShift] = val.trim(); renderTable(); saveToCloud(); }
+}
+
+function openAssign(rKey, rTitle) {
+  assignKey = `m${currentMachine}_s${currentShift}_${rKey}`;
+  document.getElementById("assignTitle").innerText = `تعيين في: ${rTitle}`;
+  document.getElementById("assignName").value = ""; document.getElementById("assignComp").value = "";
+  document.getElementById("savedStaffSelect").innerHTML = `<option value="">-- اختر موظفاً محفوظاً --</option>` + appState.staffPool.map((s, i) => `<option value="${i}">${s.name} (${s.comp}) - ${s.role}</option>`).join("");
+  openView("assignModal");
+}
+
+function fillFromPool() {
+  const idx = document.getElementById("savedStaffSelect").value;
+  if (idx !== "") { document.getElementById("assignName").value = appState.staffPool[idx].name; document.getElementById("assignComp").value = appState.staffPool[idx].comp; }
+}
+
+function confirmAssign() {
+  const name = document.getElementById("assignName").value.trim(), comp = document.getElementById("assignComp").value.trim();
+  if (!name && !comp) return alert("أدخل الاسم أو الرقم");
+  if (!appState.schedule[assignKey]) appState.schedule[assignKey] = [];
+  appState.schedule[assignKey].push({ name: name || "بدون اسم", comp: comp || "—" });
+  goHome(); renderTable(); saveToCloud();
+}
+
+function removeAssigned(key, idx) { appState.schedule[key].splice(idx, 1); renderTable(); saveToCloud(); }
+
+function addToPool() {
+  const name = document.getElementById("poolName").value.trim(), comp = document.getElementById("poolComp").value.trim(), role = document.getElementById("poolRole").value;
+  if (!name) return alert("اكتب اسم الموظف");
+  appState.staffPool.push({ name, comp: comp || "—", role });
+  document.getElementById("poolName").value = ""; document.getElementById("poolComp").value = "";
+  renderPool(); saveToCloud();
+}
+
+function renderPool() {
+  document.getElementById("poolList").innerHTML = appState.staffPool.map((s, i) => `<div class="item-card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${s.name}</strong> (${s.comp})<br><small style="color:var(--green);">${s.role}</small></div><button class="del-btn" onclick="appState.staffPool.splice(${i},1);renderPool();saveToCloud();">حذف</button></div>`).join("");
+}
+
+function setThemeColor(c) { appState.color = c; applyAllUI(); saveToCloud(); }
+function changePin() {
+  const np = document.getElementById("newAdminPin").value.trim();
+  if (np.length < 3) return alert("أدخل 3 أرقام على الأقل");
+  appState.pin = np; document.getElementById("newAdminPin").value = ""; saveToCloud(); alert("تم تغيير الرقم السري");
+}
+
+function addCustomIcon() {
+  const emoji = document.getElementById("newIconEmoji").value.trim() || "📌", title = document.getElementById("newIconTitle").value.trim(), body = document.getElementById("newIconBody").value.trim();
+  if (!title) return alert("اكتب اسم الأيقونة");
+  appState.customIcons.push({ emoji, title, body: body || "لا يوجد محتوى." });
+  document.getElementById("newIconEmoji").value = ""; document.getElementById("newIconTitle").value = ""; document.getElementById("newIconBody").value = "";
+  renderCustomIcons(); saveToCloud();
+}
+
+function renderCustomIcons() {
+  document.getElementById("customIconsGrid").innerHTML = appState.customIcons.map((ic, i) => `<div class="icon-card" onclick="openCustomPage(${i})"><span class="icon-emoji">${ic.emoji}</span><div class="icon-title">${ic.title}</div></div>`).join("");
+  document.getElementById("customIconsManage").innerHTML = appState.customIcons.map((ic, i) => `<div class="item-card" style="display:flex;justify-content:space-between;"><span>${ic.emoji} ${ic.title}</span><button class="del-btn" onclick="appState.customIcons.splice(${i},1);renderCustomIcons();saveToCloud();">حذف</button></div>`).join("");
+}
+
+function openCustomPage(i) { const ic = appState.customIcons[i]; document.getElementById("customPageTitle").innerText = `${ic.emoji} ${ic.title}`; document.getElementById("customPageContent").innerText = ic.body; openView("customPageView"); }
+
+function addReport() {
+  const machine = document.getElementById("repMachine").value, done = document.getElementById("repDone").value.trim(), dropped = document.getElementById("repDropped").value.trim();
+  if (!done && !dropped) return alert("اكتب تفاصيل التقرير");
+  appState.reports.unshift({ machine, done: done || "—", dropped: dropped || "—", date: new Date().toLocaleString("ar-SA") });
+  document.getElementById("repDone").value = ""; document.getElementById("repDropped").value = ""; renderReports(); saveToCloud();
+}
+
+function renderReports() { document.getElementById("reportsList").innerHTML = appState.reports.map(r => `<div class="item-card"><strong>${r.machine}</strong> (${r.date})<br>✅ المنجز: ${r.done}<br>⛔ المستغنى عنه: ${r.dropped}</div>`).join(""); }
+
+function addDecision() {
+  const text = document.getElementById("decisionText").value.trim();
+  if (!text) return alert("اكتب القرار");
+  appState.decisions.unshift({ text, date: new Date().toLocaleString("ar-SA") });
+  document.getElementById("decisionText").value = ""; renderDecisions(); saveToCloud();
+}
+
+function renderDecisions() { document.getElementById("decisionsList").innerHTML = appState.decisions.map(d => `<div class="item-card" style="border-right:4px solid var(--green);"><small>${d.date}</small><div style="font-weight:700;margin-top:3px;">${d.text}</div></div>`).join("") || `<div class="item-card">لا توجد قرارات حالياً.</div>`; }
+
+syncFromCloud();
 
