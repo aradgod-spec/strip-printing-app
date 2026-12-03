@@ -1,1 +1,16 @@
+{
+  "name": "قسم الطباعة الشريطية",
+  "short_name": "الطباعة الشريطية",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
 
