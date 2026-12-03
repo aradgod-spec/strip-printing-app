@@ -370,3 +370,59 @@
       document.getElementById("customIconsManage").innerHTML = appState.customIcons.map((ic, i) => `
         <div class="item-card" style="display:flex;justify-content:space-between;">
           <span>${ic.emoji} ${ic.title}</span>
+        </div>`).join("");
+    }
+
+    function openCustomPage(i) {
+      const ic = appState.customIcons[i];
+      document.getElementById("customPageTitle").innerText = `${ic.emoji} ${ic.title}`;
+      document.getElementById("customPageContent").innerText = ic.body;
+      openView("customPageView");
+    }
+
+    function addReport() {
+      const machine = document.getElementById("repMachine").value;
+      const done = document.getElementById("repDone").value.trim();
+      const dropped = document.getElementById("repDropped").value.trim();
+      if (!done && !dropped) return alert("اكتب تفاصيل التقرير");
+      appState.reports.unshift({ machine, done: done || "—", dropped: dropped || "—", date: new Date().toLocaleString("ar-SA") });
+      document.getElementById("repDone").value = "";
+      document.getElementById("repDropped").value = "";
+      renderReports(); saveToCloud();
+    }
+
+    function renderReports() {
+      document.getElementById("reportsList").innerHTML = appState.reports.map(r => `
+        <div class="item-card"><strong>${r.machine}</strong> (${r.date})<br>✅ المنجز: ${r.done}<br>⛔ المستغنى عنه: ${r.dropped}</div>
+      `).join("");
+    }
+
+    function addDecision() {
+      const text = document.getElementById("decisionText").value.trim();
+      if (!text) return alert("اكتب القرار");
+      appState.decisions.unshift({ text, date: new Date().toLocaleString("ar-SA") });
+      document.getElementById("decisionText").value = "";
+      renderDecisions(); saveToCloud();
+    }
+
+    function renderDecisions() {
+      document.getElementById("decisionsList").innerHTML = appState.decisions.map(d => `
+        <div class="item-card" style="border-right:4px solid var(--green);"><small>${d.date}</small><div style="font-weight:700;margin-top:3px;">${d.text}</div></div>
+      `).join("") || `<div class="item-card">لا توجد قرارات حالياً.</div>`;
+    }
+
+    function openView(id) {
+      document.getElementById("homeView").style.display = "none";
+      document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function goHome() {
+      document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
+      document.getElementById("homeView").style.display = "block";
+    }
+
+    syncFromCloud();
+  </script>
+</body>
+</html>
