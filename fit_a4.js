@@ -1,4 +1,4 @@
-// إصلاح ظهور ورقة الطباعة A4 ومنع تداخل النصوص عند التصدير كـ PDF
+// ضبط طباعة A4 ومنع تداخل البيانات
 const singlePagePrintCss = document.createElement("style");
 singlePagePrintCss.innerHTML = `
   @page {
@@ -44,8 +44,32 @@ singlePagePrintCss.innerHTML = `
 `;
 document.head.appendChild(singlePagePrintCss);
 
-// تسجيل مشغل التطبيق (PWA) لكي يظهر زر التثبيت في الجوال
+// تشغيل مشغل التثبيت الحقيقي sw.js وإظهار زر التثبيت في أعلى الشاشة
 if ("serviceWorker" in navigator) {
-  const swBlob = new Blob([`self.addEventListener('fetch', function(e) {});`], { type: "application/javascript" });
-  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
 }
+
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const headerActions = document.querySelector(".header-actions");
+  if (headerActions && !document.getElementById("installAppBtn")) {
+    const btn = document.createElement("button");
+    btn.id = "installAppBtn";
+    btn.className = "role-badge";
+    btn.style.background = "#15803d";
+    btn.innerText = "📲 تثبيت";
+    btn.onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        btn.remove();
+      }
+    };
+    headerActions.prepend(btn);
+  }
+});
