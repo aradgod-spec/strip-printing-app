@@ -10,7 +10,8 @@
   <header>
     <h1>🖨️ قسم الطباعة الشريطية</h1>
     <div class="header-actions">
-      <button class="role-badge" onclick="syncFromCloud(true)">🔄 تحديث</button>
+      <button class="role-badge" onclick="toggleDarkMode()" id="darkBtn">🌙</button>
+      <button class="role-badge" onclick="syncFromCloud(true)">🔄</button>
       <button class="role-badge" onclick="toggleRole()" id="roleBtn">موظف 🔒</button>
     </div>
   </header>
@@ -18,6 +19,7 @@
   <div class="container">
     <div class="sync-status" id="syncLabel">جاري المزامنة...</div>
 
+    <!-- الصفحة الرئيسية (الأم) -->
     <div id="homeView">
       <div class="machine-box">
         <div class="machine-tabs">
@@ -42,15 +44,80 @@
         <div id="rolesContainer"></div>
       </div>
 
-      <div class="icons-grid">
-        <div class="icon-card" onclick="openView('reportView')"><span class="icon-emoji">📝</span><div class="icon-title">التقارير اليومية</div></div>
-        <div class="icon-card" onclick="openView('decisionsView')"><span class="icon-emoji">📢</span><div class="icon-title">قرارات المسؤول</div></div>
-        <div class="icon-card admin-only hidden" onclick="openView('staffPoolView')"><span class="icon-emoji">👥</span><div class="icon-title">سجل الموظفين</div></div>
-        <div class="icon-card admin-only hidden" onclick="openView('settingsView')"><span class="icon-emoji">⚙️</span><div class="icon-title">الإعدادات والتحكم</div></div>
+      <!-- شبكة الأيقونات الدائرية الواضحة -->
+      <div class="circle-grid">
+        <div class="circle-item" onclick="openAdminPanel()">
+          <div class="circle-btn" style="border-color:#b45309;">👑</div>
+          <span class="circle-label">المسؤول</span>
+        </div>
+        <div class="circle-item" onclick="openView('leaderView')">
+          <div class="circle-btn" style="border-color:#1e3a8a;">🎛️</div>
+          <span class="circle-label">قائد الآلة</span>
+        </div>
+        <div class="circle-item" onclick="openView('feederView')">
+          <div class="circle-btn" style="border-color:#15803d;">🔄</div>
+          <span class="circle-label">وحدة التغذية</span>
+        </div>
+        <div class="circle-item" onclick="openView('maintView')">
+          <div class="circle-btn" style="border-color:#dc2626;">🛠️</div>
+          <span class="circle-label">الصيانة</span>
+        </div>
+        <div class="circle-item" onclick="openView('reportView')">
+          <div class="circle-btn" style="border-color:#0284c7;">📝</div>
+          <span class="circle-label">التقارير اليومية</span>
+        </div>
+        <div class="circle-item" onclick="openView('decisionsView')">
+          <div class="circle-btn" style="border-color:#7c3aed;">📢</div>
+          <span class="circle-label">القرارات</span>
+        </div>
       </div>
-      <div class="icons-grid" id="customIconsGrid" style="margin-top:10px;"></div>
+      <div class="circle-grid" id="customIconsGrid"></div>
     </div>
 
+    <!-- 1. نافذة المسؤول والملخصات -->
+    <div id="adminPanelView" class="sub-view">
+      <div class="back-bar"><strong>👑 لوحة المسؤول والملخصات</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div id="adminSummaryBox" class="item-card" style="border-right:4px solid var(--primary); margin-bottom:10px;"></div>
+      <button class="submit-btn" style="background:var(--green);" onclick="openView('staffPoolView')">👥 إدارة سجل الموظفين</button>
+      <button class="submit-btn" onclick="openView('settingsView')">⚙️ الإعدادات والألوان والرقم السري</button>
+    </div>
+
+    <!-- 2. نافذة قائد الآلة -->
+    <div id="leaderView" class="sub-view">
+      <div class="back-bar"><strong>🎛️ قائد الآلة (إرسال لوحدة التغذية)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div id="leaderContainer"></div>
+    </div>
+
+    <!-- 3. نافذة وحدة التغذية -->
+    <div id="feederView" class="sub-view">
+      <div class="back-bar"><strong>🔄 وحدة التغذية (الطلبات الواردة)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div id="feederContainer"></div>
+    </div>
+
+    <!-- 4. نافذة الصيانة -->
+    <div id="maintView" class="sub-view">
+      <div class="back-bar"><strong>🛠️ قسم الصيانة</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div id="maintContainer"></div>
+    </div>
+
+    <!-- 5. نافذة التقارير اليومية -->
+    <div id="reportView" class="sub-view">
+      <div class="back-bar"><strong>📝 التقارير اليومية</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <select id="repMachine"><option value="آلة كومباكتا 1">آلة كومباكتا 1</option><option value="آلة كومباكتا 2">آلة كومباكتا 2</option><option value="آلة الروتمان">آلة الروتمان</option></select>
+      <textarea id="repDone" rows="2" placeholder="ما تم إنجازه اليوم..."></textarea>
+      <textarea id="repDropped" rows="2" placeholder="ما تم الاستغناء عنه..."></textarea>
+      <button class="submit-btn" onclick="addReport()">إرسال التقرير</button>
+      <div id="reportsList"></div>
+    </div>
+
+    <!-- 6. نافذة القرارات -->
+    <div id="decisionsView" class="sub-view">
+      <div class="back-bar"><strong>📢 قرارات المسؤول</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div class="admin-only hidden"><textarea id="decisionText" rows="2" placeholder="اكتب القرار..."></textarea><button class="submit-btn" onclick="addDecision()">نشر القرار</button></div>
+      <div id="decisionsList"></div>
+    </div>
+
+    <!-- النوافذ المساعدة للمسؤول -->
     <div id="assignModal" class="sub-view">
       <div class="back-bar"><strong style="color:var(--green);" id="assignTitle">تعيين موظف</strong><button class="back-btn" onclick="goHome()">إلغاء ✖</button></div>
       <select id="savedStaffSelect" onchange="fillFromPool()"></select>
@@ -60,7 +127,7 @@
     </div>
 
     <div id="staffPoolView" class="sub-view">
-      <div class="back-bar"><strong>👥 سجل الموظفين الدائم</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div class="back-bar"><strong>👥 سجل الموظفين الدائم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div>
       <input type="text" id="poolName" placeholder="اسم الموظف..." />
       <input type="text" id="poolComp" placeholder="رقم الكمبيوتر..." />
       <select id="poolRole">
@@ -71,23 +138,8 @@
       <div id="poolList"></div>
     </div>
 
-    <div id="reportView" class="sub-view">
-      <div class="back-bar"><strong>📝 التقارير اليومية</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
-      <select id="repMachine"><option value="آلة كومباكتا 1">آلة كومباكتا 1</option><option value="آلة كومباكتا 2">آلة كومباكتا 2</option><option value="آلة الروتمان">آلة الروتمان</option></select>
-      <textarea id="repDone" rows="2" placeholder="ما تم إنجازه..."></textarea>
-      <textarea id="repDropped" rows="2" placeholder="ما تم الاستغناء عنه..."></textarea>
-      <button class="submit-btn" onclick="addReport()">إرسال التقرير</button>
-      <div id="reportsList"></div>
-    </div>
-
-    <div id="decisionsView" class="sub-view">
-      <div class="back-bar"><strong>📢 قرارات المسؤول</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
-      <div class="admin-only hidden"><textarea id="decisionText" rows="2" placeholder="اكتب القرار..."></textarea><button class="submit-btn" onclick="addDecision()">نشر القرار</button></div>
-      <div id="decisionsList"></div>
-    </div>
-
     <div id="settingsView" class="sub-view">
-      <div class="back-bar"><strong>⚙️ الإعدادات والتحكم</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div class="back-bar"><strong>⚙️ الإعدادات والتحكم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div>
       <label><strong>1. لون التطبيق:</strong></label>
       <div class="color-row">
         <div class="color-dot" style="background:#1e3a8a;" onclick="setThemeColor('#1e3a8a')"></div>
@@ -98,8 +150,8 @@
       <label><strong>2. تغيير الرقم السري:</strong></label>
       <input type="text" id="newAdminPin" placeholder="الرقم السري الجديد..." />
       <button class="submit-btn" onclick="changePin()">حفظ الرقم السري</button>
-      <label><strong>3. إضافة أيقونة جديدة:</strong></label>
-      <input type="text" id="newIconEmoji" placeholder="الرمز (مثال: 🛠️)" />
+      <label><strong>3. إضافة أيقونة دائرية جديدة:</strong></label>
+      <input type="text" id="newIconEmoji" placeholder="الرمز (مثال: 📊)" />
       <input type="text" id="newIconTitle" placeholder="اسم الأيقونة..." />
       <textarea id="newIconBody" rows="2" placeholder="المحتوى..."></textarea>
       <button class="submit-btn" style="background:var(--green);" onclick="addCustomIcon()">+ إضافة الأيقونة</button>
@@ -112,7 +164,11 @@
     </div>
   </div>
 
+  <!-- ربط كل ملف مستقل لوحده -->
   <script src="data.js"></script>
   <script src="admin.js"></script>
+  <script src="leader.js"></script>
+  <script src="feeder.js"></script>
+  <script src="maint.js"></script>
 </body>
 </html>
