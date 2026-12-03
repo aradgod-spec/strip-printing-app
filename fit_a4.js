@@ -1,3 +1,4 @@
+// إصلاح ظهور ورقة الطباعة A4 ومنع تداخل النصوص عند التصدير كـ PDF
 const singlePagePrintCss = document.createElement("style");
 singlePagePrintCss.innerHTML = `
   @page {
@@ -5,23 +6,27 @@ singlePagePrintCss.innerHTML = `
     margin: 5mm;
   }
   @media print {
-    html, body {
-      width: 287mm !important;
-      min-width: 287mm !important;
-      height: auto !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      background: #fff !important;
-      zoom: 1 !important;
+    body * {
+      visibility: hidden !important;
+    }
+    #a4PrintSheet, #a4PrintSheet * {
+      visibility: visible !important;
     }
     #a4PrintSheet {
-      position: static !important;
+      display: block !important;
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
       width: 287mm !important;
       min-width: 287mm !important;
-      margin: 0 auto !important;
+      background: #ffffff !important;
+      color: #000000 !important;
       padding: 2mm !important;
+      margin: 0 !important;
       box-sizing: border-box !important;
       transform: none !important;
+      z-index: 99999 !important;
     }
     #a4PrintSheet table {
       width: 100% !important;
@@ -39,8 +44,8 @@ singlePagePrintCss.innerHTML = `
 `;
 document.head.appendChild(singlePagePrintCss);
 
+// تسجيل مشغل التطبيق (PWA) لكي يظهر زر التثبيت في الجوال
 if ("serviceWorker" in navigator) {
   const swBlob = new Blob([`self.addEventListener('fetch', function(e) {});`], { type: "application/javascript" });
   navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
 }
-
