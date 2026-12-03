@@ -1,54 +1,12 @@
-<body><!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>قسم الطباعة الشريطية</title>
-  <style>
-    :root { --primary: #1e3a8a; --green: #15803d; --green-bg: #dcfce7; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); max-width: 100vw; overflow-x: hidden; padding-bottom: 35px; }
-    header { background: var(--primary); color: #fff; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
-    header h1 { font-size: 1.02rem; }
-    .header-actions { display: flex; gap: 6px; align-items: center; }
-    .role-badge { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.5); color: #fff; padding: 5px 9px; border-radius: 18px; font-size: 0.72rem; cursor: pointer; }
-    .container { width: 100%; max-width: 480px; margin: 0 auto; padding: 10px; }
-    .machine-box, .sub-view { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: 0 3px 10px rgba(0,0,0,0.06); border: 1px solid var(--border); margin-bottom: 14px; }
-    .machine-tabs, .shift-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
-    .machine-tab { background: #f8fafc; border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 3px; font-size: 0.75rem; font-weight: 700; color: var(--muted); cursor: pointer; text-align: center; }
-    .machine-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .shift-tab { background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; padding: 6px 2px; font-size: 0.71rem; font-weight: 700; color: var(--text); cursor: pointer; text-align: center; }
-    .shift-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-    .machine-header { display: flex; justify-content: space-between; align-items: center; background: #eff6ff; padding: 7px 10px; border-radius: 8px; margin-bottom: 8px; }
-    .machine-title { font-size: 0.9rem; font-weight: 800; color: var(--primary); }
-    .nav-btn { background: #fff; border: 1px solid var(--border); color: var(--primary); width: 28px; height: 28px; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    .shift-time-bar { background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 0.76rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; color: var(--primary); }
-    .role-section { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; overflow: hidden; }
-    .role-header { background: var(--green-bg); color: var(--green); font-weight: 800; font-size: 0.79rem; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #bbf7d0; }
-    .slot-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-bottom: 1px solid #f1f5f9; font-size: 0.78rem; }
-    .slot-row:last-child { border-bottom: none; }
-    .comp-num { background: #f1f5f9; border: 1px solid var(--border); padding: 2px 8px; border-radius: 5px; font-family: monospace; font-size: 0.74rem; min-width: 68px; text-align: center; }
-    .empty-name { color: #94a3b8; font-size: 0.73rem; }
-    .icons-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
-    .icon-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 8px; text-align: center; cursor: pointer; }
-    .icon-emoji { font-size: 1.6rem; margin-bottom: 4px; display: block; }
-    .icon-title { font-size: 0.84rem; font-weight: 700; }
-    .sub-view { display: none; }
-    .sub-view.active { display: block; }
-    .back-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-    .back-btn { background: #e2e8f0; border: none; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-    .sm-btn { background: var(--primary); color: #fff; border: none; padding: 4px 8px; border-radius: 6px; font-size: 0.71rem; font-weight: 700; cursor: pointer; }
-    .del-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; margin-right: 4px; }
-    input, textarea, select { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.82rem; margin-top: 4px; margin-bottom: 8px; }
-    .submit-btn { width: 100%; background: var(--primary); color: #fff; border: none; padding: 9px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
-    .item-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 9px; margin-top: 8px; font-size: 0.78rem; }
-    .color-row { display: flex; gap: 8px; margin: 8px 0 12px; }
-    .color-dot { width: 32px; height: 32px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; }
-    .hidden { display: none !important; }
-    .sync-status { font-size: 0.68rem; text-align: center; color: var(--muted); margin-bottom: 6px; }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
-
+<body>
   <header>
     <h1>🖨️ قسم الطباعة الشريطية</h1>
     <div class="header-actions">
@@ -58,7 +16,7 @@
   </header>
 
   <div class="container">
-    <div class="sync-status" id="syncLabel">جاري المزامنة مع السحابة...</div>
+    <div class="sync-status" id="syncLabel">جاري المزامنة...</div>
 
     <div id="homeView">
       <div class="machine-box">
@@ -67,412 +25,94 @@
           <div class="machine-tab" onclick="selectMachine(1)" id="tab-1">آلة كومباكتا 2</div>
           <div class="machine-tab" onclick="selectMachine(2)" id="tab-2">آلة الروتمان</div>
         </div>
-
         <div class="machine-header">
           <button class="nav-btn" onclick="prevMachine()">❮</button>
           <span class="machine-title" id="currentMachineName">آلة كومباكتا 1</span>
           <button class="nav-btn" onclick="nextMachine()">❯</button>
         </div>
-
         <div class="shift-tabs">
           <div class="shift-tab active" onclick="selectShift(0)" id="shift-0">الصباح</div>
           <div class="shift-tab" onclick="selectShift(1)" id="shift-1">مساء</div>
           <div class="shift-tab" onclick="selectShift(2)" id="shift-2">الليل</div>
         </div>
-
         <div class="shift-time-bar">
           <span id="shiftTimeDisplay">06:00 إلى 14:00 (8 ساعات)</span>
           <button class="sm-btn admin-only hidden" onclick="editShiftTime()">✏️ تعديل الوقت</button>
         </div>
-
         <div id="rolesContainer"></div>
       </div>
 
-      <div class="icons-grid" id="mainIconsGrid">
-        <div class="icon-card" onclick="openView('reportView')">
-          <span class="icon-emoji">📝</span>
-          <div class="icon-title">التقارير اليومية</div>
-        </div>
-        <div class="icon-card" onclick="openView('decisionsView')">
-          <span class="icon-emoji">📢</span>
-          <div class="icon-title">قرارات المسؤول</div>
-        </div>
-        <div class="icon-card admin-only hidden" onclick="openView('staffPoolView')">
-          <span class="icon-emoji">👥</span>
-          <div class="icon-title">سجل الموظفين</div>
-        </div>
-        <div class="icon-card admin-only hidden" onclick="openView('settingsView')">
-          <span class="icon-emoji">⚙️</span>
-          <div class="icon-title">الإعدادات والتحكم</div>
-        </div>
+      <div class="icons-grid">
+        <div class="icon-card" onclick="openView('reportView')"><span class="icon-emoji">📝</span><div class="icon-title">التقارير اليومية</div></div>
+        <div class="icon-card" onclick="openView('decisionsView')"><span class="icon-emoji">📢</span><div class="icon-title">قرارات المسؤول</div></div>
+        <div class="icon-card admin-only hidden" onclick="openView('staffPoolView')"><span class="icon-emoji">👥</span><div class="icon-title">سجل الموظفين</div></div>
+        <div class="icon-card admin-only hidden" onclick="openView('settingsView')"><span class="icon-emoji">⚙️</span><div class="icon-title">الإعدادات والتحكم</div></div>
       </div>
       <div class="icons-grid" id="customIconsGrid" style="margin-top:10px;"></div>
     </div>
 
     <div id="assignModal" class="sub-view">
-      <div class="back-bar">
-        <strong style="color:var(--green);" id="assignTitle">تعيين موظف</strong>
-        <button class="back-btn" onclick="goHome()">إلغاء ✖</button>
-      </div>
-      <label>اختر من سجل الموظفين المحفوظ:</label>
+      <div class="back-bar"><strong style="color:var(--green);" id="assignTitle">تعيين موظف</strong><button class="back-btn" onclick="goHome()">إلغاء ✖</button></div>
       <select id="savedStaffSelect" onchange="fillFromPool()"></select>
-      <label>أو اكتب الاسم مباشرة:</label>
       <input type="text" id="assignName" placeholder="الاسم..." />
-      <label>رقم الكمبيوتر:</label>
       <input type="text" id="assignComp" placeholder="رقم الكمبيوتر..." />
-      <button class="submit-btn" style="background:var(--green);" onclick="confirmAssign()">اعتماد وحفظ في السحابة</button>
+      <button class="submit-btn" style="background:var(--green);" onclick="confirmAssign()">اعتماد وحفظ</button>
     </div>
 
     <div id="staffPoolView" class="sub-view">
-      <div class="back-bar">
-        <strong>👥 قاعدة بيانات الموظفين الدائمة</strong>
-        <button class="back-btn" onclick="goHome()">رجوع ↩</button>
-      </div>
-      <input type="text" id="poolName" placeholder="اسم الموظف الكامل..." />
-      <input type="text" id="poolComp" placeholder="رقم الكمبيوتر (الوظيفي)..." />
+      <div class="back-bar"><strong>👥 سجل الموظفين الدائم</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <input type="text" id="poolName" placeholder="اسم الموظف..." />
+      <input type="text" id="poolComp" placeholder="رقم الكمبيوتر..." />
       <select id="poolRole">
-        <option value="مشغل آلة أول">مشغل آلة أول</option>
-        <option value="مشغل آلة">مشغل آلة</option>
-        <option value="مساعد فني">مساعد فني</option>
-        <option value="عامل ستيكر">عامل ستيكر</option>
-        <option value="المسؤول">المسؤول</option>
-        <option value="عامل يومي">عامل يومي</option>
+        <option value="مشغل آلة أول">مشغل آلة أول</option><option value="مشغل آلة">مشغل آلة</option><option value="مساعد فني">مساعد فني</option>
+        <option value="عامل ستيكر">عامل ستيكر</option><option value="المسؤول">المسؤول</option><option value="عامل يومي">عامل يومي</option>
       </select>
-      <button class="submit-btn" style="background:var(--green);" onclick="addToPool()">+ حفظ الموظف في السجل</button>
+      <button class="submit-btn" style="background:var(--green);" onclick="addToPool()">+ حفظ في السجل</button>
       <div id="poolList"></div>
     </div>
+
     <div id="reportView" class="sub-view">
-      <div class="back-bar">
-        <strong>📝 التقارير اليومية</strong>
-        <button class="back-btn" onclick="goHome()">رجوع ↩</button>
-      </div>
-      <select id="repMachine">
-        <option value="آلة كومباكتا 1">آلة كومباكتا 1</option>
-        <option value="آلة كومباكتا 2">آلة كومباكتا 2</option>
-        <option value="آلة الروتمان">آلة الروتمان</option>
-      </select>
-      <textarea id="repDone" rows="2" placeholder="ما تم إنجازه اليوم..."></textarea>
-      <textarea id="repDropped" rows="2" placeholder="ما تم الاستغناء عنه / إيقافه..."></textarea>
-      <button class="submit-btn" onclick="addReport()">إرسال التقرير للسحابة</button>
+      <div class="back-bar"><strong>📝 التقارير اليومية</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <select id="repMachine"><option value="آلة كومباكتا 1">آلة كومباكتا 1</option><option value="آلة كومباكتا 2">آلة كومباكتا 2</option><option value="آلة الروتمان">آلة الروتمان</option></select>
+      <textarea id="repDone" rows="2" placeholder="ما تم إنجازه..."></textarea>
+      <textarea id="repDropped" rows="2" placeholder="ما تم الاستغناء عنه..."></textarea>
+      <button class="submit-btn" onclick="addReport()">إرسال التقرير</button>
       <div id="reportsList"></div>
     </div>
 
     <div id="decisionsView" class="sub-view">
-      <div class="back-bar">
-        <strong>📢 قرارات المسؤول</strong>
-        <button class="back-btn" onclick="goHome()">رجوع ↩</button>
-      </div>
-      <div class="admin-only hidden">
-        <textarea id="decisionText" rows="2" placeholder="اكتب نص القرار للفريق..."></textarea>
-        <button class="submit-btn" onclick="addDecision()">نشر القرار للجميع</button>
-      </div>
+      <div class="back-bar"><strong>📢 قرارات المسؤول</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div class="admin-only hidden"><textarea id="decisionText" rows="2" placeholder="اكتب القرار..."></textarea><button class="submit-btn" onclick="addDecision()">نشر القرار</button></div>
       <div id="decisionsList"></div>
     </div>
 
     <div id="settingsView" class="sub-view">
-      <div class="back-bar">
-        <strong>⚙️ الإعدادات والتحكم الكامل</strong>
-        <button class="back-btn" onclick="goHome()">رجوع ↩</button>
-      </div>
-      <label><strong>1. تغيير لون التطبيق الرئيسي:</strong></label>
+      <div class="back-bar"><strong>⚙️ الإعدادات والتحكم</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <label><strong>1. لون التطبيق:</strong></label>
       <div class="color-row">
         <div class="color-dot" style="background:#1e3a8a;" onclick="setThemeColor('#1e3a8a')"></div>
         <div class="color-dot" style="background:#15803d;" onclick="setThemeColor('#15803d')"></div>
         <div class="color-dot" style="background:#0f172a;" onclick="setThemeColor('#0f172a')"></div>
         <div class="color-dot" style="background:#b45309;" onclick="setThemeColor('#b45309')"></div>
-        <div class="color-dot" style="background:#6d28d9;" onclick="setThemeColor('#6d28d9')"></div>
       </div>
-
-      <label><strong>2. تغيير الرقم السري للمسؤول:</strong></label>
-      <input type="text" id="newAdminPin" placeholder="أدخل الرقم السري الجديد..." />
-      <button class="submit-btn" onclick="changePin()">حفظ الرقم السري الجديد</button>
-
-      <label><strong>3. إضافة أيقونة / قسم جديد للصفحة الرئيسية:</strong></label>
-      <input type="text" id="newIconEmoji" placeholder="الرمز التعبيري (مثال: 🛠️ أو 📊)" />
-      <input type="text" id="newIconTitle" placeholder="اسم الأيقونة (مثال: الصيانة الدورية)" />
-      <textarea id="newIconBody" rows="2" placeholder="المحتوى أو التعليمات داخل القسم..."></textarea>
-      <button class="submit-btn" style="background:var(--green);" onclick="addCustomIcon()">+ إضافة الأيقونة ونشرها</button>
+      <label><strong>2. تغيير الرقم السري:</strong></label>
+      <input type="text" id="newAdminPin" placeholder="الرقم السري الجديد..." />
+      <button class="submit-btn" onclick="changePin()">حفظ الرقم السري</button>
+      <label><strong>3. إضافة أيقونة جديدة:</strong></label>
+      <input type="text" id="newIconEmoji" placeholder="الرمز (مثال: 🛠️)" />
+      <input type="text" id="newIconTitle" placeholder="اسم الأيقونة..." />
+      <textarea id="newIconBody" rows="2" placeholder="المحتوى..."></textarea>
+      <button class="submit-btn" style="background:var(--green);" onclick="addCustomIcon()">+ إضافة الأيقونة</button>
       <div id="customIconsManage"></div>
     </div>
 
     <div id="customPageView" class="sub-view">
-      <div class="back-bar">
-        <strong id="customPageTitle">قسم مخصص</strong>
-        <button class="back-btn" onclick="goHome()">رجوع ↩</button>
-      </div>
-      <div class="item-card" id="customPageContent" style="white-space:pre-line; line-height:1.6;"></div>
+      <div class="back-bar"><strong id="customPageTitle">قسم مخصص</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
+      <div class="item-card" id="customPageContent" style="white-space:pre-line;"></div>
     </div>
   </div>
-  <script>
-    const SB_URL = "https://bqaubiuuhvcofusmjzrw.supabase.co";
-    const SB_KEY = "sb_publishable_E7CjuvdvMNf54PjyuolviA_gYVpmB5O";
 
-    const machineNames = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-    const roleHeaders = [
-      { key: "op_first", title: "مشغل آلة أول", en: "Operators first" },
-      { key: "op_machine", title: "مشغل آلة", en: "Operators Machine" },
-      { key: "tech_assist", title: "مساعد فني", en: "Assistant Technician" },
-      { key: "sticker", title: "عامل ستيكر", en: "Receivers" },
-      { key: "supervisor", title: "المسؤول", en: "Shift Supervisor" },
-      { key: "daily", title: "عامل يومي", en: "Daily Work" }
-    ];
-
-    let appState = {
-      pin: "1234",
-      color: "#1e3a8a",
-      shiftTimes: ["06:00 إلى 14:00 (8 ساعات)", "14:00 إلى 22:00 (8 ساعات)", "22:00 إلى 06:00 (8 ساعات)"],
-      schedule: {},
-      staffPool: [],
-      reports: [],
-      decisions: [],
-      customIcons: []
-    };
-
-    let currentMachine = 0, currentShift = 0, isAdmin = false, assignKey = "";
-
-    async function syncFromCloud(manual = false) {
-      document.getElementById("syncLabel").innerText = "جاري المزامنة...";
-      try {
-        const res = await fetch(`${SB_URL}/rest/v1/print_app_store?id=eq.main_state`, {
-          headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
-        });
-        const rows = await res.json();
-        if (rows && rows.length > 0 && rows[0].data) {
-          appState = { ...appState, ...rows[0].data };
-          localStorage.setItem("print_app_cache", JSON.stringify(appState));
-        }
-        document.getElementById("syncLabel").innerText = "متصل بالسحابة ✅";
-      } catch (e) {
-        const cached = localStorage.getItem("print_app_cache");
-        if (cached) appState = { ...appState, ...JSON.parse(cached) };
-        document.getElementById("syncLabel").innerText = "وضع عدم الاتصال (نسخة محفوظة)";
-      }
-      applyAllUI();
-      if (manual) alert("تم تحديث البيانات من السحابة بنجاح");
-    }
-
-    async function saveToCloud() {
-      localStorage.setItem("print_app_cache", JSON.stringify(appState));
-      document.getElementById("syncLabel").innerText = "جاري الحفظ في السحابة...";
-      try {
-        await fetch(`${SB_URL}/rest/v1/print_app_store`, {
-          method: "POST",
-          headers: {
-            "apikey": SB_KEY,
-            "Authorization": `Bearer ${SB_KEY}`,
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-          },
-          body: JSON.stringify({ id: "main_state", data: appState })
-        });
-        document.getElementById("syncLabel").innerText = "تم الحفظ والمزامنة للجميع ✅";
-      } catch (e) {
-        document.getElementById("syncLabel").innerText = "تعذر الحفظ السحابي، تأكد من الإنترنت";
-      }
-    }
-
-    function applyAllUI() {
-      document.documentElement.style.setProperty("--primary", appState.color || "#1e3a8a");
-      document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
-      renderTable(); renderPool(); renderReports(); renderDecisions(); renderCustomIcons();
-    }
-
-    function renderTable() {
-      document.getElementById("currentMachineName").innerText = machineNames[currentMachine];
-      document.getElementById("shiftTimeDisplay").innerText = appState.shiftTimes[currentShift];
-      for (let i = 0; i < 3; i++) {
-        document.getElementById(`tab-${i}`).classList.toggle("active", i === currentMachine);
-        document.getElementById(`shift-${i}`).classList.toggle("active", i === currentShift);
-      }
-      const container = document.getElementById("rolesContainer");
-      container.innerHTML = roleHeaders.map(r => {
-        const key = `m${currentMachine}_s${currentShift}_${r.key}`;
-        const list = appState.schedule[key] || [];
-        const rowsHtml = list.length === 0
-          ? `<div class="slot-row"><span class="empty-name">— بدون اسم —</span><span class="comp-num">رقم الكمبيوتر</span></div>`
-          : list.map((emp, idx) => `
-              <div class="slot-row">
-                <span><strong>${emp.name}</strong></span>
-                <div>
-                  <span class="comp-num">${emp.comp || "—"}</span>
-                  ${isAdmin ? `<button class="del-btn" onclick="removeAssigned('${key}', ${idx})">✕</button>` : ""}
-                </div>
-              </div>`).join("");
-        return `
-          <div class="role-section">
-            <div class="role-header">
-              <span>${r.title} <small style="font-weight:400;">(${r.en})</small></span>
-              ${isAdmin ? `<button class="sm-btn" style="background:var(--green);" onclick="openAssign('${r.key}', '${r.title}')">+ تعيين</button>` : ""}
-            </div>
-            ${rowsHtml}
-          </div>`;
-      }).join("");
-    }
-
-    function selectMachine(i) { currentMachine = i; renderTable(); }
-    function selectShift(i) { currentShift = i; renderTable(); }
-    function nextMachine() { currentMachine = (currentMachine + 1) % 3; renderTable(); }
-    function prevMachine() { currentMachine = (currentMachine + 2) % 3; renderTable(); }
-
-    function editShiftTime() {
-      const val = prompt("أدخل توقيت الوردية وعدد الساعات (مثال: 06:00 إلى 13:00 - 7 ساعات):", appState.shiftTimes[currentShift]);
-      if (val && val.trim()) {
-        appState.shiftTimes[currentShift] = val.trim();
-        renderTable(); saveToCloud();
-      }
-    }
-
-    function openAssign(rKey, rTitle) {
-      assignKey = `m${currentMachine}_s${currentShift}_${rKey}`;
-      document.getElementById("assignTitle").innerText = `تعيين في: ${rTitle}`;
-      document.getElementById("assignName").value = "";
-      document.getElementById("assignComp").value = "";
-      const sel = document.getElementById("savedStaffSelect");
-      sel.innerHTML = `<option value="">-- اختر موظفاً محفوظاً --</option>` +
-        appState.staffPool.map((s, i) => `<option value="${i}">${s.name} (${s.comp}) - ${s.role}</option>`).join("");
-      openView("assignModal");
-    }
-
-    function fillFromPool() {
-      const idx = document.getElementById("savedStaffSelect").value;
-      if (idx !== "") {
-        document.getElementById("assignName").value = appState.staffPool[idx].name;
-        document.getElementById("assignComp").value = appState.staffPool[idx].comp;
-      }
-    }
-
-    function confirmAssign() {
-      const name = document.getElementById("assignName").value.trim();
-      const comp = document.getElementById("assignComp").value.trim();
-      if (!name && !comp) return alert("أدخل الاسم أو الرقم");
-      if (!appState.schedule[assignKey]) appState.schedule[assignKey] = [];
-      appState.schedule[assignKey].push({ name: name || "بدون اسم", comp: comp || "—" });
-      goHome(); renderTable(); saveToCloud();
-    }
-
-    function removeAssigned(key, idx) {
-      appState.schedule[key].splice(idx, 1);
-      renderTable(); saveToCloud();
-    }
-
-    function addToPool() {
-      const name = document.getElementById("poolName").value.trim();
-      const comp = document.getElementById("poolComp").value.trim();
-      const role = document.getElementById("poolRole").value;
-      if (!name) return alert("اكتب اسم الموظف");
-      appState.staffPool.push({ name, comp: comp || "—", role });
-      document.getElementById("poolName").value = "";
-      document.getElementById("poolComp").value = "";
-      renderPool(); saveToCloud();
-    }
-
-    function renderPool() {
-      document.getElementById("poolList").innerHTML = appState.staffPool.map((s, i) => `
-        <div class="item-card" style="display:flex;justify-content:space-between;align-items:center;">
-          <div><strong>${s.name}</strong> (${s.comp})<br><small style="color:var(--green);">${s.role}</small></div>
-          <button class="del-btn" onclick="appState.staffPool.splice(${i},1);renderPool();saveToCloud();">حذف</button>
-        </div>`).join("");
-    }
-
-    function toggleRole() {
-      if (!isAdmin) {
-        const p = prompt("أدخل الرقم السري للمسؤول:");
-        if (p === appState.pin) {
-          isAdmin = true;
-          document.getElementById("roleBtn").innerText = "مسؤول ✅";
-          applyAllUI();
-        } else if (p !== null) alert("الرقم السري غير صحيح");
-      } else {
-        isAdmin = false;
-        document.getElementById("roleBtn").innerText = "موظف 🔒";
-        applyAllUI();
-      }
-    }
-
-    function setThemeColor(c) { appState.color = c; applyAllUI(); saveToCloud(); }
-
-    function changePin() {
-      const np = document.getElementById("newAdminPin").value.trim();
-      if (np.length < 3) return alert("أدخل رقماً سرياً من 3 أرقام على الأقل");
-      appState.pin = np;
-      document.getElementById("newAdminPin").value = "";
-      saveToCloud(); alert("تم تغيير الرقم السري بنجاح");
-    }
-
-    function addCustomIcon() {
-      const emoji = document.getElementById("newIconEmoji").value.trim() || "📌";
-      const title = document.getElementById("newIconTitle").value.trim();
-      const body = document.getElementById("newIconBody").value.trim();
-      if (!title) return alert("اكتب اسم الأيقونة");
-      appState.customIcons.push({ emoji, title, body: body || "لا يوجد محتوى إضافي." });
-      document.getElementById("newIconEmoji").value = "";
-      document.getElementById("newIconTitle").value = "";
-      document.getElementById("newIconBody").value = "";
-      renderCustomIcons(); saveToCloud();
-    }
-
-    function renderCustomIcons() {
-      document.getElementById("customIconsGrid").innerHTML = appState.customIcons.map((ic, i) => `
-        <div class="icon-card" onclick="openCustomPage(${i})">
-          <span class="icon-emoji">${ic.emoji}</span>
-          <div class="icon-title">${ic.title}</div>
-        </div>`).join("");
-      document.getElementById("customIconsManage").innerHTML = appState.customIcons.map((ic, i) => `
-        <div class="item-card" style="display:flex;justify-content:space-between;">
-          <span>${ic.emoji} ${ic.title}</span>
-        </div>`).join("");
-    }
-
-    function openCustomPage(i) {
-      const ic = appState.customIcons[i];
-      document.getElementById("customPageTitle").innerText = `${ic.emoji} ${ic.title}`;
-      document.getElementById("customPageContent").innerText = ic.body;
-      openView("customPageView");
-    }
-
-    function addReport() {
-      const machine = document.getElementById("repMachine").value;
-      const done = document.getElementById("repDone").value.trim();
-      const dropped = document.getElementById("repDropped").value.trim();
-      if (!done && !dropped) return alert("اكتب تفاصيل التقرير");
-      appState.reports.unshift({ machine, done: done || "—", dropped: dropped || "—", date: new Date().toLocaleString("ar-SA") });
-      document.getElementById("repDone").value = "";
-      document.getElementById("repDropped").value = "";
-      renderReports(); saveToCloud();
-    }
-
-    function renderReports() {
-      document.getElementById("reportsList").innerHTML = appState.reports.map(r => `
-        <div class="item-card"><strong>${r.machine}</strong> (${r.date})<br>✅ المنجز: ${r.done}<br>⛔ المستغنى عنه: ${r.dropped}</div>
-      `).join("");
-    }
-
-    function addDecision() {
-      const text = document.getElementById("decisionText").value.trim();
-      if (!text) return alert("اكتب القرار");
-      appState.decisions.unshift({ text, date: new Date().toLocaleString("ar-SA") });
-      document.getElementById("decisionText").value = "";
-      renderDecisions(); saveToCloud();
-    }
-
-    function renderDecisions() {
-      document.getElementById("decisionsList").innerHTML = appState.decisions.map(d => `
-        <div class="item-card" style="border-right:4px solid var(--green);"><small>${d.date}</small><div style="font-weight:700;margin-top:3px;">${d.text}</div></div>
-      `).join("") || `<div class="item-card">لا توجد قرارات حالياً.</div>`;
-    }
-
-    function openView(id) {
-      document.getElementById("homeView").style.display = "none";
-      document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
-      document.getElementById(id).classList.add("active");
-    }
-
-    function goHome() {
-      document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
-      document.getElementById("homeView").style.display = "block";
-    }
-
-    syncFromCloud();
-  </script>
+  <script src="data.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>
