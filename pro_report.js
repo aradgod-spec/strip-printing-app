@@ -11,13 +11,14 @@ const proStops = [
   { ar: "انقطاع ورقي", en: "Paper Break" },
   { ar: "طباعة", en: "Print" },
   { ar: "تضبيط آلة", en: "Press Adjust" },
-  { ar: "تمسيح بلانشية", en: "Clen Blanket" },
+  { ar: "تمسيح", en: "Clen Blanket" },
   { ar: "تغيير ملزمة", en: "Chang Sig" },
   { ar: "سحب بروفة", en: "Proof" },
+  { ar: "حاجة خارجية", en: "External" },
   { ar: "أخرى", en: "Others" }
 ];
 
-let proGrid = Array.from({ length: 16 }, () => Array(32).fill(false));
+let proGrid = Array.from({ length: 17 }, () => Array(32).fill(false));
 
 function openShiftReport() {
   openView("shiftReportView");
@@ -25,7 +26,7 @@ function openShiftReport() {
 }
 
 function fmtQ(q) {
-  if (!q) return "0:00";
+  if (!q) return "";
   const h = Math.floor(q / 4), m = (q % 4) * 15;
   return `${h}:${m === 0 ? "00" : m}`;
 }
@@ -39,13 +40,13 @@ function tapProCell(r, c) {
   }
   const rSum = proGrid[r].filter(Boolean).length;
   const rEl = document.getElementById(`psum_${r}`);
-  if (rEl) rEl.innerText = fmtQ(rSum);
+  if (rEl) rEl.innerText = fmtQ(rSum) || "0:00";
 
   let totalQ = 0;
   proGrid.forEach(row => totalQ += row.filter(Boolean).length);
   const gEl = document.getElementById("proGrandTime");
   if (gEl) {
-    gEl.innerText = `${fmtQ(totalQ)} / 8:00 ساعات`;
+    gEl.innerText = `${fmtQ(totalQ) || "0:00"} / 8:00 ساعات`;
     gEl.style.color = totalQ === 32 ? "#15803d" : "#dc2626";
   }
 }
@@ -64,11 +65,16 @@ function buildProReportUI() {
     return `<tr style="border-bottom:1px solid var(--border);">
       <td style="background:#dcfce7;color:#15803d;font-weight:700;font-size:0.7rem;padding:4px;white-space:nowrap;position:sticky;right:0;z-index:2;border-left:2px solid #0f172a;">${st.ar}<br><small style="color:#1e3a8a;">${st.en}</small></td>
       ${cells}
-      <td id="psum_${r}" style="font-weight:800;font-size:0.74rem;text-align:center;padding:4px;background:#f8fafc;min-width:44px;">${fmtQ(proGrid[r].filter(Boolean).length)}</td>
+      <td id="psum_${r}" style="font-weight:800;font-size:0.74rem;text-align:center;padding:4px;background:#f8fafc;min-width:44px;">${fmtQ(proGrid[r].filter(Boolean).length) || "0:00"}</td>
     </tr>`;
   }).join("");
 
   box.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+      <div><label style="font-size:0.72rem;font-weight:700;">رقم العقد:</label><input type="text" id="prContract" placeholder="رقم العقد..." /></div>
+      <div><label style="font-size:0.72rem;font-weight:700;">السنة:</label><input type="text" id="prYear" placeholder="1447هـ / 2026" /></div>
+    </div>
+
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
       <div><label style="font-size:0.74rem;font-weight:700;">الآلة (MACHINE):</label>
         <select id="prMach" onchange="fillProCrew()"><option value="0">آلة كومباكتا 1</option><option value="1">آلة كومباكتا 2</option><option value="2">آلة الروتمان</option></select>
@@ -79,33 +85,44 @@ function buildProReportUI() {
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
-      <div><label style="font-size:0.72rem;">اليوم:</label><input type="text" id="prDay" placeholder="الخميس" /></div>
-      <div><label style="font-size:0.72rem;">التاريخ:</label><input type="date" id="prDate" /></div>
-      <div><label style="font-size:0.72rem;">السرعة:</label><input type="text" id="prSpeed" placeholder="35000" /></div>
+      <div><label style="font-size:0.72rem;font-weight:700;">اليوم (DAY):</label><input type="text" id="prDay" placeholder="الخميس" /></div>
+      <div><label style="font-size:0.72rem;font-weight:700;">التاريخ (DATE):</label><input type="date" id="prDate" /></div>
+      <div><label style="font-size:0.72rem;font-weight:700;">السرعة (SPEED):</label><input type="text" id="prSpeed" placeholder="35000" /></div>
     </div>
 
-    <div style="background:#dcfce7;padding:6px;border-radius:8px;margin-bottom:8px;">
-      <strong style="font-size:0.75rem;color:#15803d;">بيانات الإصدار (Edition) والتصنيف:</strong>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;">
-        <input type="text" id="prCode" placeholder="كود Code" /><input type="text" id="prType" placeholder="نوعه Type" />
-        <input type="text" id="prNo" placeholder="رقمه No." /><input type="text" id="prSig" placeholder="ملزمة Sig." />
+    <div style="background:#dcfce7;padding:8px;border-radius:8px;margin-bottom:8px;border:1px solid #86efac;">
+      <strong style="font-size:0.76rem;color:#15803d;">بيانات الإصدار (Edition) وتصنيفه:</strong>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <div><label style="font-size:0.7rem;font-weight:700;">كود Code:</label><input type="text" id="prCode" placeholder="كود..." /></div>
+        <div><label style="font-size:0.7rem;font-weight:700;">نوعه Type:</label><input type="text" id="prType" placeholder="نوعه..." /></div>
+        <div><label style="font-size:0.7rem;font-weight:700;">رقمه No.:</label><input type="text" id="prNo" placeholder="رقمه..." /></div>
+        <div><label style="font-size:0.7rem;font-weight:700;">ملزمة Sig.:</label><input type="text" id="prSig" placeholder="ملزمة..." /></div>
       </div>
-      <select id="prClass" style="margin-bottom:0;"><option value="بدون تحديد">تصنيف الإصدار: بدون تحديد</option><option value="وقف">وقف</option><option value="تسويق">تسويق</option><option value="حجاج">حجاج</option></select>
+      <label style="font-size:0.7rem;font-weight:700;">تصنيف الإصدار (Edition Classification):</label>
+      <select id="prClass" style="margin-bottom:0;">
+        <option value="بدون تحديد">بدون تحديد</option>
+        <option value="وقف">وقف</option>
+        <option value="تسويق">تسويق</option>
+        <option value="حجاج">حجاج</option>
+      </select>
     </div>
 
-    <div style="background:#eff6ff;padding:6px;border-radius:8px;margin-bottom:8px;">
+    <div style="background:#eff6ff;padding:6px;border-radius:8px;margin-bottom:8px;border:1px solid #bfdbfe;">
       <strong style="font-size:0.75rem;color:#1e3a8a;">الطاقم المعبأ تلقائياً من الجدول:</strong>
       <div id="prCrewBox" style="font-size:0.73rem;margin-top:4px;"></div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-      <div><label style="font-size:0.72rem;">بداية الوردية:</label><input type="number" id="prStart" oninput="calcProSigs()" placeholder="0" /></div>
-      <div><label style="font-size:0.72rem;">نهاية الوردية:</label><input type="number" id="prEnd" oninput="calcProSigs()" placeholder="0" /></div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:#f8fafc;padding:6px;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;text-align:center;">
-      <div><small>الإجمالي</small><br><strong id="prTotal" style="color:var(--primary);">0</strong></div>
-      <div><small>التالف</small><input type="number" id="prWaste" oninput="calcProSigs()" placeholder="0" style="text-align:center;margin:2px 0;" /></div>
-      <div><small>السليم</small><br><strong id="prGood" style="color:var(--green);">0</strong></div>
+    <div style="background:#f8fafc;padding:8px;border-radius:8px;border:1.5px solid var(--primary);margin-bottom:8px;">
+      <strong style="font-size:0.76rem;color:var(--primary);">🔢 عدادات التشغيل وحساب الملازم:</strong>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+        <div><label style="font-size:0.71rem;font-weight:700;">العدد عند بداية الوردية:</label><input type="number" id="prStart" oninput="calcProSigs()" placeholder="0" /></div>
+        <div><label style="font-size:0.71rem;font-weight:700;">العدد عند نهاية الوردية:</label><input type="number" id="prEnd" oninput="calcProSigs()" placeholder="0" /></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px;text-align:center;">
+        <div style="background:#e2e8f0;padding:4px;border-radius:6px;"><small>إجمالي الملازم المطبوعة</small><br><strong id="prTotal" style="color:var(--primary);">0</strong></div>
+        <div style="background:#fee2e2;padding:4px;border-radius:6px;"><small>الملازم التالفة</small><input type="number" id="prWaste" oninput="calcProSigs()" placeholder="0" style="text-align:center;margin:2px 0;padding:3px;" /></div>
+        <div style="background:#dcfce7;padding:4px;border-radius:6px;"><small>الملازم السليمة</small><br><strong id="prGood" style="color:var(--green);">0</strong></div>
+      </div>
     </div>
 
     <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px;">
@@ -130,9 +147,9 @@ function buildProReportUI() {
     </div>
 
     <label style="font-size:0.74rem;font-weight:700;">ملاحظات (REMARKS):</label>
-    <textarea id="prRemarks" rows="2" placeholder="اكتب ملاحظات الوردية..."></textarea>
+    <textarea id="prRemarks" rows="3" placeholder="اكتب ملاحظات الوردية هنا..."></textarea>
 
-    <button class="submit-btn" style="background:#15803d;" onclick="printProSingleA4()">🖨️ طباعة / حفظ PDF في صفحة A4 واحدة</button>
+    <button class="submit-btn" style="background:#15803d;" onclick="printProSingleA4()">🖨️ طباعة / حفظ PDF مطابق للنموذج الرسمي (A4)</button>
   `;
 
   document.getElementById("prMach").value = currentMachine;
@@ -144,13 +161,13 @@ function buildProReportUI() {
 function getProCrew() {
   const m = document.getElementById("prMach").value, s = document.getElementById("prShift").value;
   let list = [];
-  roleHeaders.forEach(r => (appState.schedule[`m${m}_s${s}_${r.key}`] || []).forEach(e => list.push({ name: e.name, comp: e.comp, role: r.title })));
+  roleHeaders.forEach(r => (appState.schedule[`m${m}_s${s}_${r.key}`] || []).forEach(e => list.push({ name: e.name, comp: e.comp })));
   return list.slice(0, 12);
 }
 
 function fillProCrew() {
   const c = getProCrew(), b = document.getElementById("prCrewBox");
-  if (b) b.innerHTML = c.length ? c.map((x, i) => `<div>${i + 1}. <b>${x.name}</b> (<code>${x.comp}</code>)</div>`).join("") : `<span style="color:#b91c1c;">لا يوجد موظفون معيّنون في هذه الآلة والوردية.</span>`;
+  if (b) b.innerHTML = c.length ? c.map((x, i) => `<div>${i + 1}. <b>${x.name}</b> — <code>${x.comp}</code></div>`).join("") : `<span style="color:#b91c1c;">لا يوجد موظفون معيّنون في هذه الآلة والوردية.</span>`;
 }
 
 function calcProSigs() {
@@ -161,65 +178,186 @@ function calcProSigs() {
 }
 
 function printProSingleA4() {
-  const m = document.getElementById("prMach").value, s = document.getElementById("prShift").value;
-  const sLbl = ["صباح A.M", "مساء P.M", "ليل NIGHT"][s], crew = getProCrew();
+  const m = document.getElementById("prMach").value, s = +document.getElementById("prShift").value;
+  const cls = document.getElementById("prClass").value;
+  const crew = getProCrew();
+  let totalQuartersAll = 0;
 
   const crewRows = Array.from({ length: 12 }, (_, i) => {
     const emp = crew[i] || { name: "", comp: "" };
-    return `<tr><td style="background:#86efac;font-weight:bold;">${i + 1}</td><td>${emp.name}</td><td>${(appState.shiftTimes[s] || "").split("(")[0]}</td><td>${emp.comp}</td></tr>`;
+    return `<tr>
+      <td style="background:#a9d08e !important;font-weight:bold;width:7%;">${i + 1}</td>
+      <td style="width:45%;">${emp.name}</td>
+      <td style="width:26%;">${emp.name ? (appState.shiftTimes[s] || "").split("(")[0] : ""}</td>
+      <td style="width:22%;">${emp.comp}</td>
+    </tr>`;
   }).join("");
 
   const stopRows = proStops.map((st, r) => {
+    const rowQ = proGrid[r].filter(Boolean).length;
+    totalQuartersAll += rowQ;
     const cells = Array.from({ length: 32 }, (_, c) => {
-      const lbl = [15, 30, 45, 60][c % 4], on = proGrid[r][c];
-      return `<td style="font-size:5pt;padding:0.5px;background:${on ? '#dc2626 !important' : '#fff'};color:${on ? '#fff !important' : '#555'};border-left:${c % 4 === 3 ? '1.5px solid #000' : '0.5px solid #999'};">${lbl}</td>`;
+      const on = proGrid[r][c];
+      const bdrL = (c % 4 === 3) ? "border-left:1.5px solid #000 !important;" : "border-left:0.5px solid #666 !important;";
+      return `<td style="background:${on ? '#dc2626 !important' : '#fff'};${bdrL}padding:0;"></td>`;
     }).join("");
-    return `<tr><td style="background:#a9d08e !important;font-weight:bold;text-align:right;">${st.ar}</td><td style="background:#8ea9db !important;font-weight:bold;text-align:left;">${st.en}</td>${cells}<td style="font-weight:bold;">${fmtQ(proGrid[r].filter(Boolean).length)}</td></tr>`;
+    return `<tr>
+      <td style="background:#a9d08e !important;font-weight:bold;text-align:right;padding-right:3px !important;">${st.ar}</td>
+      <td style="background:#8ea9db !important;font-weight:bold;text-align:left;padding-left:3px !important;">${st.en}</td>
+      ${cells}
+      <td style="font-weight:bold;">${fmtQ(rowQ)}</td>
+      <td></td>
+    </tr>`;
   }).join("");
 
+  const remarksLines = (document.getElementById("prRemarks").value || "").split("\n");
+  const ruledLinesHtml = Array.from({ length: 7 }, (_, i) => `
+    <div style="border-bottom:1px solid #444;min-height:13px;padding:1px 6px;font-size:7pt;text-align:right;">
+      ${i === 0 ? `<span style="float:left;font-weight:bold;font-size:6.5pt;">وقع التقرير</span>` : ""}
+      ${remarksLines[i] || ""}
+    </div>`).join("");
+
+  let pStyle = document.getElementById("portraitOnePageStyle");
+  if (!pStyle) {
+    pStyle = document.createElement("style");
+    pStyle.id = "portraitOnePageStyle";
+    document.head.appendChild(pStyle);
+  }
+  pStyle.innerHTML = `
+    @page { size: A4 portrait; margin: 3mm; }
+    @media print {
+      html, body { width: 204mm !important; min-width: 204mm !important; height: 288mm !important; max-height: 288mm !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+      body * { visibility: hidden !important; }
+      #a4PrintSheet, #a4PrintSheet * { visibility: visible !important; }
+      #a4PrintSheet { display: block !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 204mm !important; min-width: 204mm !important; padding: 1.5mm !important; background: #fff !important; color: #000 !important; box-sizing: border-box !important; }
+      #a4PrintSheet table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; }
+      #a4PrintSheet th, #a4PrintSheet td { border: 1px solid #000 !important; padding: 1px 1px !important; font-size: 6.2pt !important; line-height: 1.12 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  `;
+
+  const chk = (cond) => cond ? "☑" : "☐";
   const area = getPrintArea();
   area.innerHTML = `
-    <div style="border:2px solid #000;padding:4px;font-family:Tahoma,sans-serif;direction:rtl;background:#fff;color:#000;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #15803d;padding-bottom:2px;margin-bottom:3px;">
-        <div style="font-size:8pt;"><b>دائرة الإنتاج</b> - وحدة الطباعة</div>
-        <div style="text-align:center;"><b style="font-size:10.5pt;color:#15803d;">مجمع الملك فهد لطباعة المصحف الشريف</b> — <span style="background:#5b9bd5;color:#fff;padding:1px 8px;font-size:8pt;font-weight:bold;">تقرير إنتاج الوردية - الطباعة</span></div>
-        <div style="font-size:8pt;"><b>رؤية 2030</b></div>
+    <div style="border:1.5px solid #000;padding:3px;font-family:Tahoma,sans-serif;direction:rtl;background:#fff;color:#000;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;border-bottom:1.5px solid #000;">
+        <div style="font-size:8pt;text-align:right;"><b>دائرة الإنتاج</b><br><span style="border-top:1px solid #000;display:inline-block;padding-top:1px;">وحدة الطباعة</span></div>
+        <div style="text-align:center;"><b style="font-size:12pt;color:#15803d;">مجمع الملك فهد لطباعة المصحف الشريف</b></div>
+        <div style="font-size:8pt;text-align:left;"><b>رؤية 2030</b><br><small>VISION 2030</small></div>
       </div>
 
-      <table style="width:100%;border-collapse:collapse;font-size:7pt;text-align:center;margin-bottom:3px;">
-        <tr><td style="background:#a9d08e;border:1px solid #000;"><b>اليوم</b></td><td style="border:1px solid #000;">${document.getElementById("prDay").value}</td><td style="background:#a9d08e;border:1px solid #000;" colspan="4"><b>الإصدار</b> | التصنيف: <b>${document.getElementById("prClass").value}</b></td></tr>
-        <tr><td style="background:#a9d08e;border:1px solid #000;"><b>التاريخ</b></td><td style="border:1px solid #000;">${document.getElementById("prDate").value}</td><td style="border:1px solid #000;">كود: <b>${document.getElementById("prCode").value}</b></td><td style="border:1px solid #000;">نوعه: <b>${document.getElementById("prType").value}</b></td><td style="border:1px solid #000;">رقمه: <b>${document.getElementById("prNo").value}</b></td><td style="border:1px solid #000;">ملزمة: <b>${document.getElementById("prSig").value}</b></td></tr>
-        <tr><td style="background:#a9d08e;border:1px solid #000;"><b>السرعة</b></td><td style="border:1px solid #000;">${document.getElementById("prSpeed").value}</td><td style="background:#a9d08e;border:1px solid #000;"><b>الآلة</b></td><td style="border:1px solid #000;"><b>${machineNames[m]}</b></td><td style="background:#a9d08e;border:1px solid #000;"><b>الوردية</b></td><td style="border:1px solid #000;"><b>${sLbl}</b></td></tr>
+      <div style="background:#5b9bd5 !important;color:#000 !important;display:flex;justify-content:space-between;padding:2px 8px;font-weight:bold;font-size:8.5pt;border-bottom:1px solid #000;">
+        <span>تقرير إنتاج الوردية - الطباعة</span>
+        <span>SHIFT PRODUCTION REPORT - PRINTING</span>
+      </div>
+
+      <table style="text-align:center;margin-bottom:2px;">
+        <tr>
+          <td style="width:12%;font-weight:bold;text-align:right;padding-right:4px !important;">رقم العقد:</td>
+          <td style="width:38%;">${document.getElementById("prContract").value}</td>
+          <td style="width:10%;font-weight:bold;">السنة:</td>
+          <td style="width:40%;">${document.getElementById("prYear").value}</td>
+        </tr>
       </table>
 
-      <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:4px;margin-bottom:3px;">
-        <table style="width:100%;border-collapse:collapse;font-size:6.5pt;text-align:center;">
-          <thead><tr style="background:#5b9bd5;color:#fff;"><th style="border:1px solid #000;">NO</th><th style="border:1px solid #000;">الاسم NAME</th><th style="border:1px solid #000;">الزمن</th><th style="border:1px solid #000;">رقم الكمبيوتر</th></tr></thead>
-          <tbody>${crewRows}</tbody>
-        </table>
-        <table style="width:100%;border-collapse:collapse;font-size:7pt;text-align:center;">
-          <tr style="background:#a9d08e;"><td style="border:1px solid #000;"><b>بداية الوردية</b></td><td style="border:1px solid #000;font-weight:bold;">${document.getElementById("prStart").value || 0}</td></tr>
-          <tr style="background:#a9d08e;"><td style="border:1px solid #000;"><b>نهاية الوردية</b></td><td style="border:1px solid #000;font-weight:bold;">${document.getElementById("prEnd").value || 0}</td></tr>
-          <tr style="background:#a9d08e;"><td style="border:1px solid #000;"><b>إجمالي المطبوع</b></td><td style="border:1px solid #000;font-weight:bold;">${document.getElementById("prTotal").innerText}</td></tr>
-          <tr style="background:#a9d08e;"><td style="border:1px solid #000;"><b>الملازم السليمة</b></td><td style="border:1px solid #000;font-weight:bold;color:#15803d;">${document.getElementById("prGood").innerText}</td></tr>
-          <tr style="background:#f4b084;"><td style="border:1px solid #000;"><b>الملازم التالفة</b></td><td style="border:1px solid #000;font-weight:bold;color:#b91c1c;">${document.getElementById("prWaste").value || 0}</td></tr>
-        </table>
-      </div>
-
-      <table style="width:100%;border-collapse:collapse;font-size:6.5pt;text-align:center;margin-bottom:3px;">
-        <thead><tr style="background:#d9e1f2;"><th style="border:1px solid #000;">البيان</th><th style="border:1px solid #000;">TIME</th><th colspan="4" style="border:1px solid #000;">1</th><th colspan="4" style="border:1px solid #000;">2</th><th colspan="4" style="border:1px solid #000;">3</th><th colspan="4" style="border:1px solid #000;">4</th><th colspan="4" style="border:1px solid #000;">5</th><th colspan="4" style="border:1px solid #000;">6</th><th colspan="4" style="border:1px solid #000;">7</th><th colspan="4" style="border:1px solid #000;">8</th><th style="border:1px solid #000;">المجموع</th></tr></thead>
-        <tbody>${stopRows}</tbody>
+      <table style="text-align:center;margin-bottom:2px;">
+        <tr>
+          <td style="width:18%;">${document.getElementById("prDay").value}</td>
+          <td style="width:10%;font-weight:bold;">اليوم<br>DAY</td>
+          <td style="background:#a9d08e !important;font-weight:bold;" colspan="4">تصنيف الإصدار Edition Classification</td>
+          <td style="background:#a9d08e !important;font-weight:bold;" colspan="4">الإصدار Edition</td>
+        </tr>
+        <tr>
+          <td>${document.getElementById("prDate").value}</td>
+          <td style="background:#a9d08e !important;font-weight:bold;">التاريخ<br>DATE</td>
+          <td style="background:#bdd7ee !important;font-weight:bold;width:7%;">بدون<br>تحديد<br>${chk(cls === "بدون تحديد")}</td>
+          <td style="background:#bdd7ee !important;font-weight:bold;width:7%;">حجاج<br>${chk(cls === "حجاج")}</td>
+          <td style="background:#bdd7ee !important;font-weight:bold;width:7%;">تسويق<br>${chk(cls === "تسويق")}</td>
+          <td style="background:#bdd7ee !important;font-weight:bold;width:7%;">وقف<br>${chk(cls === "وقف")}</td>
+          <td style="background:#a9d08e !important;font-weight:bold;width:11%;">ملزمة<br>Sig.<br><b>${document.getElementById("prSig").value}</b></td>
+          <td style="background:#a9d08e !important;font-weight:bold;width:11%;">رقمه<br>No.<br><b>${document.getElementById("prNo").value}</b></td>
+          <td style="background:#a9d08e !important;font-weight:bold;width:11%;">نوعه<br>Type<br><b>${document.getElementById("prType").value}</b></td>
+          <td style="background:#a9d08e !important;font-weight:bold;width:11%;">كود<br>Code<br><b>${document.getElementById("prCode").value}</b></td>
+        </tr>
+        <tr>
+          <td>${document.getElementById("prSpeed").value}</td>
+          <td style="font-weight:bold;">السرعة<br>SPEED</td>
+          <td colspan="8"></td>
+        </tr>
       </table>
 
-      <div style="border:1px solid #000;padding:2px 4px;font-size:7.5pt;margin-bottom:4px;">
-        <b>ملاحظات REMARKS:</b> ${document.getElementById("prRemarks").value}
+      <table style="text-align:center;margin-bottom:3px;font-weight:bold;">
+        <tr>
+          <td style="width:12%;">الوردية:</td>
+          <td style="width:16%;">صباح A.M ${chk(s === 0)}</td>
+          <td style="width:16%;">مساء P.M ${chk(s === 1)}</td>
+          <td style="width:18%;">ليل NIGHT ${chk(s === 2)}</td>
+          <td style="width:12%;">SHIFT:</td>
+          <td style="width:10%;">الآلة</td>
+          <td style="width:16%;">${machineNames[m]} | MACHINE</td>
+        </tr>
+      </table>
+
+      <div style="display:flex;gap:4px;margin-bottom:3px;align-items:stretch;">
+        <div style="width:58%;">
+          <table style="text-align:center;height:100%;">
+            <thead>
+              <tr style="background:#2f75b5 !important;color:#000 !important;">
+                <th style="width:8%;">م<br>NO</th>
+                <th style="width:45%;">الاسم<br>NAME</th>
+                <th style="width:25%;">الزمن<br>TIME</th>
+                <th style="width:22%;">رقم الكمبيوتر<br>COMP NO</th>
+              </tr>
+            </thead>
+            <tbody>${crewRows}</tbody>
+          </table>
+        </div>
+        <div style="width:42%;">
+          <table style="text-align:center;height:100%;">
+            <tr><td style="width:35%;font-weight:bold;font-size:8.5pt !important;">${document.getElementById("prStart").value || ""}</td><td style="background:#a9d08e !important;font-weight:bold;">العدد عند بداية الوردية<br>START SHIFT COUNTER</td></tr>
+            <tr><td style="font-weight:bold;font-size:8.5pt !important;">${document.getElementById("prEnd").value || ""}</td><td style="background:#a9d08e !important;font-weight:bold;">العدد عند نهاية الوردية<br>END SHIFT COUNTER</td></tr>
+            <tr><td style="font-weight:bold;font-size:8.5pt !important;">${document.getElementById("prTotal").innerText}</td><td style="background:#a9d08e !important;font-weight:bold;">إجمالي عدد الملازم المطبوعة<br>TOTAL PRINTED SIG</td></tr>
+            <tr><td style="font-weight:bold;font-size:8.5pt !important;color:#15803d;">${document.getElementById("prGood").innerText}</td><td style="background:#a9d08e !important;font-weight:bold;">الملازم السليمة<br>GOOD SIG</td></tr>
+            <tr><td style="font-weight:bold;font-size:8.5pt !important;color:#b91c1c;">${document.getElementById("prWaste").value || ""}</td><td style="background:#f8cbad !important;font-weight:bold;">الملازم التالفة<br>WASTE SIG</td></tr>
+          </table>
+        </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;font-size:8pt;font-weight:bold;padding:0 10px;">
-        <span>قائد الآلة: ................</span><span>رئيس القسم: ................</span><span>رئيس وحدة الطباعة: ................</span>
+      <table style="text-align:center;margin-bottom:3px;">
+        <thead>
+          <tr>
+            <th style="width:12%;font-weight:bold;" rowspan="2">الوقت TIME</th>
+            <th style="width:12%;" rowspan="2"></th>
+            <th colspan="4">1</th><th colspan="4">2</th><th colspan="4">3</th><th colspan="4">4</th>
+            <th style="width:6.5%;font-weight:bold;" rowspan="2">المجموع</th>
+            <th style="width:6.5%;font-weight:bold;" rowspan="2">التالف</th>
+          </tr>
+          <tr style="font-size:4.5pt !important;background:#f2f2f2 !important;">
+            ${Array.from({ length: 8 }, () => `<td>15</td><td>30</td><td>45</td><td>60</td>`).join("")}
+          </tr>
+        </thead>
+        <tbody>
+          ${stopRows}
+          <tr>
+            <td colspan="34" style="border:none !important;"></td>
+            <td style="font-weight:bold;background:#f2f2f2 !important;">المجموع<br>${fmtQ(totalQuartersAll)}</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="border:1px solid #000;margin-bottom:6px;">
+        <div style="background:#2f75b5 !important;color:#000 !important;padding:2px 6px;font-weight:bold;font-size:7.5pt;text-align:center;border-bottom:1px solid #000;">
+          ملاحظات REMARKS
+        </div>
+        ${ruledLinesHtml}
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:8.5pt;font-weight:bold;padding:4px 12px 2px;">
+        <span>قائد الآلة Operator</span>
+        <span>رئيس القسم Section Head</span>
+        <span>رئيس وحدة الطباعة Printing Unit Manager</span>
       </div>
     </div>
   `;
   window.print();
 }
-
