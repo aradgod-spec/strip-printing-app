@@ -49,7 +49,7 @@ function renderShiftReportForm() {
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
       <div><label style="font-size:0.72rem;">اليوم (DAY):</label><input type="text" id="srDay" placeholder="الخميس" /></div>
       <div><label style="font-size:0.72rem;">التاريخ (DATE):</label><input type="date" id="srDate" /></div>
-      <div><label style="font-size:0.72rem;">السرعة (SPEED):</label><input type="text" id="srSpeed" placeholder="مثال: 35000" /></div>
+      <div><label style="font-size:0.72rem;">السرعة (SPEED):</label><input type="text" id="srSpeed" placeholder="35000" /></div>
     </div>
 
     <div style="background:#dcfce7; padding:6px; border-radius:8px; margin-bottom:8px;">
@@ -88,7 +88,7 @@ function renderShiftReportForm() {
       ${stopReasons.map((st, idx) => `
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding:4px 0; font-size:0.74rem;">
           <span><b>${st.ar}</b> <small style="color:var(--muted);">(${st.en})</small></span>
-          <input type="text" id="stopTime_${idx}" placeholder="الوقت / الساعات" style="width:110px; margin:0; padding:4px; font-size:0.72rem;" />
+          <input type="text" id="stopTime_${idx}" placeholder="الوقت" style="width:100px; margin:0; padding:4px; font-size:0.72rem;" />
         </div>`).join("")}
     </div>
 
@@ -194,4 +194,56 @@ function saveAndPrintShiftReport() {
         <table class="sr-crew-tbl">
           <thead>
             <tr style="background:#5b9bd5; color:#fff;">
+              <th style="width:10%;">NO</th><th>الاسم NAME</th><th style="width:24%;">الزمن TIME</th><th style="width:22%;">رقم الكمبيوتر COMP.NO</th>
+            </tr>
+          </thead>
+          <tbody>${crewRows}</tbody>
+        </table>
+        <table class="sr-count-tbl">
+          <tr style="background:#a9d08e;"><td><b>العدد عند بداية الوردية</b><br><small>START SHIFT COUNTER</small></td><td style="font-size:11pt;font-weight:bold;">${document.getElementById("srStart").value || 0}</td></tr>
+          <tr style="background:#a9d08e;"><td><b>العدد عند نهاية الوردية</b><br><small>END SHIFT COUNTER</small></td><td style="font-size:11pt;font-weight:bold;">${document.getElementById("srEnd").value || 0}</td></tr>
+          <tr style="background:#a9d08e;"><td><b>إجمالي عدد الملازم المطبوعة</b><br><small>TOTAL PRINTED SIG</small></td><td style="font-size:11pt;font-weight:bold;">${document.getElementById("srTotal").innerText}</td></tr>
+          <tr style="background:#a9d08e;"><td><b>الملازم السليمة</b><br><small>GOOD SIG</small></td><td style="font-size:11pt;font-weight:bold;color:#15803d;">${document.getElementById("srGood").innerText}</td></tr>
+          <tr style="background:#f4b084;"><td><b>الملازم التالفة</b><br><small>WASTE SIG</small></td><td style="font-size:11pt;font-weight:bold;color:#b91c1c;">${document.getElementById("srWaste").value || 0}</td></tr>
+        </table>
+      </div>
 
+      <table class="sr-time-tbl" style="margin-top:4px;">
+        <thead>
+          <tr style="background:#d9e1f2;">
+            <th style="width:14%;">البيان</th><th style="width:14%;">TIME الوقت</th>
+            <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th>
+            <th style="width:10%;">المجموع</th>
+          </tr>
+        </thead>
+        <tbody>${stopRows}</tbody>
+      </table>
+
+      <div style="border:1px solid #000; margin-top:4px; padding:4px; font-size:8.5pt;">
+        <div style="background:#5b9bd5; color:#fff; padding:2px 6px; font-weight:bold;">ملاحظات REMARKS</div>
+        <div style="min-height:24px; padding:4px;">${document.getElementById("srRemarks").value}</div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:9pt; font-weight:bold; padding:0 15px;">
+        <span>قائد الآلة Operator: ....................</span>
+        <span>رئيس القسم Section Head: ....................</span>
+        <span>رئيس وحدة الطباعة Printing Unit Manager: ....................</span>
+      </div>
+    </div>
+  `;
+
+  window.print();
+}
+
+const srPrintCss = document.createElement("style");
+srPrintCss.innerHTML = `
+  @media print {
+    .sr-top-tbl, .sr-crew-tbl, .sr-count-tbl, .sr-time-tbl { width: 100%; border-collapse: collapse; font-size: 7.5pt; text-align: center; }
+    .sr-top-tbl td, .sr-crew-tbl th, .sr-crew-tbl td, .sr-count-tbl td, .sr-time-tbl th, .sr-time-tbl td { border: 1px solid #000; padding: 2px 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .st-ar { background: #a9d08e !important; font-weight: bold; text-align: right; }
+    .st-en { background: #8ea9db !important; font-weight: bold; text-align: left; }
+    .q-cell { font-size: 5.5pt; color: #444; }
+    .q-cell span { margin: 0 1px; }
+  }
+`;
+document.head.appendChild(srPrintCss);
