@@ -1,3 +1,30 @@
+function forceShowScreen(screenId) {
+  const home = document.getElementById("homeView");
+  const subViews = document.querySelectorAll(".sub-view");
+
+  if (screenId === "homeView") {
+    subViews.forEach(v => {
+      v.classList.remove("active");
+      v.style.display = "none";
+    });
+    if (home) {
+      home.classList.remove("hidden");
+      home.style.display = "block";
+    }
+  } else {
+    if (home) home.style.display = "none";
+    subViews.forEach(v => {
+      if (v.id === screenId) {
+        v.classList.add("active");
+        v.style.display = "block";
+      } else {
+        v.classList.remove("active");
+        v.style.display = "none";
+      }
+    });
+  }
+}
+
 function openAdminClean() {
   const correctPin = (typeof appState !== "undefined" && appState.adminPin) ? appState.adminPin : "1234";
   if (!window.isAdmin) {
@@ -14,28 +41,29 @@ function openAdminClean() {
   const settingsBtn = document.getElementById("settingsBtn");
   if (settingsBtn) settingsBtn.style.display = "inline-block";
 
-  if (typeof openView === "function") {
-    openView("adminPanelView");
-  }
+  // إظهار العناصر المخفية الخاصة بالمسؤول
+  document.querySelectorAll(".admin-only").forEach(el => {
+    el.classList.remove("hidden");
+    el.style.display = "block";
+  });
+
+  forceShowScreen("adminPanelView");
   injectAdminScheduleTools();
-  if (typeof applyAllUI === "function") applyAllUI();
+  if (typeof renderSchedule === "function") renderSchedule();
 }
 
 function goHomeClean() {
-  if (typeof openView === "function") {
-    openView("homeView");
-  }
-  if (typeof applyAllUI === "function") applyAllUI();
+  forceShowScreen("homeView");
+  if (typeof renderSchedule === "function") renderSchedule();
 }
 
-// حقن أيقونة "جدول الدوام الأسبوعي" وخيارات "إضافة آلة جديدة" داخل لوحة المسؤول
 function injectAdminScheduleTools() {
   const panel = document.getElementById("adminPanelView");
   if (!panel || document.getElementById("adminScheduleBox")) return;
 
   const box = document.createElement("div");
   box.id = "adminScheduleBox";
-  box.style.cssText = "background:#eff6ff; border:1.5px solid #1e3a8a; border-radius:10px; padding:10px; margin:8px 0;";
+  box.style.cssText = "background:#eff6ff; border:1.5px solid #1e3a8a; border-radius:10px; padding:10px; margin:8px 0; color:#0f172a;";
 
   box.innerHTML = `
     <div style="font-weight:800; font-size:0.82rem; color:#1e3a8a; margin-bottom:8px;">⚙️ إدارة الجداول والمكائن (صلاحيات المسؤول):</div>
@@ -63,9 +91,12 @@ function injectAdminScheduleTools() {
   renderAdminMachinesList();
 }
 
-// فتح جدول الدوام الأسبوعي في وضع التعديل المباشر للمسؤول
 function openWeeklyScheduleEditor() {
   window.isAdmin = true;
+  document.querySelectorAll(".admin-only").forEach(el => {
+    el.classList.remove("hidden");
+    el.style.display = "block";
+  });
   goHomeClean();
   setTimeout(() => {
     const mBox = document.querySelector(".machine-box");
@@ -108,7 +139,7 @@ function addNewMachineAction() {
   if (typeof saveToCloud === "function") saveToCloud();
   inp.value = "";
   renderAdminMachinesList();
-  alert(`تمت إضافة "${name}" بنجاح وتحديث الجداول والتقارير ✅`);
+  alert(`تمت إضافة "${name}" بنجاح ✅`);
 }
 
 function removeCustomMachine(idx) {
@@ -123,9 +154,8 @@ function removeCustomMachine(idx) {
   renderAdminMachinesList();
 }
 
-// مزامنة أسماء المكائن الإضافية في أزرار الجدول الرئيسي وفي قائمة تقرير الإنتاج
 function syncMachineTabsEverywhere() {
-  if (appState && Array.isArray(appState.customMachines)) {
+  if (typeof appState !== "undefined" && Array.isArray(appState.customMachines) && typeof machineNames !== "undefined") {
     appState.customMachines.forEach(cm => {
       if (!machineNames.includes(cm)) machineNames.push(cm);
     });
@@ -148,6 +178,7 @@ function syncMachineTabsEverywhere() {
 
 setInterval(syncMachineTabsEverywhere, 1500);
 window.openAdminView = openAdminClean;
+window.goHome = goHomeClean;
 
 window.addEventListener("load", () => {
   syncMachineTabsEverywhere();
@@ -155,6 +186,10 @@ window.addEventListener("load", () => {
     if (el.innerText.includes("المسؤول")) {
       el.onclick = openAdminClean;
     }
+  });
+
+  document.querySelectorAll(".back-btn").forEach(btn => {
+    btn.onclick = goHomeClean;
   });
 
   const roleBtn = document.getElementById("roleBtn");
@@ -165,7 +200,7 @@ window.addEventListener("load", () => {
         roleBtn.innerText = "موظف 🔒";
         const settingsBtn = document.getElementById("settingsBtn");
         if (settingsBtn) settingsBtn.style.display = "none";
-        if (typeof applyAllUI === "function") applyAllUI();
+        document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
         goHomeClean();
       } else {
         openAdminClean();
