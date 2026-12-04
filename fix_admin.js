@@ -201,3 +201,27 @@ function renderFullSchedulesManager() {
     }
     return `
       <div onclick="window.editingEmpIndex=${idx}; renderFullSchedulesManager();"
+// ربط فوري ومباشر لأيقونة المسؤول وزر (موظف 🔒) دون انتظار تحميل الصفحة
+window.openAdminView = openAdminClean;
+window.toggleRole = function() {
+  if (window.isAdmin) {
+    window.isAdmin = false;
+    const rb = document.getElementById("roleBtn");
+    if (rb) rb.innerText = "موظف 🔒";
+    const sb = document.getElementById("settingsBtn");
+    if (sb) sb.style.display = "none";
+    document.querySelectorAll(".admin-only").forEach(el => el.style.display = "none");
+    goHomeClean();
+  } else {
+    openAdminClean();
+  }
+};
+
+document.addEventListener("click", function(e) {
+  const item = e.target.closest(".circle-item");
+  if (item && item.innerText.includes("المسؤول")) {
+    e.preventDefault();
+    e.stopPropagation();
+    openAdminClean();
+  }
+}, true);
