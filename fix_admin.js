@@ -14,45 +14,26 @@ function openAdminClean() {
   const settingsBtn = document.getElementById("settingsBtn");
   if (settingsBtn) settingsBtn.style.display = "inline-block";
 
-  // إخفاء الصفحة الرئيسية وجميع النوافذ الأخرى وإظهار لوحة المسؤول فقط
-  const home = document.getElementById("homeView");
-  if (home) home.style.display = "none";
-  document.querySelectorAll(".sub-view").forEach(v => {
-    v.classList.remove("active");
-    v.style.display = "none";
-  });
-
-  const adminView = document.getElementById("adminView");
-  if (adminView) {
-    adminView.classList.add("active");
-    adminView.style.display = "block";
+  if (typeof openView === "function") {
+    openView("adminPanelView");
   }
-
   if (typeof applyAllUI === "function") applyAllUI();
 }
 
 function goHomeClean() {
-  document.querySelectorAll(".sub-view").forEach(v => {
-    v.classList.remove("active");
-    v.style.display = "none";
-  });
-  const home = document.getElementById("homeView");
-  if (home) home.style.display = "block";
+  if (typeof openView === "function") {
+    openView("homeView");
+  }
   if (typeof applyAllUI === "function") applyAllUI();
 }
 
 window.openAdminView = openAdminClean;
-window.goHome = goHomeClean;
 
 window.addEventListener("load", () => {
   document.querySelectorAll(".circle-item").forEach(el => {
     if (el.innerText.includes("المسؤول")) {
       el.onclick = openAdminClean;
     }
-  });
-
-  document.querySelectorAll(".back-btn").forEach(btn => {
-    btn.onclick = goHomeClean;
   });
 
   const roleBtn = document.getElementById("roleBtn");
@@ -63,6 +44,7 @@ window.addEventListener("load", () => {
         roleBtn.innerText = "موظف 🔒";
         const settingsBtn = document.getElementById("settingsBtn");
         if (settingsBtn) settingsBtn.style.display = "none";
+        if (typeof applyAllUI === "function") applyAllUI();
         goHomeClean();
       } else {
         openAdminClean();
