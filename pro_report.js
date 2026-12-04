@@ -159,16 +159,36 @@ function buildProReportUI() {
 }
 
 function getProCrew() {
-  const m = document.getElementById("prMach").value, s = document.getElementById("prShift").value;
+  const m = document.getElementById("prMach").value;
+  const s = document.getElementById("prShift").value;
   let list = [];
-  roleHeaders.forEach(r => (appState.schedule[`m${m}_s${s}_${r.key}`] || []).forEach(e => list.push({ name: e.name, comp: e.comp })));
+  const roles = (typeof roleHeaders !== "undefined" && Array.isArray(roleHeaders))
+    ? roleHeaders
+    : [
+        { key: "op1", title: "مشغل آلة أول" },
+        { key: "asst", title: "مساعد فني" },
+        { key: "daily", title: "عامل يومي" },
+        { key: "sticker", title: "عامل ستيكر" }
+      ];
+
+  if (typeof appState !== "undefined" && appState.schedule) {
+    roles.forEach(r => {
+      const emps = appState.schedule[`m${m}_s${s}_${r.key}`] || [];
+      emps.forEach(e => list.push({ name: e.name, comp: e.comp, role: r.title }));
+    });
+  }
   return list.slice(0, 12);
 }
 
 function fillProCrew() {
-  const c = getProCrew(), b = document.getElementById("prCrewBox");
-  if (b) b.innerHTML = c.length ? c.map((x, i) => `<div>${i + 1}. <b>${x.name}</b> — <code>${x.comp}</code></div>`).join("") : `<span style="color:#b91c1c;">لا يوجد موظفون معيّنون في هذه الآلة والوردية.</span>`;
+  const c = getProCrew();
+  const b = document.getElementById("prCrewBox");
+  if (!b) return;
+  b.innerHTML = c.length
+    ? c.map((x, i) => `<div style="padding:3px 0; border-bottom:1px dashed #93c5fd;">${i + 1}. <b>${x.name}</b> — رقم الكمبيوتر: <code>${x.comp}</code> <small style="color:#15803d;">(${x.role})</small></div>`).join("")
+    : `<span style="color:#b91c1c;">لا يوجد موظفون معيّنون في هذه الآلة وهذه الوردية بعد.</span>`;
 }
+
 
 function calcProSigs() {
   const s = +document.getElementById("prStart").value || 0, e = +document.getElementById("prEnd").value || 0, w = +document.getElementById("prWaste").value || 0;
