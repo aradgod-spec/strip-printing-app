@@ -340,21 +340,31 @@ window.addEventListener("load", () => {
     };
   }
 });
+// ربط كامل لتغيير الجدول وأسماء الموظفين فوراً عند التنقل بين الورديات والمكائن
+window.renderSchedule = function() {
+  buildLiveScheduleGrid();
+};
+
 document.addEventListener("click", function(e) {
-  const btn = e.target.closest(".shift-tab");
-  if (!btn) return;
-  const parent = btn.parentElement;
-  if (!parent) return;
-  const tabs = Array.from(parent.querySelectorAll(".shift-tab"));
-  const idx = tabs.indexOf(btn);
-  if (idx !== -1) {
-    window.curS = idx;
-    window.currentShift = idx;
-    tabs.forEach((b, i) => b.classList.toggle("active", i === idx));
-    const timeEl = document.getElementById("shiftTimeDisplay");
-    if (timeEl && typeof appState !== "undefined" && appState.shiftTimes) {
-      timeEl.innerText = appState.shiftTimes[idx] || "";
+  const sBtn = e.target.closest(".shift-tab");
+  if (sBtn) {
+    const sTabs = Array.from(sBtn.parentElement.querySelectorAll(".shift-tab"));
+    const sIdx = sTabs.indexOf(sBtn);
+    if (sIdx !== -1) {
+      window.curS = sIdx;
+      if (typeof currentShift !== "undefined") currentShift = sIdx;
+      buildLiveScheduleGrid();
     }
-    if (typeof buildLiveScheduleGrid === "function") buildLiveScheduleGrid();
+  }
+
+  const mBtn = e.target.closest(".machine-tab");
+  if (mBtn) {
+    const mTabs = Array.from(mBtn.parentElement.querySelectorAll(".machine-tab"));
+    const mIdx = mTabs.indexOf(mBtn);
+    if (mIdx !== -1) {
+      window.curM = mIdx;
+      if (typeof currentMachine !== "undefined") currentMachine = mIdx;
+      buildLiveScheduleGrid();
+    }
   }
 });
