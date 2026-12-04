@@ -340,3 +340,21 @@ window.addEventListener("load", () => {
     };
   }
 });
+document.addEventListener("click", function(e) {
+  const btn = e.target.closest(".shift-tab");
+  if (!btn) return;
+  const parent = btn.parentElement;
+  if (!parent) return;
+  const tabs = Array.from(parent.querySelectorAll(".shift-tab"));
+  const idx = tabs.indexOf(btn);
+  if (idx !== -1) {
+    window.curS = idx;
+    window.currentShift = idx;
+    tabs.forEach((b, i) => b.classList.toggle("active", i === idx));
+    const timeEl = document.getElementById("shiftTimeDisplay");
+    if (timeEl && typeof appState !== "undefined" && appState.shiftTimes) {
+      timeEl.innerText = appState.shiftTimes[idx] || "";
+    }
+    if (typeof buildLiveScheduleGrid === "function") buildLiveScheduleGrid();
+  }
+});
