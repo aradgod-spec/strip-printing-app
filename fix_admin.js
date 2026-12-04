@@ -340,31 +340,47 @@ window.addEventListener("load", () => {
     };
   }
 });
-// ربط كامل لتغيير الجدول وأسماء الموظفين فوراً عند التنقل بين الورديات والمكائن
-window.renderSchedule = function() {
+function forceBindHomeSchedule() {
+  const mBox = document.querySelector(".machine-box");
+  if (!mBox) return;
+
+  const machines = getMachinesList();
+  const m = window.curM || 0;
+  const s = window.curS || 0;
+  const shifts = ["الصباح", "مساء", "الليل"];
+
+  let tabsWrap = mBox.querySelector(".machine-tabs");
+  if (tabsWrap) {
+    tabsWrap.innerHTML = machines.map((name, i) => `
+      <button type="button" class="machine-tab ${i === m ? 'active' : ''}"
+        onclick="window.curM=${i}; forceBindHomeSchedule();">
+        ${name}
+      </button>`).join("");
+  }
+
+  let shiftWrap = mBox.querySelector(".shift-tabs");
+  if (shiftWrap) {
+    shiftWrap.innerHTML = shifts.map((label, i) => `
+      <button type="button" class="shift-tab ${i === s ? 'active' : ''}"
+        onclick="window.curS=${i}; forceBindHomeSchedule();">
+        ${label}
+      </button>`).join("");
+  }
+
+  const titleEl = document.getElementById("currentMachineTitle");
+  if (titleEl) titleEl.innerText = machines[m] || "";
+
+  const timeEl = document.getElementById("shiftTimeDisplay");
+  if (timeEl && typeof appState !== "undefined" && appState.shiftTimes) {
+    timeEl.innerText = appState.shiftTimes[s] || "";
+  }
+
   buildLiveScheduleGrid();
-};
+}
 
-document.addEventListener("click", function(e) {
-  const sBtn = e.target.closest(".shift-tab");
-  if (sBtn) {
-    const sTabs = Array.from(sBtn.parentElement.querySelectorAll(".shift-tab"));
-    const sIdx = sTabs.indexOf(sBtn);
-    if (sIdx !== -1) {
-      window.curS = sIdx;
-      if (typeof currentShift !== "undefined") currentShift = sIdx;
-      buildLiveScheduleGrid();
-    }
-  }
+window.selectMachine = function(i) { window.curM = i; forceBindHomeSchedule(); };
+window.selectShift = function(i) { window.curS = i; forceBindHomeSchedule(); };
+window.renderSchedule = forceBindHomeSchedule;
 
-  const mBtn = e.target.closest(".machine-tab");
-  if (mBtn) {
-    const mTabs = Array.from(mBtn.parentElement.querySelectorAll(".machine-tab"));
-    const mIdx = mTabs.indexOf(mBtn);
-    if (mIdx !== -1) {
-      window.curM = mIdx;
-      if (typeof currentMachine !== "undefined") currentMachine = mIdx;
-      buildLiveScheduleGrid();
-    }
-  }
-});
+setTimeout(forceBindHomeSchedule, 500);
+setTimeout(forceBindHomeSchedule, 1800);
