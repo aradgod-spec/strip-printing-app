@@ -93,4 +93,24 @@ function addDecision() {
 function renderDecisions() { document.getElementById("decisionsList").innerHTML = appState.decisions.map(d => `<div class="item-card" style="border-right:4px solid var(--green);"><small>${d.date}</small><div style="font-weight:700;margin-top:3px;">${d.text}</div></div>`).join("") || `<div class="item-card">لا توجد قرارات حالياً.</div>`; }
 
 syncFromCloud();
+function openAdminPanel() {
+  if (!isAdmin) {
+    const p = prompt("أدخل الرقم السري للمسؤول:");
+    if (p === appState.pin) {
+      isAdmin = true;
+      document.getElementById("roleBtn").innerText = "مسؤول ✅";
+      applyAllUI();
+    } else if (p !== null) {
+      alert("الرقم السري غير صحيح");
+      return;
+    } else {
+      return;
+    }
+  }
+  const summaryBox = document.getElementById("adminSummaryBox");
+  if (summaryBox) {
+    summaryBox.innerHTML = `<strong>ملخص القسم:</strong><br>👥 الموظفين المسجلين: ${appState.staffPool.length}<br>📝 التقارير اليومية: ${appState.reports.length}<br>📢 القرارات المنشورة: ${appState.decisions.length}`;
+  }
+  openView("adminPanelView");
+}
 
