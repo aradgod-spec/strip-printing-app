@@ -1,17 +1,17 @@
 (function () {
-  // 1. تنسيق ترتيب الصفحة: الأيقونات في الأعلى والجدول في الأسفل + الشريط العلوي السريع
+  // 1. ترتيب الأيقونات فوق الجدول دون منع إخفاء الشاشة الرئيسية عند فتح أي صفحة فرعية
   const navCss = document.createElement("style");
   navCss.innerHTML = `
-    #homeView {
-      display: flex !important;
-      flex-direction: column !important;
+    #homeView:not(.hidden) {
+      display: flex;
+      flex-direction: column;
     }
     #homeView .circle-grid {
-      order: 1 !important;
-      margin-bottom: 14px !important;
+      order: 1;
+      margin-bottom: 14px;
     }
     #homeView .machine-box {
-      order: 2 !important;
+      order: 2;
     }
     #quickTopNavBar {
       display: flex;
@@ -51,6 +51,27 @@
   `;
   document.head.appendChild(navCss);
 
+  // دالة مساعدة مضمونة لفتح أي شاشة وإخفاء الباقي
+  function switchTabSafely(viewId) {
+    const home = document.getElementById("homeView");
+    document.querySelectorAll(".sub-view").forEach(v => {
+      v.classList.remove("active");
+      v.style.display = "none";
+    });
+    if (viewId === "homeView") {
+      if (home) { home.classList.remove("hidden"); home.style.display = "flex"; }
+      if (typeof goHome === "function") goHome();
+    } else {
+      if (home) { home.classList.add("hidden"); home.style.display = "none"; }
+      if (typeof openView === "function") {
+        openView(viewId);
+      } else {
+        const target = document.getElementById(viewId);
+        if (target) { target.classList.add("active"); target.style.display = "block"; }
+      }
+    }
+  }
+
   // 2. بناء شريط التنقل العلوي للتقليب السريع بين جميع الأيقونات
   function buildQuickTopNav() {
     if (document.getElementById("quickTopNavBar")) return;
@@ -61,13 +82,13 @@
     nav.id = "quickTopNavBar";
 
     const tabs = [
-      { label: "🏠 الرئيسية", action: () => { if (typeof goHome === "function") goHome(); } },
+      { label: "🏠 الرئيسية", action: () => switchTabSafely("homeView") },
       { label: "👑 المسؤول", action: () => { if (typeof openAdminView === "function") openAdminView(); } },
       { label: "🎛️ قائد الآلة", action: () => { if (typeof openShiftReport === "function") openShiftReport(); } },
-      { label: "🔄 وحدة التغذية", action: () => { if (typeof openView === "function") openView("feederView"); } },
-      { label: "🛠️ الصيانة", action: () => { if (typeof openView === "function") openView("maintView"); } },
-      { label: "📝 التقارير", action: () => { if (typeof openView === "function") openView("reportsView"); } },
-      { label: "⚖️ القرارات", action: () => { if (typeof openView === "function") openView("decisionsView"); } },
+      { label: "🔄 وحدة التغذية", action: () => switchTabSafely("feederView") },
+      { label: "🛠️ الصيانة", action: () => switchTabSafely("maintView") },
+      { label: "📝 التقارير", action: () => switchTabSafely("reportsView") },
+      { label: "⚖️ القرارات", action: () => switchTabSafely("decisionsView") },
       { label: "📊 دائرة الإنتاج", action: () => { if (typeof openShiftReport === "function") openShiftReport(); } }
     ];
 
@@ -93,4 +114,3 @@
     buildQuickTopNav();
   }
 })();
-
