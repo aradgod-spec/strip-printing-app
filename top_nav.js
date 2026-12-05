@@ -1,21 +1,41 @@
 (function () {
-  // 1. تنسيق ترتيب الصفحة (الأيقونات فوق الجدول) + الشريط العلوي + الحركة الدائرية للأيقونات
+  // 1. تنسيق ترتيب الأيقونات، تمركز أيقونة المسؤول في المنتصف بالأسفل، وحركة التوهج والانقلاب عند اللمس
   const navCss = document.createElement("style");
   navCss.innerHTML = `
-    #homeView {
+    #homeView:not(.hidden) {
       display: flex;
       flex-direction: column;
     }
+    #homeView.hidden,
     #homeView[style*="display: none"] {
       display: none !important;
     }
     #homeView .circle-grid {
       order: 1 !important;
+      display: grid !important;
+      grid-template-columns: repeat(3, 1fr) !important;
+      gap: 12px 8px !important;
       margin-bottom: 14px !important;
+      perspective: 800px;
     }
     #homeView .machine-box {
       order: 2 !important;
     }
+
+    /* تمركز أيقونة المسؤول في الصف الأخير بالمنتصف بشكل لائق */
+    .circle-item.admin-center-slot {
+      grid-column: 1 / -1 !important;
+      justify-self: center !important;
+      margin-top: 4px !important;
+    }
+    .circle-item.admin-center-slot .circle-btn {
+      width: 68px !important;
+      height: 68px !important;
+      border-width: 3px !important;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+    }
+
+    /* الشريط العلوي السريع */
     #quickTopNavBar {
       display: flex;
       gap: 6px;
@@ -52,28 +72,101 @@
       color: #ffffff;
     }
 
-    /* الحركة الدائرية للأيقونات: نبض وتوهج مستمر + دوران كامل 360 درجة عند اللمس */
-    @keyframes circlePulseRing {
-      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45); }
-      50% { transform: scale(1.04); box-shadow: 0 0 12px 4px rgba(22, 163, 74, 0.2); }
-      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45); }
-    }
-    @keyframes spinOnce360 {
-      0% { transform: rotate(0deg) scale(1.08); }
-      100% { transform: rotate(360deg) scale(1); }
+    /* حركة التوهج والانقلاب عند اللمس (3D Flip + Glow) */
+    @keyframes flipGlowTouch {
+      0% {
+        transform: rotateY(0deg) scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      }
+      50% {
+        transform: rotateY(180deg) scale(1.1);
+        box-shadow: 0 0 20px 6px rgba(34, 197, 94, 0.85);
+      }
+      100% {
+        transform: rotateY(360deg) scale(1);
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+      }
     }
     .circle-btn {
-      animation: circlePulseRing 3s infinite ease-in-out;
-      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: none !important;
+      transform-style: preserve-3d;
     }
-    .circle-item:active .circle-btn,
-    .circle-btn.spinning-now {
-      animation: spinOnce360 0.65s ease-in-out !important;
+    .circle-btn.flip-glow-now {
+      animation: flipGlowTouch 0.55s ease-in-out !important;
     }
   `;
   document.head.appendChild(navCss);
 
-  // 2. دالة التنقل المضمون بين الشاشات
+  // 2. إعادة ترتيب الأيقونات: دائرة الإنتاج أولاً، والمسؤول في المنتصف بالأسفل
+  function reorderHomeCircles() {
+    const grid = document.querySelector("#homeView .circle-grid");
+    if (!grid) return;
+
+    const items = Array.from(grid.querySelectorAll(".circle-item"));
+    if (!items.length) return;
+
+    const findByText = (txt) => items.find(el => el.innerText.includes(txt));
+    const ordered = [
+      findByText("دائرة الإنتاج") || findByText("تقرير الإنتاج"),
+      findByText("قائد الآلة"),
+      findByText("وحدة التغذية"),
+      findByText("الصيانة"),
+      findByText("التقارير"),
+      findByText("القرارات"),
+      findByText("المسؤول")
+    ].filter(Boolean);
+
+    ordered.forEach(item => {
+      if (item.innerText.includes("المسؤول")) {
+        item.classList.add("admin-center-slot");
+      }
+      grid.appendChild(item);
+    });
+
+    const customWrap = document.getElementById("customIconsGrid");
+    if (customWrap) grid.appendChild(customWrap);
+  }
+
+  // 3. دالة مضمونة لفتح لوحة المسؤول بالرقم السري وإخفاء الشاشة الرئيسية فوراً
+  function openAdminReliable() {
+    const validPin = (typeof appState !== "undefined" && appState.adminPin) ? appState.adminPin : "1234";
+    if (!window.isAdmin) {
+      const pin = prompt("أدخل الرقم السري للمسؤول:");
+      if (pin === null) return;
+      if (pin.trim() !== String(validPin).trim()) {
+        alert("الرقم السري غير صحيح ❌");
+        return;
+      }
+      window.isAdmin = true;
+    }
+
+    const rb = document.getElementById("roleBtn");
+    if (rb) rb.innerText = "مسؤول 🔓";
+    const sb = document.getElementById("settingsBtn");
+    if (sb) sb.style.display = "inline-block";
+
+    const home = document.getElementById("homeView");
+    if (home) {
+      home.classList.add("hidden");
+      home.style.display = "none";
+    }
+
+    document.querySelectorAll(".sub-view").forEach(v => {
+      v.classList.remove("active");
+      v.style.display = "none";
+    });
+
+    const panel = document.getElementById("adminPanelView") || document.getElementById("adminView");
+    if (panel) {
+      panel.classList.add("active");
+      panel.style.display = "block";
+    }
+    if (typeof applyAllUI === "function") applyAllUI();
+  }
+
+  window.openAdminView = openAdminReliable;
+
+  // 4. دالة التنقل المضمون بين باقي الشاشات
   function forceNavigate(targetId, customFn) {
     const home = document.getElementById("homeView");
     document.querySelectorAll(".sub-view").forEach(v => {
@@ -82,11 +175,18 @@
     });
 
     if (targetId === "homeView") {
-      if (home) { home.classList.remove("hidden"); home.style.display = "flex"; }
+      if (home) {
+        home.classList.remove("hidden");
+        home.style.display = "flex";
+      }
+      if (typeof goHome === "function") goHome();
       return;
     }
 
-    if (home) { home.classList.add("hidden"); home.style.display = "none"; }
+    if (home) {
+      home.classList.add("hidden");
+      home.style.display = "none";
+    }
 
     if (typeof customFn === "function") {
       customFn();
@@ -101,7 +201,7 @@
     }
   }
 
-  // 3. بناء الشريط العلوي السريع
+  // 5. بناء الشريط العلوي السريع بنفس الترتيب الجديد
   function buildQuickTopNav() {
     if (document.getElementById("quickTopNavBar")) return;
     const header = document.querySelector("header");
@@ -112,13 +212,13 @@
 
     const tabs = [
       { label: "🏠 الرئيسية", fn: () => forceNavigate("homeView") },
-      { label: "👑 المسؤول", fn: () => { if (typeof openAdminView === "function") openAdminView(); } },
+      { label: "📊 دائرة الإنتاج", fn: () => forceNavigate("shiftReportView", window.openShiftReport) },
       { label: "🎛️ قائد الآلة", fn: () => forceNavigate("shiftReportView", window.openShiftReport) },
       { label: "🔄 وحدة التغذية", fn: () => forceNavigate("feederView") },
       { label: "🛠️ الصيانة", fn: () => forceNavigate("maintView") },
       { label: "📝 التقارير", fn: () => forceNavigate("reportsView") },
       { label: "⚖️ القرارات", fn: () => forceNavigate("decisionsView") },
-      { label: "📊 دائرة الإنتاج", fn: () => forceNavigate("shiftReportView", window.openShiftReport) }
+      { label: "👑 المسؤول", fn: () => openAdminReliable() }
     ];
 
     tabs.forEach((t, idx) => {
@@ -137,19 +237,32 @@
     header.insertAdjacentElement("afterend", nav);
   }
 
-  // 4. تفعيل الدوران الكامل 360 درجة عند لمس أي أيقونة
+  // 6. تفعيل حركة التوهج والانقلاب عند اللمس + ضمان فتح أيقونة المسؤول بسلاسة
   document.addEventListener("click", (e) => {
-    const cBtn = e.target.closest(".circle-item")?.querySelector(".circle-btn");
-    if (cBtn) {
-      cBtn.classList.remove("spinning-now");
-      void cBtn.offsetWidth;
-      cBtn.classList.add("spinning-now");
+    const circleItem = e.target.closest(".circle-item");
+    if (circleItem) {
+      const cBtn = circleItem.querySelector(".circle-btn");
+      if (cBtn) {
+        cBtn.classList.remove("flip-glow-now");
+        void cBtn.offsetWidth;
+        cBtn.classList.add("flip-glow-now");
+      }
+      if (circleItem.innerText.includes("المسؤول")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setTimeout(openAdminReliable, 280);
+      }
     }
   }, true);
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", buildQuickTopNav);
-  } else {
+  function initTopNavSystem() {
+    reorderHomeCircles();
     buildQuickTopNav();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initTopNavSystem);
+  } else {
+    initTopNavSystem();
   }
 })();
