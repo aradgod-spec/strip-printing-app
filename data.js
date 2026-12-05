@@ -21,25 +21,34 @@ let appState = {
 let currentMachine = 0, currentShift = 0, isAdmin = false, assignKey = "";
 
 async function syncFromCloud(manual = false) {
+  // 1. تحميل البيانات المحفوظة محلياً فوراً لكي لا تظهر الصفحة فارغة أبداً
+  const cached = localStorage.getItem("print_app_cache");
+  if (cached) {
+    try {
+      appState = { ...appState, ...JSON.parse(cached) };
+      applyAllUI();
+    } catch (err) {}
+  }
+
   document.getElementById("syncLabel").innerText = "جاري المزامنة...";
   try {
     const res = await fetch(`${SB_URL}/rest/v1/print_app_store?id=eq.main_state`, {
       headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}` }
     });
+    if (!res.ok) throw new Error("فشل الاتصال بالسحابة");
     const rows = await res.json();
     if (rows && rows.length > 0 && rows[0].data) {
       appState = { ...appState, ...rows[0].data };
       localStorage.setItem("print_app_cache", JSON.stringify(appState));
+      applyAllUI();
     }
     document.getElementById("syncLabel").innerText = "متصل بالسحابة ✅";
   } catch (e) {
-    const cached = localStorage.getItem("print_app_cache");
-    if (cached) appState = { ...appState, ...JSON.parse(cached) };
-    document.getElementById("syncLabel").innerText = "نسخة محفوظة محلياً";
+    document.getElementById("syncLabel").innerText = "محفوظ في ذاكرة الجهاز 📱";
   }
-  applyAllUI();
   if (manual) alert("تم تحديث البيانات بنجاح");
 }
+
 
 async function saveToCloud() {
   localStorage.setItem("print_app_cache", JSON.stringify(appState));
