@@ -148,6 +148,7 @@ function openScheduleEditor() {
 }
 
 function renderAdminEditor() {
+
   const m = document.getElementById("edMachine").value;
   const s = document.getElementById("edShift").value;
   const box = document.getElementById("adminEditorContainer");
@@ -156,11 +157,13 @@ function renderAdminEditor() {
   box.innerHTML = roleHeaders.map(r => {
     const key = `m${m}_s${s}_${r.key}`;
     const list = appState.schedule[key] || [];
-    const options = `<option value="">+ اختر موظفاً من السجل لإضافته...</option>` +
-      appState.staffPool.map((st, idx) => `<option value="${idx}">${st.name} (${st.comp})</option>`).join("");
+
+    const matchingStaff = appState.staffPool.filter(st => st.role === r.title);
+    const options = `<option value="">-- اختر من (${r.title}) المسجلين (${matchingStaff.length}) --</option>` +
+      matchingStaff.map((st, idx) => `<option value="${idx}">${st.name} (${st.comp})</option>`).join("");
 
     const assignedHtml = list.map((emp, idx) =>
-      `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;background:rgba(0,0,0,0.04);border-radius:6px;margin-top:4px;">
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;background:rgba(0,0,0,0.06);border-radius:6px;margin-top:6px;">
         <span><strong>${emp.name}</strong> (${emp.comp})</span>
         <button class="del-btn" onclick="appState.schedule['${key}'].splice(${idx},1); renderAdminEditor();">حذف</button>
       </div>`
@@ -168,13 +171,36 @@ function renderAdminEditor() {
 
     return `<div class="item-card">
       <strong>${r.title}</strong>
-      <select style="margin-top:6px;" onchange="if(this.value!==''){ const st=appState.staffPool[this.value]; if(!appState.schedule['${key}']) appState.schedule['${key}']=[]; appState.schedule['${key}'].push({name:st.name, comp:st.comp}); renderAdminEditor(); }">
+      <select style="margin-top:6px;" onchange="if(this.value!==''){ const listMatch = appState.staffPool.filter(st => st.role === '${r.title}'); const st = listMatch[this.value]; if(!appState.schedule['${key}']) appState.schedule['${key}']=[]; appState.schedule['${key}'].push({name:st.name, comp:st.comp}); renderAdminEditor(); }">
         ${options}
       </select>
+      <div style="display:flex; gap:5px; margin-top:6px;">
+        <input type="text" id="quickName_${r.key}" placeholder="أو اكتب اسماً جديداً..." style="margin:0; flex:2;" />
+        <input type="text" id="quickComp_${r.key}" placeholder="الكمبيوتر" style="margin:0; flex:1;" />
+        <button class="sm-btn" style="background:var(--green); white-space:nowrap;" onclick="quickAddStaffToRole('${key}', '${r.key}', '${r.title}')">+ إضافة</button>
+      </div>
       ${assignedHtml}
     </div>`;
   }).join("");
 }
+
+function quickAddStaffToRole(key, rKey, rTitle) {
+  const nameInput = document.getElementById(`quickName_${rKey}`);
+  const compInput = document.getElementById(`quickComp_${rKey}`);
+  const name = nameInput.value.trim();
+  const comp = compInput.value.trim() || "—";
+  if (!name) return alert("اكتب اسم الموظف أولاً");
+
+  if (!appState.schedule[key]) appState.schedule[key] = [];
+  appState.schedule[key].push({ name, comp });
+
+  const exists = appState.staffPool.some(s => s.name === name && s.role === rTitle);
+  if (!exists) {
+    appState.staffPool.push({ name, comp, role: rTitle });
+  }
+  renderAdminEditor();
+}
+
 
 async function publishScheduleToHome() {
   currentMachine = parseInt(document.getElementById("edMachine").value);
