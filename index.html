@@ -45,41 +45,47 @@
         </div>
         <div id="rolesContainer"></div>
       </div>
-
-      <!-- شبكة الأيقونات الدائرية الواضحة -->
-      <div class="circle-grid">
+      <!-- شبكة الأيقونات الدائرية الاحترافية -->
+      <div class="circle-grid" style="gap: 14px; margin-top: 15px;">
         <div class="circle-item" onclick="openAdminPanel()">
-          <div class="circle-btn" style="border-color:#b45309;">👑</div>
-          <span class="circle-label">المسؤول</span>
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #b45309;">
+            <img src="IMG_5f0a25a9-f50b-4449-907b-399622e362bf.jpg" alt="المسؤول" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
         </div>
         <div class="circle-item" onclick="openView('leaderView')">
-          <div class="circle-btn" style="border-color:#1e3a8a;">🎛️</div>
-          <span class="circle-label">قائد الآلة</span>
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #1e3a8a;">
+            <img src="IMG_49811408-6935-4837-ae1f-fb6bf1ebae87.jpg" alt="قائد الآلة" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
         </div>
         <div class="circle-item" onclick="openView('feederView')">
-          <div class="circle-btn" style="border-color:#15803d;">🔄</div>
-          <span class="circle-label">وحدة التغذية</span>
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #15803d;">
+            <img src="IMG_1b800881-e5cd-410c-8d95-935935f2c214.jpg" alt="وحدة التغذية" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
         </div>
         <div class="circle-item" onclick="openView('maintView')">
-          <div class="circle-btn" style="border-color:#dc2626;">🛠️</div>
-          <span class="circle-label">الصيانة</span>
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #dc2626;">
+            <img src="IMG_474b76e8-8cf6-47e9-861e-6297131bb9e2.jpg" alt="الصيانة" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
         </div>
         <div class="circle-item" onclick="openView('reportView')">
-          <div class="circle-btn" style="border-color:#0284c7;">📝</div>
-          <span class="circle-label">التقارير اليومية</span>
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #0284c7;">
+            <img src="IMG_6b6bc7b4-b4bc-4ee0-8453-e8f9e4ae292a.jpg" alt="التقارير اليومية" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
         </div>
         <div class="circle-item" onclick="openView('decisionsView')">
-          <div class="circle-btn" style="border-color:#7c3aed;">📢</div>
-          <span class="circle-label">القرارات</span>
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #7c3aed;">
+            <img src="IMG_4749d884-8f03-4fb1-94da-b6b66f9b117b.jpg" alt="القرارات" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
         </div>
-        
+        <div class="circle-item" onclick="openShiftReport()">
+          <div class="circle-btn" style="width:82px; height:82px; padding:0; overflow:hidden; border:2px solid #15803d;">
+            <img src="IMG_0c179981-0276-4b1f-820a-1cebc7da340d.jpg" alt="دائرة الإنتاج" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
+          </div>
+        </div>
       </div>
       <div class="circle-grid" id="customIconsGrid"></div>
     </div>
-        <div class="circle-item" onclick="openShiftReport()">
-          <div class="circle-btn" style="border-color:#15803d;">📊</div>
-          <span class="circle-label">تقرير الإنتاج</span>
-        </div>
+
     <!-- 1. نافذة المسؤول والملخصات -->
     <div id="adminPanelView" class="sub-view">
       <div class="back-bar"><strong>👑 لوحة المسؤول والملخصات</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
