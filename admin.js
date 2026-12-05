@@ -41,15 +41,43 @@ function confirmAssign() {
 function removeAssigned(key, idx) { appState.schedule[key].splice(idx, 1); renderTable(); saveToCloud(); }
 
 function addToPool() {
-  const name = document.getElementById("poolName").value.trim(), comp = document.getElementById("poolComp").value.trim(), role = document.getElementById("poolRole").value;
-  if (!name) return alert("اكتب اسم الموظف");
+  const name = document.getElementById("poolName").value.trim();
+  const comp = document.getElementById("poolComp").value.trim();
+  const role = document.getElementById("poolRole").value;
+  if (!name) return alert("اكتب اسم الموظف أولاً");
+
   appState.staffPool.push({ name, comp: comp || "—", role });
-  document.getElementById("poolName").value = ""; document.getElementById("poolComp").value = "";
-  renderPool(); saveToCloud();
+  document.getElementById("poolName").value = "";
+  document.getElementById("poolComp").value = "";
+  
+  renderPool();
+  saveToCloud();
+  alert(`✅ تم حفظ الموظف (${name}) في السجل الدائم!`);
 }
 
 function renderPool() {
-  document.getElementById("poolList").innerHTML = appState.staffPool.map((s, i) => `<div class="item-card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${s.name}</strong> (${s.comp})<br><small style="color:var(--green);">${s.role}</small></div><button class="del-btn" onclick="appState.staffPool.splice(${i},1);renderPool();saveToCloud();">حذف</button></div>`).join("");
+  const poolBox = document.getElementById("poolList");
+  if (!poolBox) return;
+
+  const totalCount = appState.staffPool.length;
+  const headerHtml = `<div class="item-card" style="background:rgba(21,128,61,0.1); border-right:4px solid var(--green); font-weight:bold;">
+    📊 إجمالي عدد الموظفين المسجلين: ${totalCount} موظف
+  </div>`;
+
+  if (totalCount === 0) {
+    poolBox.innerHTML = headerHtml + `<div class="item-card">لا يوجد موظفون مسجلون في السجل بعد.</div>`;
+    return;
+  }
+
+  poolBox.innerHTML = headerHtml + appState.staffPool.map((s, i) => `
+    <div class="item-card" style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+      <div>
+        <strong>${i + 1}. ${s.name}</strong> <span style="color:var(--muted);">(${s.comp})</span><br>
+        <small style="color:var(--green); font-weight:bold;">🏷️ ${s.role}</small>
+      </div>
+      <button class="del-btn" onclick="if(confirm('هل تريد حذف الموظف ${s.name} نهائياً؟')){ appState.staffPool.splice(${i},1); renderPool(); saveToCloud(); }">حذف 🗑️</button>
+    </div>
+  `).join("");
 }
 
 function setThemeColor(c) { appState.color = c; applyAllUI(); saveToCloud(); }
