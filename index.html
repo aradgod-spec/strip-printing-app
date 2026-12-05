@@ -80,13 +80,34 @@
           <div class="circle-btn" style="border-color:#15803d;">📊</div>
           <span class="circle-label">تقرير الإنتاج</span>
         </div>
-
     <!-- 1. نافذة المسؤول والملخصات -->
     <div id="adminPanelView" class="sub-view">
       <div class="back-bar"><strong>👑 لوحة المسؤول والملخصات</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
       <div id="adminSummaryBox" class="item-card" style="border-right:4px solid var(--primary); margin-bottom:10px;"></div>
+          <button class="submit-btn" style="background:var(--primary);" onclick="openScheduleEditor()">📅 ترتيب وتعديل الجداول</button>
       <button class="submit-btn" style="background:var(--green);" onclick="openView('staffPoolView')">👥 إدارة سجل الموظفين</button>
       <button class="submit-btn" onclick="openView('settingsView')">⚙️ الإعدادات والألوان والرقم السري</button>
+    </div>
+
+    <!-- نافذة ترتيب الجداول للمسؤول -->
+    <div id="scheduleEditorView" class="sub-view">
+      <div class="back-bar"><strong>📅 ترتيب وتعديل الجداول</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div>
+      <div class="item-card">
+        <label><strong>1. اختر الآلة:</strong></label>
+        <select id="edMachine" onchange="renderAdminEditor()">
+          <option value="0">آلة كومباكتا 1</option>
+          <option value="1">آلة كومباكتا 2</option>
+          <option value="2">آلة الروتمان</option>
+        </select>
+        <label><strong>2. اختر الوردية:</strong></label>
+        <select id="edShift" onchange="renderAdminEditor()">
+          <option value="0">الصباح</option>
+          <option value="1">مساء</option>
+          <option value="2">الليل</option>
+        </select>
+      </div>
+      <div id="adminEditorContainer"></div>
+      <button class="submit-btn" style="background:var(--green); margin-top:10px;" onclick="publishScheduleToHome()">🚀 اعتماد وإرسال للصفحة الرئيسية</button>
     </div>
 
     <!-- 2. نافذة قائد الآلة -->
