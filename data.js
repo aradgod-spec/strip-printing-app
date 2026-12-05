@@ -1,4 +1,4 @@
-const SB_URL = "https://supabase.co";
+const SB_URL = "https://bqaubiuuhvcofusmjzrw.supabase.co";
 const SB_KEY = "sb_publishable_E7CjuvdvMNf54PjyuolviA_gYVpmB5O";
 
 const machineNames = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
