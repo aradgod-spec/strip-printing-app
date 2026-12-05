@@ -48,9 +48,7 @@
       z-index: 9999;
       scrollbar-width: none;
     }
-    #quickTopNavBar::-webkit-scrollbar {
-      display: none;
-    }
+    #quickTopNavBar::-webkit-scrollbar { display: none; }
     .qnav-chip {
       display: inline-flex;
       align-items: center;
@@ -74,26 +72,12 @@
 
     /* حركة التوهج والانقلاب عند اللمس (3D Flip + Glow) */
     @keyframes flipGlowTouch {
-      0% {
-        transform: rotateY(0deg) scale(1);
-        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
-      }
-      50% {
-        transform: rotateY(180deg) scale(1.1);
-        box-shadow: 0 0 20px 6px rgba(34, 197, 94, 0.85);
-      }
-      100% {
-        transform: rotateY(360deg) scale(1);
-        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
-      }
+      0% { transform: rotateY(0deg) scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+      50% { transform: rotateY(180deg) scale(1.1); box-shadow: 0 0 20px 6px rgba(34, 197, 94, 0.85); }
+      100% { transform: rotateY(360deg) scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
     }
-    .circle-btn {
-      animation: none !important;
-      transform-style: preserve-3d;
-    }
-    .circle-btn.flip-glow-now {
-      animation: flipGlowTouch 0.55s ease-in-out !important;
-    }
+    .circle-btn { animation: none !important; transform-style: preserve-3d; }
+    .circle-btn.flip-glow-now { animation: flipGlowTouch 0.55s ease-in-out !important; }
   `;
   document.head.appendChild(navCss);
 
@@ -101,7 +85,6 @@
   function reorderHomeCircles() {
     const grid = document.querySelector("#homeView .circle-grid");
     if (!grid) return;
-
     const items = Array.from(grid.querySelectorAll(".circle-item"));
     if (!items.length) return;
 
@@ -117,9 +100,7 @@
     ].filter(Boolean);
 
     ordered.forEach(item => {
-      if (item.innerText.includes("المسؤول")) {
-        item.classList.add("admin-center-slot");
-      }
+      if (item.innerText.includes("المسؤول")) item.classList.add("admin-center-slot");
       grid.appendChild(item);
     });
 
@@ -127,7 +108,55 @@
     if (customWrap) grid.appendChild(customWrap);
   }
 
-  // 3. دالة مضمونة لفتح لوحة المسؤول بالرقم السري وإخفاء الشاشة الرئيسية فوراً
+  // 3. دالة فتح أي شاشة بوضوح وإلغاء أي إخفاء سابق
+  function forceNavigate(targetId, customFn) {
+    const home = document.getElementById("homeView");
+    document.querySelectorAll(".sub-view").forEach(v => {
+      v.classList.remove("active");
+      v.classList.add("hidden");
+      v.style.display = "none";
+    });
+
+    if (targetId === "homeView") {
+      if (home) {
+        home.classList.remove("hidden");
+        home.style.display = "flex";
+      }
+      if (typeof renderSchedule === "function") renderSchedule();
+      return;
+    }
+
+    if (home) {
+      home.classList.add("hidden");
+      home.style.display = "none";
+    }
+
+    if (typeof customFn === "function") {
+      customFn();
+    }
+
+    const el = document.getElementById(targetId);
+    if (el) {
+      el.classList.remove("hidden");
+      el.classList.add("active");
+      el.style.display = "block";
+    }
+
+    if (targetId === "decisionsView") {
+      const decForm = document.getElementById("decFormBox");
+      if (decForm) decForm.style.display = window.isAdmin ? "block" : "none";
+      if (typeof renderDecisions === "function") renderDecisions();
+    }
+    if (targetId === "reportsView" && typeof renderReports === "function") renderReports();
+    if (targetId === "feederView" && typeof renderFeeder === "function") renderFeeder();
+    if (targetId === "maintView" && typeof renderMaint === "function") renderMaint();
+    if (targetId === "settingsView" && typeof renderSettings === "function") renderSettings();
+  }
+
+  window.openView = (id) => forceNavigate(id);
+  window.goHome = () => forceNavigate("homeView");
+
+  // 4. فتح لوحة المسؤول وتفعيل جميع الأزرار التي بداخلها
   function openAdminReliable() {
     const validPin = (typeof appState !== "undefined" && appState.adminPin) ? appState.adminPin : "1234";
     if (!window.isAdmin) {
@@ -145,63 +174,43 @@
     const sb = document.getElementById("settingsBtn");
     if (sb) sb.style.display = "inline-block";
 
-    const home = document.getElementById("homeView");
-    if (home) {
-      home.classList.add("hidden");
-      home.style.display = "none";
-    }
-
-    document.querySelectorAll(".sub-view").forEach(v => {
-      v.classList.remove("active");
-      v.style.display = "none";
-    });
-
-    const panel = document.getElementById("adminPanelView") || document.getElementById("adminView");
-    if (panel) {
-      panel.classList.add("active");
-      panel.style.display = "block";
-    }
+    forceNavigate("adminPanelView");
     if (typeof applyAllUI === "function") applyAllUI();
+
+    const panel = document.getElementById("adminPanelView");
+    if (panel) {
+      panel.querySelectorAll("button").forEach(btn => {
+        const txt = btn.innerText || "";
+        if (txt.includes("رجوع")) {
+          btn.onclick = () => forceNavigate("homeView");
+        } else if (txt.includes("تعديل الجداول")) {
+          btn.onclick = () => {
+            forceNavigate("homeView");
+            setTimeout(() => {
+              const box = document.querySelector(".machine-box");
+              if (box) box.scrollIntoView({ behavior: "smooth" });
+            }, 100);
+          };
+        } else if (txt.includes("سجل الموظفين")) {
+          btn.onclick = () => {
+            if (typeof openEmployeesModal === "function") openEmployeesModal();
+            else {
+              const inp = document.getElementById("newEmpName");
+              if (inp) inp.focus();
+            }
+          };
+        } else if (txt.includes("الإعدادات") || txt.includes("الرقم السري")) {
+          btn.onclick = () => forceNavigate("settingsView");
+        } else if (txt.includes("إرسال تقرير")) {
+          btn.onclick = () => forceNavigate("shiftReportView", window.openShiftReport);
+        }
+      });
+    }
   }
 
   window.openAdminView = openAdminReliable;
 
-  // 4. دالة التنقل المضمون بين باقي الشاشات
-  function forceNavigate(targetId, customFn) {
-    const home = document.getElementById("homeView");
-    document.querySelectorAll(".sub-view").forEach(v => {
-      v.classList.remove("active");
-      v.style.display = "none";
-    });
-
-    if (targetId === "homeView") {
-      if (home) {
-        home.classList.remove("hidden");
-        home.style.display = "flex";
-      }
-      if (typeof goHome === "function") goHome();
-      return;
-    }
-
-    if (home) {
-      home.classList.add("hidden");
-      home.style.display = "none";
-    }
-
-    if (typeof customFn === "function") {
-      customFn();
-    } else if (typeof openView === "function") {
-      openView(targetId);
-    }
-
-    const el = document.getElementById(targetId);
-    if (el) {
-      el.classList.add("active");
-      el.style.display = "block";
-    }
-  }
-
-  // 5. بناء الشريط العلوي السريع بنفس الترتيب الجديد
+  // 5. بناء الشريط العلوي السريع
   function buildQuickTopNav() {
     if (document.getElementById("quickTopNavBar")) return;
     const header = document.querySelector("header");
@@ -237,7 +246,7 @@
     header.insertAdjacentElement("afterend", nav);
   }
 
-  // 6. تفعيل حركة التوهج والانقلاب عند اللمس + ضمان فتح أيقونة المسؤول بسلاسة
+  // 6. تفعيل حركة التوهج والانقلاب عند اللمس + ضمان فتح أيقونة المسؤول
   document.addEventListener("click", (e) => {
     const circleItem = e.target.closest(".circle-item");
     if (circleItem) {
@@ -250,7 +259,7 @@
       if (circleItem.innerText.includes("المسؤول")) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        setTimeout(openAdminReliable, 280);
+        setTimeout(openAdminReliable, 250);
       }
     }
   }, true);
