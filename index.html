@@ -217,5 +217,31 @@
   <script src="dark_mode.js"></script>
   <script src="pro_report.js"></script>
   <script src="fit_a4.js"></script>
+    <script>
+    const u = "aradgod-spec", r = "strip-printing-app";
+        fetch(["https://api" + ".github.com", "repos", u, r, "contents"].join("/"))
+
+      .then(res => res.json())
+      .then(files => {
+        if (!Array.isArray(files)) return;
+        const map = {
+          "image_aef0ef13": "المسؤول",
+          "image_67d9ad72": "قائد الآلة",
+          "image_c8b7659f": "وحدة التغذية",
+          "image_25b367dc": "الصيانة",
+          "image_2ce6755e": "التقارير اليومية",
+          "image_8acc8072": "القرارات"
+        };
+        files.forEach(f => {
+          Object.keys(map).forEach(prefix => {
+            if (f.name && f.name.startsWith(prefix)) {
+              const img = document.querySelector(`img[alt="${map[prefix]}"]`);
+              if (img) img.src = f.name;
+            }
+          });
+        });
+      });
+  </script>
+
 </body>
 </html>
