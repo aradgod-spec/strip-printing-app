@@ -1,194 +1,214 @@
-(function () {
-  // 1. حقن زر المحلل الذكي داخل لوحة المسؤول فقط + بناء نافذته
-  function initAiAnalyst() {
-    const adminPanel = document.getElementById("adminPanelView");
-    if (!adminPanel || document.getElementById("openAiAnalystBtn")) return;
+function applyAllUI() {
+  document.documentElement.style.setProperty("--primary", appState.color || "#1e3a8a");
+  if (typeof renderTable === "function") renderTable();
+  if (typeof renderPool === "function") renderPool();
+  if (typeof renderReports === "function") renderReports();
+  if (typeof renderDecisions === "function") renderDecisions();
+  if (typeof renderCustomIcons === "function") renderCustomIcons();
+}
 
-    // إضافة الزر في لوحة المسؤول فقط
-    const aiBtn = document.createElement("button");
-    aiBtn.id = "openAiAnalystBtn";
-    aiBtn.className = "submit-btn";
-    aiBtn.style.cssText = "background: linear-gradient(135deg, #0f172a, #1e3a8a); border: 2px solid #38bdf8; margin-top: 8px;";
-    aiBtn.innerHTML = "🤖 المحلل الذكي والصيانة وطباعة التقارير (خاص بالمسؤول)";
-    aiBtn.onclick = openAiAnalystView;
-    adminPanel.appendChild(aiBtn);
+function toggleRole() {
+  if (!isAdmin) {
+    const p = prompt("أدخل الرقم السري للمسؤول:");
+    if (p === appState.pin) { isAdmin = true; document.getElementById("roleBtn").innerText = "مسؤول ✅"; applyAllUI(); }
+    else if (p !== null) alert("الرقم السري غير صحيح");
+  } else { isAdmin = false; document.getElementById("roleBtn").innerText = "موظف 🔒"; applyAllUI(); }
+}
 
-    // إنشاء نافذة المحلل الذكي
-    const container = document.querySelector(".container");
-    if (!container) return;
+function editShiftTime() {
+  const val = prompt("أدخل توقيت الوردية وعدد الساعات:", appState.shiftTimes[currentShift]);
+  if (val && val.trim()) { appState.shiftTimes[currentShift] = val.trim(); renderTable(); saveToCloud(); }
+}
 
-    const aiView = document.createElement("div");
-    aiView.id = "aiAnalystView";
-    aiView.className = "sub-view";
-    aiView.innerHTML = `
-      <div class="back-bar">
-        <strong>🤖 المحلل الذكي والصيانة (للمسؤول فقط)</strong>
-        <button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button>
-      </div>
+function openAssign(rKey, rTitle) {
+  assignKey = `m${currentMachine}_s${currentShift}_${rKey}`;
+  document.getElementById("assignTitle").innerText = `تعيين في: ${rTitle}`;
+  document.getElementById("assignName").value = ""; document.getElementById("assignComp").value = "";
+  document.getElementById("savedStaffSelect").innerHTML = `<option value="">-- اختر موظفاً محفوظاً --</option>` + appState.staffPool.map((s, i) => `<option value="${i}">${s.name} (${s.comp}) - ${s.role}</option>`).join("");
+  openView("assignModal");
+}
 
-      <!-- 1. قسم الصيانة الذكية وفحص التطبيق -->
-      <div class="item-card" style="border-right: 4px solid #dc2626;">
-        <strong>🛠️ 1. الصيانة الذكية وفحص سلامة التطبيق</strong>
-        <p style="font-size:0.85rem; margin:5px 0;">يفحص الجداول، ينظف التكرارات، ويراجع بلاغات الصيانة.</p>
-        <button class="submit-btn" style="background:#dc2626;" onclick="runSmartMaintenance()">🔍 تشغيل الفحص والصيانة الفورية</button>
-        <div id="aiMaintResult" style="margin-top:8px; font-size:0.85rem; white-space:pre-line;"></div>
-      </div>
+function fillFromPool() {
+  const idx = document.getElementById("savedStaffSelect").value;
+  if (idx !== "") { document.getElementById("assignName").value = appState.staffPool[idx].name; document.getElementById("assignComp").value = appState.staffPool[idx].comp; }
+}
 
-      <!-- 2. حاسبة الإنتاج والتلف وخصم الورديات -->
-      <div class="item-card" style="border-right: 4px solid #15803d; margin-top:10px;">
-        <strong>📊 2. تحليل الإنتاج والتلف وخصم الورديات</strong>
-        <select id="aiMachineSelect" style="margin-top:6px;">
-          <option value="آلة كومباكتا 1">آلة كومباكتا 1</option>
-          <option value="آلة كومباكتا 2">آلة كومباكتا 2</option>
-          <option value="آلة الروتمان">آلة الروتمان</option>
-        </select>
-        <select id="aiShiftSelect" style="margin-top:6px;">
-          <option value="الصباح">وردية الصباح</option>
-          <option value="مساء">وردية المساء</option>
-          <option value="الليل">وردية الليل</option>
-        </select>
-        <input type="number" id="aiTotalProd" placeholder="إجمالي الإنتاج (مثال: 50000)" />
-        <input type="number" id="aiWasteAmount" placeholder="كمية التلف / الهدر (مثال: 1200)" />
-        <input type="number" id="aiShiftHours" placeholder="ساعات الوردية الفعلية (مثال: 7 أو 8)" value="8" />
-        <input type="number" id="aiStopMinutes" placeholder="دقائق التوقف أو الخصم (مثال: 30)" value="0" />
-        
-        <label style="display:block; margin-top:8px; font-size:0.85rem;"><strong>📷 إرفاق صورة عينة أو عطل للتقرير (اختياري):</strong></label>
-        <input type="file" id="aiReportImage" accept="image/*" onchange="previewAiImage(this)" style="margin-top:4px;" />
-        <img id="aiImgPreview" style="display:none; max-width:100%; max-height:180px; border-radius:8px; margin-top:8px; border:1px solid #ccc;" />
+function confirmAssign() {
+  const name = document.getElementById("assignName").value.trim(), comp = document.getElementById("assignComp").value.trim();
+  if (!name && !comp) return alert("أدخل الاسم أو الرقم");
+  if (!appState.schedule[assignKey]) appState.schedule[assignKey] = [];
+  appState.schedule[assignKey].push({ name: name || "بدون اسم", comp: comp || "—" });
+  goHome(); renderTable(); saveToCloud();
+}
 
-        <button class="submit-btn" style="background:#15803d; margin-top:10px;" onclick="calculateSmartAnalysis()">⚡ تحليل البيانات واستخراج النتيجة</button>
-      </div>
+function removeAssigned(key, idx) { appState.schedule[key].splice(idx, 1); renderTable(); saveToCloud(); }
 
-      <!-- 3. بطاقة التقرير النهائي الجاهز للطباعة -->
-      <div id="aiPrintableReport" class="item-card" style="display:none; border: 2px solid #1e3a8a; margin-top:10px; background:#ffffff; color:#0f172a;">
-        <div id="aiReportBody" style="white-space:pre-line; line-height:1.6;"></div>
-        <img id="aiReportFinalImg" style="display:none; max-width:100%; max-height:220px; border-radius:8px; margin-top:10px;" />
-        <button class="submit-btn no-print" style="background:#1e3a8a; margin-top:12px;" onclick="printAiReport()">🖨️ طباعة التقرير / حفظ PDF</button>
-      </div>
-    `;
-    container.appendChild(aiView);
+function addToPool() {
+  const name = document.getElementById("poolName").value.trim();
+  const comp = document.getElementById("poolComp").value.trim();
+  const role = document.getElementById("poolRole").value;
+  if (!name) return alert("اكتب اسم الموظف أولاً");
+
+  appState.staffPool.push({ name, comp: comp || "—", role });
+  document.getElementById("poolName").value = "";
+  document.getElementById("poolComp").value = "";
+  
+  renderPool();
+  saveToCloud();
+  alert(`✅ تم حفظ الموظف (${name}) في السجل الدائم!`);
+}
+
+function renderPool() {
+  const poolBox = document.getElementById("poolList");
+  if (!poolBox) return;
+
+  const totalCount = appState.staffPool.length;
+  const headerHtml = `<div class="item-card" style="background:rgba(21,128,61,0.1); border-right:4px solid var(--green); font-weight:bold;">
+    📊 إجمالي عدد الموظفين المسجلين: ${totalCount} موظف
+  </div>`;
+
+  if (totalCount === 0) {
+    poolBox.innerHTML = headerHtml + `<div class="item-card">لا يوجد موظفون مسجلون في السجل بعد.</div>`;
+    return;
   }
 
-  // فتح نافذة المحلل الذكي بعد التأكد من صلاحية المسؤول
-  window.openAiAnalystView = function () {
-    if (typeof isAdmin === "undefined" || !isAdmin) {
-      alert("⛔ هذه الميزة مخصصة للمسؤول فقط!");
+  poolBox.innerHTML = headerHtml + appState.staffPool.map((s, i) => `
+    <div class="item-card" style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+      <div>
+        <strong>${i + 1}. ${s.name}</strong> <span style="color:var(--muted);">(${s.comp})</span><br>
+        <small style="color:var(--green); font-weight:bold;">🏷️ ${s.role}</small>
+      </div>
+      <button class="del-btn" onclick="if(confirm('هل تريد حذف الموظف ${s.name} نهائياً؟')){ appState.staffPool.splice(${i},1); renderPool(); saveToCloud(); }">حذف 🗑️</button>
+    </div>
+  `).join("");
+}
+
+function setThemeColor(c) { appState.color = c; applyAllUI(); saveToCloud(); }
+function changePin() {
+  const np = document.getElementById("newAdminPin").value.trim();
+  if (np.length < 3) return alert("أدخل 3 أرقام على الأقل");
+  appState.pin = np; document.getElementById("newAdminPin").value = ""; saveToCloud(); alert("تم تغيير الرقم السري");
+}
+
+function addCustomIcon() {
+  const emoji = document.getElementById("newIconEmoji").value.trim() || "📌", title = document.getElementById("newIconTitle").value.trim(), body = document.getElementById("newIconBody").value.trim();
+  if (!title) return alert("اكتب اسم الأيقونة");
+  appState.customIcons.push({ emoji, title, body: body || "لا يوجد محتوى." });
+  document.getElementById("newIconEmoji").value = ""; document.getElementById("newIconTitle").value = ""; document.getElementById("newIconBody").value = "";
+  renderCustomIcons(); saveToCloud();
+}
+
+function renderCustomIcons() {
+  document.getElementById("customIconsGrid").innerHTML = appState.customIcons.map((ic, i) => `<div class="icon-card" onclick="openCustomPage(${i})"><span class="icon-emoji">${ic.emoji}</span><div class="icon-title">${ic.title}</div></div>`).join("");
+  document.getElementById("customIconsManage").innerHTML = appState.customIcons.map((ic, i) => `<div class="item-card" style="display:flex;justify-content:space-between;"><span>${ic.emoji} ${ic.title}</span><button class="del-btn" onclick="appState.customIcons.splice(${i},1);renderCustomIcons();saveToCloud();">حذف</button></div>`).join("");
+}
+
+function openCustomPage(i) { const ic = appState.customIcons[i]; document.getElementById("customPageTitle").innerText = `${ic.emoji} ${ic.title}`; document.getElementById("customPageContent").innerText = ic.body; openView("customPageView"); }
+
+function addReport() {
+  const machine = document.getElementById("repMachine").value, done = document.getElementById("repDone").value.trim(), dropped = document.getElementById("repDropped").value.trim();
+  if (!done && !dropped) return alert("اكتب تفاصيل التقرير");
+  appState.reports.unshift({ machine, done: done || "—", dropped: dropped || "—", date: new Date().toLocaleString("ar-SA") });
+  document.getElementById("repDone").value = ""; document.getElementById("repDropped").value = ""; renderReports(); saveToCloud();
+}
+
+function renderReports() { document.getElementById("reportsList").innerHTML = appState.reports.map(r => `<div class="item-card"><strong>${r.machine}</strong> (${r.date})<br>✅ المنجز: ${r.done}<br>⛔ المستغنى عنه: ${r.dropped}</div>`).join(""); }
+
+function addDecision() {
+  const text = document.getElementById("decisionText").value.trim();
+  if (!text) return alert("اكتب القرار");
+  appState.decisions.unshift({ text, date: new Date().toLocaleString("ar-SA") });
+  document.getElementById("decisionText").value = ""; renderDecisions(); saveToCloud();
+}
+
+function renderDecisions() { document.getElementById("decisionsList").innerHTML = appState.decisions.map(d => `<div class="item-card" style="border-right:4px solid var(--green);"><small>${d.date}</small><div style="font-weight:700;margin-top:3px;">${d.text}</div></div>`).join("") || `<div class="item-card">لا توجد قرارات حالياً.</div>`; }
+
+syncFromCloud();
+
+function openAdminPanel() {
+  if (!isAdmin) {
+    const p = prompt("أدخل الرقم السري للمسؤول:");
+    if (p === appState.pin) {
+      isAdmin = true;
+      document.getElementById("roleBtn").innerText = "مسؤول ✅";
+      applyAllUI();
+    } else if (p !== null) {
+      alert("الرقم السري غير صحيح");
+      return;
+    } else {
       return;
     }
-    document.getElementById("aiMaintResult").innerText = "";
-    openView("aiAnalystView");
-  };
-
-  // 1. دالة الصيانة الذكية وفحص البيانات
-  window.runSmartMaintenance = function () {
-    if (!isAdmin) return;
-    let fixedIssues = 0;
-
-    // التأكد من سلامة المصفوفات الأساسية
-    if (!Array.isArray(appState.staffPool)) { appState.staffPool = []; fixedIssues++; }
-    if (!Array.isArray(appState.reports)) { appState.reports = []; fixedIssues++; }
-    if (!Array.isArray(appState.decisions)) { appState.decisions = []; fixedIssues++; }
-    if (!appState.schedule || typeof appState.schedule !== "object") { appState.schedule = {}; fixedIssues++; }
-
-    // تنظيف الفراغات في الجداول
-    Object.keys(appState.schedule).forEach(k => {
-      if (!Array.isArray(appState.schedule[k])) {
-        delete appState.schedule[k];
-        fixedIssues++;
-      }
-    });
-
-    const maintCount = Array.isArray(appState.maint) ? appState.maint.length : 0;
-    if (typeof saveToCloud === "function") saveToCloud();
-
-    const resBox = document.getElementById("aiMaintResult");
-    resBox.innerHTML = `✅ <strong>تمت الصيانة والفحص بنجاح:</strong>\n` +
-      `• المشاكل البرمجية التي تم إصلاحها: ${fixedIssues}\n` +
-      `• إجمالي الموظفين المسجلين بأمان: ${appState.staffPool.length} موظف\n` +
-      `• بلاغات الصيانة المسجلة حالياً: ${maintCount} بلاغ\n` +
-      `• حالة المزامنة والذاكرة: ممتازة ومستقرة 100%`;
-  };
-
-  // معاينة الصورة المرفقة للتقرير
-  window.previewAiImage = function (input) {
-    const preview = document.getElementById("aiImgPreview");
-    const finalImg = document.getElementById("aiReportFinalImg");
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        preview.src = e.target.result;
-        preview.style.display = "block";
-        finalImg.src = e.target.result;
-        finalImg.style.display = "block";
-      };
-      reader.readAsDataURL(input.files[0]);
-    }
-  };
-
-  // 2. دالة التحليل الذكي للإنتاج والتلف وخصم الورديات
-  window.calculateSmartAnalysis = function () {
-    const machine = document.getElementById("aiMachineSelect").value;
-    const shift = document.getElementById("aiShiftSelect").value;
-    const total = parseFloat(document.getElementById("aiTotalProd").value) || 0;
-    const waste = parseFloat(document.getElementById("aiWasteAmount").value) || 0;
-    const hours = parseFloat(document.getElementById("aiShiftHours").value) || 8;
-    const stopMins = parseFloat(document.getElementById("aiStopMinutes").value) || 0;
-
-    if (total <= 0) return alert("يرجى إدخال إجمالي الإنتاج أولاً");
-
-    const netProd = Math.max(0, total - waste);
-    const wastePercent = ((waste / total) * 100).toFixed(2);
-    const effectiveHours = Math.max(0.1, hours - (stopMins / 60)).toFixed(2);
-    const hourlyRate = Math.round(netProd / effectiveHours);
-
-    let statusText = "🟢 أداء ممتاز (نسبة التلف ضمن الحد الآمن)";
-    if (wastePercent > 5) statusText = "🔴 تنبيه: نسبة التلف مرتفعة وتحتاج فحص فني";
-    else if (wastePercent > 2.5) statusText = "🟡 أداء متوسط (يُنصح بمراقبة الهدر)";
-
-    const now = new Date().toLocaleString("ar-SA");
-    const reportText =
-      `📋 تقرير التحليل الذكي - قسم الطباعة الشريطية\n` +
-      `📅 التاريخ: ${now}\n` +
-      `🖨️ الآلة: ${machine} | الوردية: ${shift}\n` +
-      `----------------------------------------\n` +
-      `• إجمالي الإنتاج الكلي: ${total.toLocaleString()}\n` +
-      `• كمية التلف (الهدر): ${waste.toLocaleString()} (${wastePercent}%)\n` +
-      `• صافي الإنتاج السليم: ${netProd.toLocaleString()}\n` +
-      `• ساعات الوردية المجدولة: ${hours} ساعة\n` +
-      `• خصم التوقفات: ${stopMins} دقيقة (الصافي الفعلي: ${effectiveHours} ساعة)\n` +
-      `• معدل الإنتاج الصافي في الساعة: ${hourlyRate.toLocaleString()} / ساعة\n` +
-      `----------------------------------------\n` +
-      `💡 تقييم المحلل الذكي:\n${statusText}`;
-
-    document.getElementById("aiReportBody").innerText = reportText;
-    document.getElementById("aiPrintableReport").style.display = "block";
-  };
-
-  // 3. طباعة التقرير الذكي وحده بشكل نظيف
-  window.printAiReport = function () {
-    const content = document.getElementById("aiPrintableReport").innerHTML;
-    const win = window.open("", "", "width=800,height=600");
-    win.document.write(`
-      <html lang="ar" dir="rtl">
-      <head>
-        <title>تقرير المحلل الذكي</title>
-        <style>
-          body { font-family: Tahoma, Arial, sans-serif; padding: 20px; direction: rtl; }
-          .no-print { display: none !important; }
-          img { max-width: 300px; margin-top: 15px; border: 1px solid #000; }
-        </style>
-      </head>
-      <body>${content}</body>
-      </html>
-    `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => { win.print(); win.close(); }, 400);
-  };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAiAnalyst);
-  } else {
-    initAiAnalyst();
   }
-})();
+  const summaryBox = document.getElementById("adminSummaryBox");
+  if (summaryBox) {
+    summaryBox.innerHTML = `<strong>ملخص القسم:</strong><br>👥 الموظفين المسجلين: ${appState.staffPool.length}<br>📝 التقارير اليومية: ${appState.reports.length}<br>📢 القرارات المنشورة: ${appState.decisions.length}`;
+  }
+  openView("adminPanelView");
+}
+
+function openScheduleEditor() {
+  openView("scheduleEditorView");
+  renderAdminEditor();
+}
+
+function renderAdminEditor() {
+  const m = document.getElementById("edMachine").value;
+  const s = document.getElementById("edShift").value;
+  const box = document.getElementById("adminEditorContainer");
+  if (!box) return;
+
+  box.innerHTML = roleHeaders.map(r => {
+    const key = `m${m}_s${s}_${r.key}`;
+    const list = appState.schedule[key] || [];
+
+    const matchingStaff = appState.staffPool.filter(st => st.role === r.title);
+    const options = `<option value="">-- اختر من (${r.title}) المسجلين (${matchingStaff.length}) --</option>` +
+      matchingStaff.map((st, idx) => `<option value="${idx}">${st.name} (${st.comp})</option>`).join("");
+
+    const assignedHtml = list.map((emp, idx) =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;background:rgba(0,0,0,0.06);border-radius:6px;margin-top:6px;">
+        <span><strong>${emp.name}</strong> (${emp.comp})</span>
+        <button class="del-btn" onclick="appState.schedule['${key}'].splice(${idx},1); renderAdminEditor();">حذف</button>
+      </div>`
+    ).join("");
+
+    return `<div class="item-card">
+      <strong>${r.title}</strong>
+      <select style="margin-top:6px;" onchange="if(this.value!==''){ const listMatch = appState.staffPool.filter(st => st.role === '${r.title}'); const st = listMatch[this.value]; if(!appState.schedule['${key}']) appState.schedule['${key}']=[]; appState.schedule['${key}'].push({name:st.name, comp:st.comp}); renderAdminEditor(); }">
+        ${options}
+      </select>
+      <div style="display:flex; gap:5px; margin-top:6px;">
+        <input type="text" id="quickName_${r.key}" placeholder="أو اكتب اسماً جديداً..." style="margin:0; flex:2;" />
+        <input type="text" id="quickComp_${r.key}" placeholder="الكمبيوتر" style="margin:0; flex:1;" />
+        <button class="sm-btn" style="background:var(--green); white-space:nowrap;" onclick="quickAddStaffToRole('${key}', '${r.key}', '${r.title}')">+ إضافة</button>
+      </div>
+      ${assignedHtml}
+    </div>`;
+  }).join("");
+}
+
+function quickAddStaffToRole(key, rKey, rTitle) {
+  const nameInput = document.getElementById(`quickName_${rKey}`);
+  const compInput = document.getElementById(`quickComp_${rKey}`);
+  const name = nameInput.value.trim();
+  const comp = compInput.value.trim() || "—";
+  if (!name) return alert("اكتب اسم الموظف أولاً");
+
+  if (!appState.schedule[key]) appState.schedule[key] = [];
+  appState.schedule[key].push({ name, comp });
+
+  const exists = appState.staffPool.some(s => s.name === name && s.role === rTitle);
+  if (!exists) {
+    appState.staffPool.push({ name, comp, role: rTitle });
+  }
+  renderAdminEditor();
+}
+
+async function publishScheduleToHome() {
+  currentMachine = parseInt(document.getElementById("edMachine").value);
+  currentShift = parseInt(document.getElementById("edShift").value);
+  renderTable();
+  await saveToCloud();
+  alert("✅ تم اعتماد الجدول وإرساله للصفحة الرئيسية للجميع!");
+  goHome();
+}
