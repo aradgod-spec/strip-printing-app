@@ -282,11 +282,49 @@
     win.document.write(`<html lang="ar" dir="rtl"><head><title>تقرير</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:20px;direction:rtl;}.no-print{display:none!important;}img{max-width:300px;margin-top:15px;}</style></head><body>${content}</body></html>`);
     win.document.close(); win.focus(); setTimeout(() => { win.print(); win.close(); }, 400);
   };
-  // ربط زر "ترتيب وتعديل الجداول" الأصلي في لوحة المسؤول بالنظام الذكي مباشرة
+  
+  // تشغيل نافذة ترتيب وتعديل الجداول الأصلية بكل مميزاتها
   window.openScheduleEditor = function () {
     if (!isAdmin) return alert("⛔ هذه الميزة مخصصة للمسؤول فقط!");
-    openView("aiAnalystView");
-    renderSmartScheduleBox();
+    openView("scheduleEditorView");
+    renderAdminEditor();
+  };
+
+  window.renderAdminEditor = function () {
+    const m = document.getElementById("edMachine").value;
+    const s = document.getElementById("edShift").value;
+    const box = document.getElementById("adminEditorContainer");
+    if (!box) return;
+
+    box.innerHTML = roleHeaders.map(r => {
+      const key = `m${m}_s${s}_${r.key}`;
+      if (!Array.isArray(appState.schedule[key])) appState.schedule[key] = [];
+      const list = appState.schedule[key];
+
+      const matchingStaff = appState.staffPool.filter(st => st.role === r.title);
+      const options = `<option value="">-- اختر من (${r.title}) المحفوظين (${matchingStaff.length}) --</option>` +
+        matchingStaff.map((st, idx) => `<option value="${idx}">${st.name} (${st.comp})</option>`).join("");
+
+      const assignedHtml = list.map((emp, idx) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;background:rgba(21,128,61,0.12);border-radius:6px;margin-top:6px;">
+          <span>✅ <strong>${emp.name}</strong> (${emp.comp})</span>
+          <button class="del-btn" onclick="appState.schedule['${key}'].splice(${idx},1); renderAdminEditor();">حذف</button>
+        </div>`
+      ).join("");
+
+      return `<div class="item-card">
+        <strong style="color:var(--green);">🏷️ ${r.title}</strong>
+        <select style="margin-top:6px;" onchange="if(this.value!==''){ const listMatch = appState.staffPool.filter(st => st.role === '${r.title}'); const st = listMatch[this.value]; appState.schedule['${key}'].push({name:st.name, comp:st.comp}); renderAdminEditor(); }">
+          ${options}
+        </select>
+        <div style="display:flex; gap:5px; margin-top:6px;">
+          <input type="text" id="quickName_${r.key}" placeholder="أو اكتب اسماً جديداً..." style="margin:0; flex:2;" />
+          <input type="text" id="quickComp_${r.key}" placeholder="الكمبيوتر" style="margin:0; flex:1;" />
+          <button class="sm-btn" style="background:var(--primary); white-space:nowrap;" onclick="quickAddStaffToRole('${key}', '${r.key}', '${r.title}')">+ إضافة</button>
+        </div>
+        ${assignedHtml}
+      </div>`;
+    }).join("");
   };
 
   setTimeout(initAiAnalyst, 500);
