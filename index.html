@@ -372,6 +372,8 @@
       const realPin = (typeof appState !== "undefined" && appState.pin) ? String(appState.pin) : "1234";
       if (entered === realPin) {
         window.isAdmin = true;
+ isAdmin = true;
+   
         const rBtn = document.getElementById("roleBtn");
         if (rBtn) rBtn.innerText = "مسؤول ✅";
         if (typeof applyAllUI === "function") applyAllUI();
