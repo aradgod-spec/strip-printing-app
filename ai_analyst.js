@@ -282,6 +282,14 @@
     win.document.write(`<html lang="ar" dir="rtl"><head><title>تقرير</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:20px;direction:rtl;}.no-print{display:none!important;}img{max-width:300px;margin-top:15px;}</style></head><body>${content}</body></html>`);
     win.document.close(); win.focus(); setTimeout(() => { win.print(); win.close(); }, 400);
   };
+  // ربط زر "ترتيب وتعديل الجداول" الأصلي في لوحة المسؤول بالنظام الذكي مباشرة
+  window.openScheduleEditor = function () {
+    if (!isAdmin) return alert("⛔ هذه الميزة مخصصة للمسؤول فقط!");
+    openView("aiAnalystView");
+    renderSmartScheduleBox();
+  };
 
   setTimeout(initAiAnalyst, 500);
 })();
+
+  
