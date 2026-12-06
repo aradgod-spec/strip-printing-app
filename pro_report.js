@@ -486,3 +486,82 @@ document.addEventListener("click", function (e) {
     sendProReportToAdmin();
   }
 }, true);
+// إضافة زر فتح وطباعة التقرير الكامل داخل بطاقات المسؤول
+setInterval(function () {
+  const adminPanel = document.getElementById("adminPanelView");
+  if (!adminPanel || adminPanel.style.display === "none") return;
+  if (typeof appState === "undefined" || !Array.isArray(appState.reports)) return;
+
+  const incWrap = document.getElementById("adminProReportsBox");
+  if (!incWrap) return;
+
+  incWrap.innerHTML = `<strong style="color:#15803d;">📋 تقارير الإنتاج المستلمة (${appState.reports.length}):</strong>` +
+    (appState.reports.length
+      ? appState.reports.map((r, idx) => `
+        <div class="item-card" style="border-right:4px solid #1e3a8a; margin-top:8px;">
+          <strong>${r.machine}</strong> <small>(${r.date})</small><br>
+          ✅ ${r.done}<br>
+          ⚠️ ${r.dropped}
+          ${r.rawProData ? `<div style="margin-top:8px; display:flex; gap:6px;">
+            <button type="button" class="sm-btn" style="background:#15803d; flex:1; padding:8px; font-weight:bold;" onclick="openSavedProReport(${idx})">👁️ فتح وطباعة التقرير الكامل</button>
+            <button type="button" class="del-btn" style="padding:8px 12px;" onclick="if(confirm('حذف هذا التقرير؟')){appState.reports.splice(${idx},1); if(typeof saveToCloud==='function')saveToCloud();}">🗑️</button>
+          </div>` : ""}
+        </div>`).join("")
+      : `<div style="color:#64748b; margin-top:6px;">لا توجد تقارير مرسلة حتى الآن.</div>`);
+}, 1500);
+
+function openSavedProReport(idx) {
+  const rep = appState.reports[idx];
+  if (!rep || !rep.rawProData) return alert("بيانات التقرير التفصيلية غير متوفرة.");
+  const d = rep.rawProData;
+
+  openShiftReport();
+
+  setTimeout(() => {
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ""; };
+    setVal("prMach", d.machineIdx);
+    setVal("prShift", d.shiftIdx);
+    setVal("prContract", d.contract);
+    setVal("prYear", d.year);
+    setVal("prDay", d.day);
+    setVal("prDate", d.date);
+    setVal("prClass", d.cls);
+    setVal("prSig", d.sig);
+    setVal("prNo", d.no);
+    setVal("prType", d.type);
+    setVal("prCode", d.code);
+    setVal("prSpeed", d.speed);
+    setVal("prStart", d.start);
+    setVal("prEnd", d.end);
+    setVal("prWaste", d.waste);
+    setVal("prRemarks", d.remarks);
+
+    if (typeof fillProCrew === "function") fillProCrew();
+    if (typeof calcProSigs === "function") calcProSigs();
+
+    if (Array.isArray(d.grid)) {
+      proGrid = JSON.parse(JSON.stringify(d.grid));
+      let totalQ = 0;
+      for (let r = 0; r < 17; r++) {
+        let rSum = 0;
+        for (let c = 0; c < 32; c++) {
+          const on = !!proGrid[r][c];
+          if (on) rSum++;
+          const td = document.getElementById(`pc_${r}_${c}`);
+          if (td) {
+            td.style.background = on ? "#dc2626" : "";
+            td.style.color = on ? "#fff" : "";
+          }
+        }
+        totalQ += rSum;
+        const rEl = document.getElementById(`psum_${r}`);
+        if (rEl) rEl.innerText = fmtQ(rSum) || "0:00";
+      }
+      const gEl = document.getElementById("proGrandTime");
+      if (gEl) {
+        gEl.innerText = `${fmtQ(totalQ) || "0:00"} / 8:00 ساعات`;
+        gEl.style.color = totalQ === 32 ? "#15803d" : "#dc2626";
+      }
+    }
+  }, 150);
+}
