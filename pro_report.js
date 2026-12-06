@@ -381,3 +381,67 @@ function printProSingleA4() {
   `;
   window.print();
 }
+async function sendProReportToAdmin() {
+  const m = document.getElementById("prMach").value;
+  const s = +document.getElementById("prShift").value;
+  const shiftNames = ["الصباح", "المساء", "الليل"];
+  const machineName = (typeof machineNames !== "undefined" && machineNames[m]) ? machineNames[m] : `آلة ${+m + 1}`;
+  
+  const dateVal = document.getElementById("prDate")?.value || new Date().toLocaleDateString("ar-SA");
+  const sig = document.getElementById("prSig")?.value || "—";
+  const good = document.getElementById("prGood")?.innerText || "0";
+  const waste = document.getElementById("prWaste")?.value || "0";
+  const remarks = document.getElementById("prRemarks")?.value.trim() || "لا توجد ملاحظات";
+
+  // حساب إجمالي وقت التوقفات
+  let totalQuarters = 0;
+  proGrid.forEach(row => totalQuarters += row.filter(Boolean).length);
+  const stopTime = fmtQ(totalQuarters) || "0:00";
+
+  // تجهيز ملخص التقرير بصيغة متوافقة مع قائمة تقارير المسؤول (appState.reports)
+  const reportObj = {
+    machine: `${machineName} - وردية ${shiftNames[s]}`,
+    date: `${dateVal} (${new Date().toLocaleTimeString("ar-SA", { hour: '2-digit', minute: '2-digit' })})`,
+    done: `الملزمة: ${sig} | السليم: ${good} | التوقفات: ${stopTime}`,
+    dropped: `التالف: ${waste} | ملاحظات: ${remarks}`,
+    // حفظ البيانات الخام كاملة للرجوع إليها أو طباعتها لاحقاً
+    rawProData: {
+      machineIdx: m,
+      shiftIdx: s,
+      contract: document.getElementById("prContract")?.value || "",
+      year: document.getElementById("prYear")?.value || "",
+      day: document.getElementById("prDay")?.value || "",
+      date: dateVal,
+      cls: document.getElementById("prClass")?.value || "",
+      sig: sig,
+      no: document.getElementById("prNo")?.value || "",
+      type: document.getElementById("prType")?.value || "",
+      code: document.getElementById("prCode")?.value || "",
+      speed: document.getElementById("prSpeed")?.value || "",
+      start: document.getElementById("prStart")?.value || "",
+      end: document.getElementById("prEnd")?.value || "",
+      waste: waste,
+      remarks: remarks,
+      grid: JSON.parse(JSON.stringify(proGrid))
+    }
+  };
+
+  if (typeof appState === "undefined") {
+    return alert("خطأ: قاعدة البيانات غير محملة.");
+  }
+  if (!Array.isArray(appState.reports)) {
+    appState.reports = [];
+  }
+
+  // إضافة التقرير في أعلى القائمة
+  appState.reports.unshift(reportObj);
+
+  // تحديث واجهة التقارير والمزامنة مع السحابة ليصل للمسؤول فوراً
+  if (typeof renderReports === "function") renderReports();
+  if (typeof saveToCloud === "function") {
+    await saveToCloud();
+    alert("✅ تم حفظ التقرير وإرساله للمسؤول بنجاح!");
+  } else {
+    alert("⚠️ تم حفظ التقرير محلياً، لكن دالة المزامنة السحابية غير متوفرة.");
+  }
+}
