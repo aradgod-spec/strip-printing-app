@@ -477,3 +477,12 @@ document.addEventListener("click", function () {
         : `<div style="color:#64748b; margin-top:6px;">لا توجد تقارير مرسلة حتى الآن.</div>`);
   }
 });
+// ربط زر (إرسال تقرير) الموجود في الواجهة بدالة الحفظ السحابي
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest("button");
+  if (btn && btn.innerText.includes("إرسال تقرير")) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sendProReportToAdmin();
+  }
+}, true);
