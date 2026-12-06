@@ -310,9 +310,7 @@
     setTimeout(() => { win.print(); win.close(); }, 400);
   };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAiAnalyst);
-  } else {
-    initAiAnalyst();
-  }
+   setTimeout(initAiAnalyst, 600);
 })();
+
+ 
