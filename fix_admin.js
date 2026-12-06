@@ -70,7 +70,9 @@ function openAdminClean() {
   document.querySelectorAll(".admin-only").forEach(el => { el.classList.remove("hidden"); el.style.display = "block"; });
 
   forceShowScreen("adminPanelView");
-  injectAdminScheduleTools();
+   injectAdminScheduleTools();
+  if (typeof renderReports === "function") renderReports();
+  
 }
 
 function injectAdminScheduleTools() {
