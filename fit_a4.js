@@ -55,9 +55,6 @@ document.head.appendChild(singlePagePrintCss);
   link.href = URL.createObjectURL(manifestBlob);
   document.head.appendChild(link);
 
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
-  }
 })();
 
 let deferredPrompt;
