@@ -445,3 +445,35 @@ async function sendProReportToAdmin() {
     alert("⚠️ تم حفظ التقرير محلياً، لكن دالة المزامنة السحابية غير متوفرة.");
   }
 }
+// ربط تلقائي لزر الإرسال في صفحة التقرير وعرض التقارير في لوحة المسؤول
+document.addEventListener("click", function () {
+  // 1. إضافة زر الإرسال للمسؤول في صفحة التقرير إذا لم يكن موجوداً
+  const repContainer = document.getElementById("shiftReportContainer");
+  if (repContainer && repContainer.innerHTML.trim() !== "" && !document.getElementById("btnSendProToAdmin")) {
+    const sendBtn = document.createElement("button");
+    sendBtn.id = "btnSendProToAdmin";
+    sendBtn.type = "button";
+    sendBtn.className = "submit-btn";
+    sendBtn.style.cssText = "background:#1e3a8a; color:#fff; margin-top:10px; font-weight:bold;";
+    sendBtn.innerText = "📤 حفظ وإرسال التقرير للمسؤول";
+    sendBtn.onclick = sendProReportToAdmin;
+    repContainer.appendChild(sendBtn);
+  }
+
+  // 2. عرض التقارير المستلمة داخل لوحة المسؤول تلقائياً
+  const adminPanel = document.getElementById("adminPanelView");
+  if (adminPanel && adminPanel.style.display !== "none" && typeof appState !== "undefined" && Array.isArray(appState.reports)) {
+    let incWrap = document.getElementById("adminProReportsBox");
+    if (!incWrap) {
+      incWrap = document.createElement("div");
+      incWrap.id = "adminProReportsBox";
+      incWrap.className = "item-card";
+      incWrap.style.cssText = "margin-top:12px; border-top:3px solid #15803d;";
+      adminPanel.appendChild(incWrap);
+    }
+    incWrap.innerHTML = `<strong style="color:#15803d;">📋 تقارير الإنتاج المستلمة (${appState.reports.length}):</strong>` +
+      (appState.reports.length
+        ? appState.reports.map(r => `<div class="item-card" style="border-right:4px solid #1e3a8a; margin-top:6px;"><strong>${r.machine}</strong> <small>(${r.date})</small><br>✅ ${r.done}<br>⚠️ ${r.dropped}</div>`).join("")
+        : `<div style="color:#64748b; margin-top:6px;">لا توجد تقارير مرسلة حتى الآن.</div>`);
+  }
+});
