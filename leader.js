@@ -7,10 +7,9 @@ function renderLeader() {
   const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
     ? machineNames
     : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-  const orders = (typeof appState !== "undefined" && appState.feederOrders) ? appState.feederOrders : [];
+  const orders = (typeof appState !== "undefined" && Array.isArray(appState.feederOrders)) ? appState.feederOrders : [];
 
   box.innerHTML = `
-    <!-- 1. تحضير الطاقم حسب الآلة والوردية -->
     <div class="item-card" style="border-right:4px solid #1e3a8a; margin-bottom:10px;">
       <strong style="color:#1e3a8a; font-size:0.95rem;">1️⃣ تحضير طاقم الوردية</strong>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
@@ -37,7 +36,6 @@ function renderLeader() {
       </button>
     </div>
 
-    <!-- 2. العدادات ونسبة التلف وتقرير الإنتاج -->
     <div class="item-card" style="border-right:4px solid #15803d; margin-bottom:10px;">
       <strong style="color:#15803d; font-size:0.95rem;">2️⃣ العدادات ونسبة التلف وتقرير الإنتاج</strong>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px;">
@@ -74,7 +72,6 @@ function renderLeader() {
       </button>
     </div>
 
-    <!-- 3. طلبات الورق لوحدة التغذية (الأصلي) -->
     <div class="item-card" style="border-right:4px solid #0284c7; margin-bottom:10px;">
       <strong style="color:#0284c7; font-size:0.95rem;">3️⃣ طلب ورق / بكرات من وحدة التغذية</strong>
       <select id="ldrMachine" style="margin-top:8px;">
@@ -212,9 +209,102 @@ async function sendLeaderAttendance() {
 
   const att = getAttendanceSummaryText(m, s);
   if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
-  if (!Array.isArray(appState.reports)) appState.reports = [];
+  if (!Array.isArray(appState.reports)) appState.reports = new Array();
 
   appState.reports.unshift({
     machine: `📋 تحضير طاقم: ${machines[m]} - ${shiftNames[s]}`,
     date: new Date().toLocaleString("ar-SA"),
     done: att.text,
+    dropped: `إجمالي الحضور: ${att.presentCount} | الغياب: ${att.absentCount}`
+  });
+  if (typeof renderReports === "function") renderReports();
+  if (typeof saveToCloud === "function") await saveToCloud();
+  alert("✅ تم إرسال كشف تحضير الطاقم إلى المسؤول بنجاح!");
+}
+
+async function saveLeaderProductionReport() {
+  const m = document.getElementById("ldMachine").value;
+  const s = document.getElementById("ldShift").value;
+  const shiftNames = ["الصباح", "مساء", "الليل"];
+  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
+    ? machineNames
+    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+
+  const start = +document.getElementById("ldStart").value || 0;
+  const end = +document.getElementById("ldEnd").value || 0;
+  const waste = +document.getElementById("ldWaste").value || 0;
+  const total = Math.max(0, end - start);
+  const good = Math.max(0, total - waste);
+  const pct = total > 0 ? ((waste / total) * 100).toFixed(2) : "0";
+
+  const sigInfo = document.getElementById("ldSigInfo").value.trim() || "غير محدد";
+  const issue = document.getElementById("ldIssue").value.trim() || "لا توجد ملاحظات";
+  const status = document.getElementById("ldIssueStatus").value;
+  const att = getAttendanceSummaryText(m, s);
+
+  if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
+  if (!Array.isArray(appState.reports)) appState.reports = new Array();
+
+  appState.reports.unshift({
+    machine: `🖨️ تقرير إنتاج قائد الآلة: ${machines[m]} - ${shiftNames[s]}`,
+    date: new Date().toLocaleString("ar-SA"),
+    done: `الملزمة: ${sigInfo} | العداد: (${start} ➔ ${end}) | السليم: ${good.toLocaleString()} | الحضور: ${att.presentCount}`,
+    dropped: `التالف: ${waste.toLocaleString()} (${pct}%) | الحالة: ${status} | ملاحظات: ${issue}`,
+    rawProData: {
+      machineIdx: m,
+      shiftIdx: s,
+      date: new Date().toISOString().slice(0, 10),
+      sig: sigInfo,
+      start: start,
+      end: end,
+      waste: waste,
+      remarks: `${status} - ${issue} | ${att.text}`,
+      grid: Array.from({ length: 17 }, () => Array(32).fill(false))
+    }
+  });
+
+  if (!Array.isArray(appState.machineLogs)) appState.machineLogs = new Array();
+  appState.machineLogs.unshift({
+    machineIndex: +m,
+    machineName: machines[m],
+    shiftIndex: +s,
+    shiftName: shiftNames[s],
+    timestamp: new Date().toISOString(),
+    startCounter: start,
+    endCounter: end,
+    totalPrinted: total,
+    goodPrinted: good,
+    wastePrinted: waste,
+    wastePercentage: pct,
+    issueStatus: status,
+    issueNotes: issue,
+    attendance: att
+  });
+
+  if (typeof renderReports === "function") renderReports();
+  if (typeof saveToCloud === "function") {
+    await saveToCloud();
+    alert("✅ تم حفظ تقرير الإنتاج في قاعدة الآلة وإرساله للمسؤول بنجاح!");
+  }
+}
+
+function sendToFeeder() {
+  const machine = document.getElementById("ldrMachine").value;
+  const paper = document.getElementById("ldrPaper").value.trim();
+  const qty = document.getElementById("ldrQty").value.trim();
+  const note = document.getElementById("ldrNote").value.trim();
+  if (!paper && !qty) return alert("اكتب نوع الورق أو الكمية المطلوبة");
+  if (!Array.isArray(appState.feederOrders)) appState.feederOrders = new Array();
+  appState.feederOrders.unshift({ machine, paper: paper || "—", qty: qty || "—", note, done: false, date: new Date().toLocaleString("ar-SA") });
+  renderLeader();
+  if (typeof saveToCloud === "function") saveToCloud();
+}
+
+setInterval(function () {
+  const lv = document.getElementById("leaderView");
+  const lc = document.getElementById("leaderContainer");
+  if (lv && lv.style.display !== "none" && lc && !document.getElementById("ldMachine")) {
+    renderLeader();
+  }
+}, 500);
+
