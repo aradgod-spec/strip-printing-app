@@ -2,21 +2,106 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
   <link rel="manifest" href="manifest.json" />
-
   <title>قسم الطباعة الشريطية</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* تثبيت الرأس والشريط العلوي للوصول السريع */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    #quickTopNavBar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 10px;
+      background: #0f172a;
+      border-bottom: 2px solid #16a34a;
+      position: sticky;
+      top: 52px;
+      z-index: 999;
+      scrollbar-width: none;
+    }
+    #quickTopNavBar::-webkit-scrollbar { display: none; }
+    .qnav-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .qnav-chip.active-chip {
+      background: #15803d;
+      border-color: #4ade80;
+      color: #ffffff;
+    }
+
+    /* حركة الطفو الناعمة المستمرة للأيقونات */
+    @keyframes iconFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
+    }
+    .circle-btn {
+      animation: iconFloat 3s ease-in-out infinite;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .circle-item:nth-child(2) .circle-btn { animation-delay: 0.3s; }
+    .circle-item:nth-child(3) .circle-btn { animation-delay: 0.6s; }
+    .circle-item:nth-child(4) .circle-btn { animation-delay: 0.9s; }
+    .circle-item:nth-child(5) .circle-btn { animation-delay: 1.2s; }
+    .circle-item:nth-child(6) .circle-btn { animation-delay: 1.5s; }
+    .circle-item:nth-child(7) .circle-btn { animation-delay: 1.8s; }
+
+    .circle-btn:active {
+      transform: scale(0.92);
+      box-shadow: 0 0 18px rgba(74, 222, 128, 0.8);
+    }
+    .circle-btn img {
+      font-size: 13px;
+      font-weight: bold;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
+  <!-- الشريط الرئيسي العلوي -->
   <header>
     <h1>🖨️ قسم الطباعة الشريطية</h1>
     <div class="header-actions">
-      <button class="role-badge" onclick="toggleDarkMode()" id="darkBtn">🌙</button>
-      <button class="role-badge" onclick="syncFromCloud(true)">🔄</button>
+      <button class="role-badge" onclick="toggleDarkMode()" id="darkBtn" title="تغيير الوضع الليلي">🌙</button>
+      <button class="role-badge" onclick="syncFromCloud(true)" title="تحديث البيانات">🔄</button>
       <button class="role-badge" onclick="toggleRole()" id="roleBtn">موظف 🔒</button>
     </div>
   </header>
+
+  <!-- الشريط العلوي المثبت للوصول السريع لجميع الأيقونات -->
+  <div id="quickTopNavBar">
+    <button type="button" class="qnav-chip active-chip" onclick="navJump(this, () => goHome())">🏠 الرئيسية</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openShiftReport())">📊 دائرة الإنتاج</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('leaderView'))">🎛️ قائد الآلة</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('feederView'))">🔄 وحدة التغذية</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('maintView'))">🛠️ الصيانة</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('reportView'))">📝 التقارير</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('decisionsView'))">📢 القرارات</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openAdminPanel())">👑 المسؤول</button>
+  </div>
 
   <div class="container">
     <div class="sync-status" id="syncLabel">جاري المزامنة...</div>
@@ -45,50 +130,59 @@
         </div>
         <div id="rolesContainer"></div>
       </div>
-    
-        <!-- شبكة الأيقونات الدائرية الاحترافية -->
+
+      <!-- شبكة الأيقونات الدائرية الاحترافية -->
       <div class="circle-grid" style="gap: 14px; margin-top: 15px;">
-        <div class="circle-item" onclick="openAdminPanel()">
-          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #b45309;">
-            <img src="IMG_5f0a25a9-f50b-4449-907b-399622e362bf.jpg" alt="المسؤول" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.03);" />
-          </div>
-        </div>
-        <div class="circle-item" onclick="openView('leaderView')">
-          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #1e3a8a;">
-            <img src="IMG_49811408-6935-4837-ae1f-fb6bf1ebae87.jpg" alt="قائد الآلة" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.03);" />
-          </div>
-        </div>
-        <div class="circle-item" onclick="openView('feederView')">
-          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #15803d;">
-            <img src="IMG_1b800881-e5cd-410c-8d95-935935f2c214.jpg" alt="وحدة التغذية" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.03);" />
-          </div>
-        </div>
-        <div class="circle-item" onclick="openView('maintView')">
-          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #dc2626;">
-            <img src="IMG_474b76e8-8cf6-47e9-861e-6297131bb9e2.jpg" alt="الصيانة" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.03);" />
-          </div>
-        </div>
-        <div class="circle-item" onclick="openView('reportView')">
-          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #0284c7;">
-            <img src="IMG_6b6bc7b4-b4bc-4ee0-8453-e8f9e4ae292a.jpg" alt="التقارير اليومية" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.03);" />
-          </div>
-        </div>
-        <div class="circle-item" onclick="openView('decisionsView')">
-          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #7c3aed;">
-            <img src="IMG_4749d884-8f03-4fb1-94da-b6b66f9b117b.jpg" alt="القرارات" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.03);" />
-          </div>
-        </div>
+        <!-- 1. دائرة الإنتاج -->
         <div class="circle-item" onclick="openShiftReport()">
           <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #15803d;">
             <img src="IMG_0c179981-0276-4b1f-820a-1cebc7da340d.jpg" alt="دائرة الإنتاج" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.36);" />
           </div>
         </div>
+
+        <!-- 2. قائد الآلة -->
+        <div class="circle-item" onclick="openView('leaderView')">
+          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #1e3a8a;">
+            <img src="IMG_49811408-6935-4837-ae1f-fb6bf1ebae87.jpg" alt="قائد الآلة" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.05);" />
+          </div>
+        </div>
+
+        <!-- 3. وحدة التغذية -->
+        <div class="circle-item" onclick="openView('feederView')">
+          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #15803d;">
+            <img src="image_c8b7659f.jpg" alt="وحدة التغذية" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.05);" />
+          </div>
+        </div>
+
+        <!-- 4. الصيانة -->
+        <div class="circle-item" onclick="openView('maintView')">
+          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #dc2626;">
+            <img src="IMG_474b76e8-8cf6-47e9-861e-6297131bb9e2.jpg" alt="الصيانة" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.05);" />
+          </div>
+        </div>
+
+        <!-- 5. التقارير اليومية -->
+        <div class="circle-item" onclick="openView('reportView')">
+          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #0284c7;">
+            <img src="IMG_6b6bc7b4-b4bc-4ee0-8453-e8f9e4ae292a.jpg" alt="التقارير" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.05);" />
+          </div>
+        </div>
+
+        <!-- 6. القرارات -->
+        <div class="circle-item" onclick="openView('decisionsView')">
+          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #7c3aed;">
+            <img src="IMG_4749d884-8f03-4fb1-94da-b6b66f9b117b.jpg" alt="القرارات" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.05);" />
+          </div>
+        </div>
+
+        <!-- 7. المسؤول -->
+        <div class="circle-item" onclick="openAdminPanel()">
+          <div class="circle-btn" style="width:86px; height:86px; padding:0; overflow:hidden; border:2px solid #b45309;">
+            <img src="image_aef0ef13.jpg" alt="المسؤول" style="width:100%; height:100%; object-fit:cover; border-radius:50%; transform:scale(1.05);" />
+          </div>
+        </div>
       </div>
-      <div class="circle-grid" id="customIconsGrid"></div>
-    </div>
-    
-      
-      </div>
+
       <div class="circle-grid" id="customIconsGrid"></div>
     </div>
 
@@ -96,9 +190,9 @@
     <div id="adminPanelView" class="sub-view">
       <div class="back-bar"><strong>👑 لوحة المسؤول والملخصات</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
       <div id="adminSummaryBox" class="item-card" style="border-right:4px solid var(--primary); margin-bottom:10px;"></div>
-          <button class="submit-btn" style="background:var(--primary);" onclick="openScheduleEditor()">📅 ترتيب وتعديل الجداول</button>
+      <button class="submit-btn" style="background:var(--primary);" onclick="openScheduleEditor()">📅 ترتيب وتعديل الجداول</button>
       <button class="submit-btn" style="background:var(--green);" onclick="openView('staffPoolView')">👥 إدارة سجل الموظفين</button>
-      <button class="submit-btn" onclick="openView('settingsView')">⚙️ الإعدادات والألوان والرقم السري</button>
+      <button class="submit-btn" style="background:var(--green); opacity:0.9;" onclick="openView('settingsView')">⚙️ الإعدادات والألوان والرقم السري</button>
     </div>
 
     <!-- نافذة ترتيب الجداول للمسؤول -->
@@ -113,6 +207,7 @@
         </select>
         <label><strong>2. اختر الوردية:</strong></label>
         <select id="edShift" onchange="renderAdminEditor()">
+        <select id="edShift" onchange="renderAdminEditor()">
           <option value="0">الصباح</option>
           <option value="1">مساء</option>
           <option value="2">الليل</option>
@@ -122,46 +217,48 @@
       <button class="submit-btn" style="background:var(--green); margin-top:10px;" onclick="publishScheduleToHome()">🚀 اعتماد وإرسال للصفحة الرئيسية</button>
     </div>
 
-    <!-- 2. نافذة قائد الآلة -->
     <div id="leaderView" class="sub-view">
       <div class="back-bar"><strong>🎛️ قائد الآلة (إرسال لوحدة التغذية)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
       <div id="leaderContainer"></div>
     </div>
 
-    <!-- 3. نافذة وحدة التغذية -->
     <div id="feederView" class="sub-view">
       <div class="back-bar"><strong>🔄 وحدة التغذية (الطلبات الواردة)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
       <div id="feederContainer"></div>
     </div>
 
-    <!-- 4. نافذة الصيانة -->
     <div id="maintView" class="sub-view">
       <div class="back-bar"><strong>🛠️ قسم الصيانة</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
       <div id="maintContainer"></div>
     </div>
 
-    <!-- 5. نافذة التقارير اليومية -->
     <div id="reportView" class="sub-view">
       <div class="back-bar"><strong>📝 التقارير اليومية</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
-      <select id="repMachine"><option value="آلة كومباكتا 1">آلة كومباكتا 1</option><option value="آلة كومباكتا 2">آلة كومباكتا 2</option><option value="آلة الروتمان">آلة الروتمان</option></select>
+      <select id="repMachine">
+        <option value="آلة كومباكتا 1">آلة كومباكتا 1</option>
+        <option value="آلة كومباكتا 2">آلة كومباكتا 2</option>
+        <option value="آلة الروتمان">آلة الروتمان</option>
+      </select>
       <textarea id="repDone" rows="2" placeholder="ما تم إنجازه اليوم..."></textarea>
       <textarea id="repDropped" rows="2" placeholder="ما تم الاستغناء عنه..."></textarea>
       <button class="submit-btn" onclick="addReport()">إرسال التقرير</button>
       <div id="reportsList"></div>
     </div>
 
-    <!-- 6. نافذة القرارات -->
     <div id="decisionsView" class="sub-view">
       <div class="back-bar"><strong>📢 قرارات المسؤول</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
-      <div class="admin-only hidden"><textarea id="decisionText" rows="2" placeholder="اكتب القرار..."></textarea><button class="submit-btn" onclick="addDecision()">نشر القرار</button></div>
+      <div class="admin-only hidden">
+        <textarea id="decisionText" rows="2" placeholder="اكتب القرار..."></textarea>
+        <button class="submit-btn" onclick="addDecision()">نشر القرار</button>
+      </div>
       <div id="decisionsList"></div>
     </div>
+
     <div id="shiftReportView" class="sub-view">
       <div class="back-bar"><strong>📊 تقرير إنتاج الوردية - الطباعة</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div>
       <div id="shiftReportContainer"></div>
     </div>
 
-    <!-- النوافذ المساعدة للمسؤول -->
     <div id="assignModal" class="sub-view">
       <div class="back-bar"><strong style="color:var(--green);" id="assignTitle">تعيين موظف</strong><button class="back-btn" onclick="goHome()">إلغاء ✖</button></div>
       <select id="savedStaffSelect" onchange="fillFromPool()"></select>
@@ -175,8 +272,12 @@
       <input type="text" id="poolName" placeholder="اسم الموظف..." />
       <input type="text" id="poolComp" placeholder="رقم الكمبيوتر..." />
       <select id="poolRole">
-        <option value="مشغل آلة أول">مشغل آلة أول</option><option value="مشغل آلة">مشغل آلة</option><option value="مساعد فني">مساعد فني</option>
-        <option value="عامل ستيكر">عامل ستيكر</option><option value="المسؤول">المسؤول</option><option value="عامل يومي">عامل يومي</option>
+        <option value="مشغل آلة أول">مشغل آلة أول</option>
+        <option value="مشغل آلة">مشغل آلة</option>
+        <option value="مساعد فني">مساعد فني</option>
+        <option value="عامل ستيكر">عامل ستيكر</option>
+        <option value="المسؤول">المسؤول</option>
+        <option value="عامل يومي">عامل يومي</option>
       </select>
       <button class="submit-btn" style="background:var(--green);" onclick="addToPool()">+ حفظ في السجل</button>
       <div id="poolList"></div>
@@ -207,13 +308,15 @@
       <div class="item-card" id="customPageContent" style="white-space:pre-line;"></div>
     </div>
   </div>
-  <!-- ربط كل ملف مستقل لوحده -->
-  <script src="data.js"></script>
-  <script src="admin.js"></script>
-  <script src="leader.js"></script>
-  <script src="feeder.js"></script>
-  <script src="maint.js"></script>
-      <script src="tools.js"></script>
+
+  <script>
+    function navJump(btn, actionFn) {
+      document.querySelectorAll('.qnav-chip').forEach(c => c.classList.remove('active-chip'));
+      btn.classList.add('active-chip');
+      if (typeof actionFn === 'function') actionFn();
+    }
+  </script>
+
   <script src="data.js"></script>
   <script src="admin.js"></script>
   <script src="leader.js"></script>
@@ -223,8 +326,6 @@
   <script src="dark_mode.js"></script>
   <script src="pro_report.js"></script>
   <script src="fit_a4.js"></script>
-</body>
-</html>
-
+  <script src="ai_analyst.js"></script>
 </body>
 </html>
