@@ -468,7 +468,7 @@
         body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nالطلب: " + txt }] }] })
       });
       const data = await res.json();
-      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "لا يوجد رد.";
+           const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || (data.error ? "خطأ من Google: " + data.error.message : "لا يوجد رد."); 
       const match = reply.match(/<ACTION>([\s\S]*?)<\/ACTION>/);
       b.innerHTML = "<strong>المساعد الذكي:</strong><br>" + reply.replace(/<ACTION>[\s\S]*?<\/ACTION>/g, "").trim();
       if (match) {
