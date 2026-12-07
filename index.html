@@ -462,13 +462,21 @@
     const sys = "أنت مساعد برمجي وإداري ترى المتصفح والبيانات: " + JSON.stringify(snap) +
       "\nلتعديل الإعدادات أرجع: <ACTION>{\"type\":\"update_settings\",\"color\":\"#15803d\",\"pin\":\"1234\",\"jsCode\":\"...\"}</ACTION>" +
       "\nلتعديل ملف في GitHub أرجع: <ACTION>{\"type\":\"write_github\",\"file\":\"leader.js\",\"code\":\"الكود الكامل\",\"message\":\"تعديل\"}</ACTION>";
-    try {
-           const res = await fetch(atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMy44LWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9") + cfg.apiKey, { 
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nالطلب: " + txt }] }] })
-      });
-      const data = await res.json();
-           const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || (data.error ? "خطأ من Google: " + data.error.message : "لا يوجد رد."); 
+        try {
+      const models = [
+        "aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMy44LWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9",
+        "aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi41LWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9"
+      ];
+      let data = {};
+      for (const m of models) {
+        const res = await fetch(atob(m) + cfg.apiKey, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nالطلب: " + txt }] }] })
+        });
+        data = await res.json();
+        if (data.candidates?.[0]?.content?.parts?.[0]?.text) break;
+      }
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || (data.error ? "خطأ من Google: " + data.error.message : "لا يوجد رد.");
       const match = reply.match(/<ACTION>([\s\S]*?)<\/ACTION>/);
       b.innerHTML = "<strong>المساعد الذكي:</strong><br>" + reply.replace(/<ACTION>[\s\S]*?<\/ACTION>/g, "").trim();
       if (match) {
