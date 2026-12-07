@@ -382,7 +382,27 @@
         alert("❌ الرقم السري غير صحيح");
       }
     };
+
   </script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const p = document.getElementById("adminPanelView");
+    if (p && !document.getElementById("btnOpenSmartAiAgent")) {
+      const b = document.createElement("button");
+      b.id = "btnOpenSmartAiAgent";
+      b.type = "button";
+      b.className = "submit-btn";
+      b.style.cssText = "background:linear-gradient(135deg,#7c3aed,#1e3a8a); margin:8px 0; font-weight:bold;";
+      b.innerText = "🤖 المساعد البرمجي والإداري الذكي (شات + صيانة)";
+      b.onclick = function() {
+        if (typeof openAiAnalystModal === "function") openAiAnalystModal();
+        else alert("جاري تحديث ملف ai_analyst.js، حدّث الصفحة.");
+      };
+      p.insertBefore(b, p.children[2]);
+    }
+  });
+</script>
+
 </body>
 </html>
 
