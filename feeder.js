@@ -424,3 +424,62 @@ setInterval(function () {
     renderFeeder();
   }
 }, 500);
+// جلب أسماء (مساعد فني) فقط من الجدول (appState.schedule) ومن السجل الدائم
+function getAssistantTechNames() {
+  const namesSet = new Set();
+
+  if (typeof appState !== "undefined") {
+    // 1. جلب المجدولين حالياً تحت مفتاح مساعد فني (asst) في جميع المكائن والورديات
+    if (appState.schedule) {
+      Object.keys(appState.schedule).forEach(key => {
+        if (key.endsWith("_asst") && Array.isArray(appState.schedule[key])) {
+          appState.schedule[key].forEach(emp => {
+            if (emp && emp.name) namesSet.add(emp.name.trim());
+          });
+        }
+      });
+    }
+
+    // 2. جلب المسجلين بمسمى (مساعد فني) في سجل الموظفين كخيار إضافي إذا لم يُجدولوا بعد
+    if (Array.isArray(appState.staffPool)) {
+      appState.staffPool.forEach(st => {
+        if (st && st.role === "مساعد فني" && st.name) {
+          namesSet.add(st.name.trim());
+        }
+      });
+    }
+  }
+
+  return Array.from(namesSet);
+}
+
+// تحديث دالة رسم الصفوف لتحويل خانة (منظم الورق) إلى قائمة منسدلة لأسماء "مساعد فني" فقط
+window.renderFeederRowsOnly = function () {
+  const tbody = document.getElementById("feederReelsTbody");
+  if (!tbody) return;
+
+  const asstNames = getAssistantTechNames();
+
+  tbody.innerHTML = feederReelsRows.map((row, idx) => {
+    const optionsHtml = `<option value="">-- اختر مساعد فني --</option>` +
+      asstNames.map(n => `<option value="${n}" ${row.bobiner === n ? "selected" : ""}>${n}</option>`).join("") +
+      (row.bobiner && !asstNames.includes(row.bobiner) ? `<option value="${row.bobiner}" selected>${row.bobiner}</option>` : "");
+
+    return `
+      <tr>
+        <td style="background:#e2e8f0; font-weight:bold; padding:3px; border:1px solid #475569; text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #475569; padding:1px;">
+          <select onchange="handleFeederCellInput(${idx}, 'bobiner', this.value)" style="margin:0; padding:4px; font-size:0.75rem; border:none; background:#fff; width:100%; font-weight:bold; color:#0f172a;">
+            ${optionsHtml}
+          </select>
+        </td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="text" value="${row.secCode}" oninput="handleFeederCellInput(${idx}, 'secCode', this.value)" placeholder="كود" style="margin:0; padding:4px; font-size:0.75rem; border:none; text-align:center;" /></td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="text" value="${row.reelNo}" oninput="handleFeederCellInput(${idx}, 'reelNo', this.value)" placeholder="رقم البكرة" style="margin:0; padding:4px; font-size:0.75rem; border:none; text-align:center;" /></td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="number" value="${row.wtReel}" oninput="handleFeederCellInput(${idx}, 'wtReel', this.value)" placeholder="0" style="margin:0; padding:4px; font-size:0.75rem; border:none; text-align:center;" /></td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="number" value="${row.wasteReel}" oninput="handleFeederCellInput(${idx}, 'wasteReel', this.value)" placeholder="0" style="margin:0; padding:4px; font-size:0.75rem; border:none; text-align:center;" /></td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="number" value="${row.usedWt}" oninput="handleFeederCellInput(${idx}, 'usedWt', this.value)" placeholder="0" style="margin:0; padding:4px; font-size:0.75rem; border:none; text-align:center;" /></td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="number" value="${row.remainWt}" oninput="handleFeederCellInput(${idx}, 'remainWt', this.value)" placeholder="0" style="margin:0; padding:4px; font-size:0.75rem; border:none; text-align:center;" /></td>
+        <td style="border:1px solid #475569; padding:1px;"><input type="text" value="${row.remarks}" oninput="handleFeederCellInput(${idx}, 'remarks', this.value)" placeholder="ملاحظة" style="margin:0; padding:4px; font-size:0.75rem; border:none;" /></td>
+      </tr>`;
+  }).join("");
+};
