@@ -385,7 +385,109 @@
 
   </script>
 <script>
-  document.addEventListener("DOMContentLoaded", function() {
+  const AI_GH_REPO = "strip-printing-app";
+  function getAiCfg() { try { return JSON.parse(localStorage.getItem("ai_agent_cfg") || "{}"); } catch (e) { return {}; } }
+  function saveAiCfg(c) { localStorage.setItem("ai_agent_cfg", JSON.stringify(c)); }
+
+  window.openAiAnalystModal = function () {
+    let m = document.getElementById("aiAgentModal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "aiAgentModal";
+      (document.querySelector(".container") || document.body).appendChild(m);
+    }
+    const cfg = getAiCfg();
+    document.querySelectorAll(".sub-view, #homeView").forEach(v => v.style.display = "none");
+    m.className = "sub-view active";
+    m.style.display = "block";
+    m.innerHTML = `
+      <div class="back-bar">
+        <strong>🤖 المساعد البرمجي والإداري الذكي</strong>
+        <button class="back-btn" onclick="document.getElementById('aiAgentModal').style.display='none'; goHome();">رجوع ↩</button>
+      </div>
+      <details class="item-card" style="border-right:4px solid #7c3aed; margin-bottom:8px;" ${(!cfg.apiKey || !cfg.ghToken) ? "open" : ""}>
+        <summary style="font-weight:bold; color:#7c3aed; cursor:pointer;">⚙️ إعدادات الربط (مفتاح AI + صلاحية GitHub)</summary>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+          <input type="text" id="aiCfgGhUser" value="${cfg.ghUser || "aradgod-spec"}" placeholder="اسم مستخدم GitHub" />
+          <input type="password" id="aiCfgGhToken" value="${cfg.ghToken || ""}" placeholder="رمز GitHub Token (ghp_...)" />
+          <input type="password" id="aiCfgApiKey" value="${cfg.apiKey || ""}" placeholder="مفتاح Gemini API Key (AIzaSy...)" />
+          <button type="button" class="sm-btn" style="background:#7c3aed; padding:8px;" onclick="saveAiCfg({ghUser:document.getElementById('aiCfgGhUser').value.trim(),ghToken:document.getElementById('aiCfgGhToken').value.trim(),apiKey:document.getElementById('aiCfgApiKey').value.trim()}); alert('✅ تم الحفظ!');">💾 حفظ الإعدادات</button>
+        </div>
+      </details>
+      <div id="aiChatHistory" class="item-card" style="height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; background:#0f172a; color:#f8fafc; padding:10px;">
+        <div style="background:#1e293b; padding:8px; border-radius:8px; border-right:3px solid #4ade80; font-size:0.82rem;">
+          👋 أهلاً بك! أنا أرى المتصفح والبيانات وملفات GitHub.<br>اطلب مني: تلخيص الإنتاج، تعديل الإعدادات، أو صيانة أي ملف!
+        </div>
+      </div>
+      <div style="display:flex; gap:5px; overflow-x:auto; margin:6px 0;">
+        <button type="button" class="sm-btn" style="background:#1e3a8a; white-space:nowrap;" onclick="document.getElementById('aiUserPrompt').value='لخّص لي تقارير الإنتاج الحالية'; runSmartAiAgent();">📊 تلخيص الإنتاج</button>
+        <button type="button" class="sm-btn" style="background:#b45309; white-space:nowrap;" onclick="document.getElementById('aiUserPrompt').value='اعرض قائمة ملفات GitHub'; runSmartAiAgent();">📁 ملفات المشروع</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <textarea id="aiUserPrompt" rows="2" placeholder="اكتب أمرك هنا..." style="margin:0; flex:1;"></textarea>
+        <button type="button" class="submit-btn" style="width:auto; padding:0 16px; margin:0; background:#15803d;" onclick="runSmartAiAgent()">إرسال 🚀</button>
+      </div>
+    `;
+  };
+
+  window.runSmartAiAgent = async function () {
+    const inp = document.getElementById("aiUserPrompt");
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = "";
+    const box = document.getElementById("aiChatHistory");
+    box.innerHTML += `<div style="align-self:flex-start; background:#1e3a8a; color:#fff; padding:8px; border-radius:8px; font-size:0.82rem;"><strong>أنت:</strong><br>${txt}</div>`;
+    const b = document.createElement("div");
+    b.style.cssText = "background:#1e293b; color:#f8fafc; padding:8px; border-radius:8px; border-right:3px solid #38bdf8; font-size:0.82rem; white-space:pre-wrap;";
+    b.innerHTML = "<strong>المساعد الذكي:</strong><br>⏳ جاري التنفيذ...";
+    box.appendChild(b);
+    box.scrollTop = box.scrollHeight;
+
+    const cfg = getAiCfg();
+    if (!cfg.apiKey) {
+      if (txt.includes("ملفات") && cfg.ghUser && cfg.ghToken) {
+        const r = await fetch("https://github.com" + cfg.ghUser + "/" + AI_GH_REPO + "/contents", { headers: { Authorization: "token " + cfg.ghToken } });
+        const list = await r.json();
+        b.innerHTML = "<strong>المساعد الذكي:</strong><br>📁 ملفات المستودع:<br>• " + list.map(f => f.name).join("<br>• ");
+        return;
+      }
+      const reps = (typeof appState !== "undefined" && Array.isArray(appState.reports)) ? appState.reports : [];
+      b.innerHTML = reps.length
+        ? "<strong>المساعد الذكي:</strong><br>" + reps.slice(0, 8).map((r, i) => (i + 1) + ". " + r.machine + ": " + r.done).join("\n")
+        : "<strong>المساعد الذكي:</strong><br>⚠️ أدخل مفتاح Gemini API في <b>⚙️ إعدادات الربط</b> بالأعلى.";
+      return;
+    }
+
+    const snap = { url: location.href, appState: typeof appState !== "undefined" ? { color: appState.color, pin: appState.pin, reports: (appState.reports || []).slice(0, 15) } : {} };
+    const sys = "أنت مساعد برمجي وإداري ترى المتصفح والبيانات: " + JSON.stringify(snap) +
+      "\nلتعديل الإعدادات أرجع: <ACTION>{\"type\":\"update_settings\",\"color\":\"#15803d\",\"pin\":\"1234\",\"jsCode\":\"...\"}</ACTION>" +
+      "\nلتعديل ملف في GitHub أرجع: <ACTION>{\"type\":\"write_github\",\"file\":\"leader.js\",\"code\":\"الكود الكامل\",\"message\":\"تعديل\"}</ACTION>";
+    try {
+      const res = await fetch("https://googleapis.com" + cfg.apiKey, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nالطلب: " + txt }] }] })
+      });
+      const data = await res.json();
+      const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "لا يوجد رد.";
+      const match = reply.match(/<ACTION>([\s\S]*?)<\/ACTION>/);
+      b.innerHTML = "<strong>المساعد الذكي:</strong><br>" + reply.replace(/<ACTION>[\s\S]*?<\/ACTION>/g, "").trim();
+      if (match) {
+        const act = JSON.parse(match[1]);
+        if (act.type === "update_settings") {
+          if (act.color && typeof setThemeColor === "function") setThemeColor(act.color);
+          if (act.pin && typeof appState !== "undefined") { appState.pin = act.pin; if (typeof saveToCloud === "function") await saveToCloud(); }
+          if (act.jsCode) eval(act.jsCode);
+        } else if (act.type === "write_github" && cfg.ghUser && cfg.ghToken) {
+          const u = "https://github.com" + cfg.ghUser + "/" + AI_GH_REPO + "/contents/" + act.file;
+          const old = await (await fetch(u, { headers: { Authorization: "token " + cfg.ghToken } })).json();
+          await fetch(u, { method: "PUT", headers: { Authorization: "token " + cfg.ghToken, "Content-Type": "application/json" }, body: JSON.stringify({ message: act.message || "AI update", content: btoa(unescape(encodeURIComponent(act.code))), sha: old.sha }) });
+          b.innerHTML += "\n\n🚀 <b>تم تحديث ملف " + act.file + " في GitHub بنجاح!</b>";
+        }
+      }
+    } catch (e) { b.innerHTML = "<strong>المساعد الذكي:</strong><br>❌ " + e.message; }
+  };
+
+  document.addEventListener("DOMContentLoaded", function () {
     const p = document.getElementById("adminPanelView");
     if (p && !document.getElementById("btnOpenSmartAiAgent")) {
       const b = document.createElement("button");
@@ -394,10 +496,7 @@
       b.className = "submit-btn";
       b.style.cssText = "background:linear-gradient(135deg,#7c3aed,#1e3a8a); margin:8px 0; font-weight:bold;";
       b.innerText = "🤖 المساعد البرمجي والإداري الذكي (شات + صيانة)";
-      b.onclick = function() {
-        if (typeof openAiAnalystModal === "function") openAiAnalystModal();
-        else alert("جاري تحديث ملف ai_analyst.js، حدّث الصفحة.");
-      };
+      b.onclick = window.openAiAnalystModal;
       p.insertBefore(b, p.children[2]);
     }
   });
