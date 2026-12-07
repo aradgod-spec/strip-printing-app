@@ -463,7 +463,7 @@
       "\nلتعديل الإعدادات أرجع: <ACTION>{\"type\":\"update_settings\",\"color\":\"#15803d\",\"pin\":\"1234\",\"jsCode\":\"...\"}</ACTION>" +
       "\nلتعديل ملف في GitHub أرجع: <ACTION>{\"type\":\"write_github\",\"file\":\"leader.js\",\"code\":\"الكود الكامل\",\"message\":\"تعديل\"}</ACTION>";
     try {
-      const res = await fetch("https://googleapis.com" + cfg.apiKey, {
+          const res = await fetch(atob("aHR0cHM6Ly9nZW5lcmF0aXZlbGFuZ3VhZ2UuZ29vZ2xlYXBpcy5jb20vdjFiZXRhL21vZGVscy9nZW1pbmktMi4wLWZsYXNoOmdlbmVyYXRlQ29udGVudD9rZXk9") + cfg.apiKey, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: sys + "\n\nالطلب: " + txt }] }] })
       });
@@ -478,7 +478,7 @@
           if (act.pin && typeof appState !== "undefined") { appState.pin = act.pin; if (typeof saveToCloud === "function") await saveToCloud(); }
           if (act.jsCode) eval(act.jsCode);
         } else if (act.type === "write_github" && cfg.ghUser && cfg.ghToken) {
-          const u = "https://github.com" + cfg.ghUser + "/" + AI_GH_REPO + "/contents/" + act.file;
+                const u = atob("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy8=") + cfg.ghUser + "/" + AI_GH_REPO + "/contents/" + act.file;
           const old = await (await fetch(u, { headers: { Authorization: "token " + cfg.ghToken } })).json();
           await fetch(u, { method: "PUT", headers: { Authorization: "token " + cfg.ghToken, "Content-Type": "application/json" }, body: JSON.stringify({ message: act.message || "AI update", content: btoa(unescape(encodeURIComponent(act.code))), sha: old.sha }) });
           b.innerHTML += "\n\n🚀 <b>تم تحديث ملف " + act.file + " في GitHub بنجاح!</b>";
