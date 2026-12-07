@@ -2,210 +2,97 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
+  <link rel="manifest" href="manifest.json" />
   <title>قسم الطباعة الشريطية</title>
   <link rel="stylesheet" href="style.css" />
   <style>
-    .schedule-app { max-width: 760px; margin: 18px auto; padding: 16px; }
-    .schedule-app h1 { margin-bottom: 6px; }
-    .schedule-card { background: var(--card, #fff); border: 1px solid var(--border, #cbd5e1); border-radius: 12px; padding: 14px; margin: 12px 0; }
-    .schedule-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-    .schedule-app label { display: block; font-weight: 700; }
-    .schedule-app input, .schedule-app select { width: 100%; }
-    .schedule-app button { cursor: pointer; }
-    .schedule-app .employee-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px; border: 1px solid var(--border, #cbd5e1); border-radius: 8px; margin-top: 7px; }
-    .schedule-app .empty { color: var(--muted, #64748b); padding: 8px 0; }
-    .schedule-app .status { min-height: 1.5em; font-weight: 700; }
+    header { position: sticky; top: 0; z-index: 1000; }
+    #quickTopNavBar { display:flex; gap:6px; overflow-x:auto; padding:8px 10px; background:#0f172a; border-bottom:2px solid #16a34a; position:sticky; top:52px; z-index:999; scrollbar-width:none; }
+    #quickTopNavBar::-webkit-scrollbar { display:none; }
+    .qnav-chip { display:inline-flex; align-items:center; gap:4px; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:20px; padding:6px 12px; font-size:.78rem; font-weight:bold; white-space:nowrap; cursor:pointer; flex-shrink:0; transition:all .2s ease; }
+    .qnav-chip.active-chip { background:#15803d; border-color:#4ade80; color:#fff; }
+    @keyframes iconFloat { 0%,100% { transform:translateY(0) scale(1); } 50% { transform:translateY(-6px) scale(1.03); } }
+    .circle-btn { animation:iconFloat 3s ease-in-out infinite; box-shadow:0 4px 12px rgba(0,0,0,.35); transition:transform .2s ease, box-shadow .2s ease; }
+    .circle-item:nth-child(2) .circle-btn { animation-delay:.3s; } .circle-item:nth-child(3) .circle-btn { animation-delay:.6s; } .circle-item:nth-child(4) .circle-btn { animation-delay:.9s; } .circle-item:nth-child(5) .circle-btn { animation-delay:1.2s; } .circle-item:nth-child(6) .circle-btn { animation-delay:1.5s; } .circle-item:nth-child(7) .circle-btn { animation-delay:1.8s; }
+    .circle-btn:active { transform:scale(.92); box-shadow:0 0 18px rgba(74,222,128,.8); }
+    .circle-btn img { font-size:13px; font-weight:bold; color:#fff; display:flex; align-items:center; justify-content:center; text-align:center; }
   </style>
 </head>
 <body>
   <header>
     <h1>🖨️ قسم الطباعة الشريطية</h1>
     <div class="header-actions">
-      <button class="role-badge" type="button" onclick="syncScheduleData()" aria-label="تحديث البيانات">🔄 تحديث</button>
-      <button class="role-badge" type="button" id="adminToggle" onclick="toggleScheduleAdmin()">دخول المسؤول 🔒</button>
+      <button class="role-badge" onclick="toggleDarkMode()" id="darkBtn" title="تغيير الوضع الليلي">🌙</button>
+      <button class="role-badge" onclick="syncFromCloud(true)" title="تحديث البيانات">🔄</button>
+      <button class="role-badge" onclick="toggleRole()" id="roleBtn">موظف 🔒</button>
     </div>
   </header>
-
-  <main class="container schedule-app">
-    <p id="syncLabel" class="sync-status" role="status">جارٍ تحميل الجداول...</p>
-    <section class="schedule-card">
-      <h1>جداول الورديات</h1>
-      <p>اختر الآلة والوردية لعرض جدول الموظفين.</p>
-      <div class="schedule-controls">
-        <label for="scheduleMachine">الآلة
-          <select id="scheduleMachine" onchange="renderScheduleApp()"></select>
-        </label>
-        <label for="scheduleShift">الوردية
-          <select id="scheduleShift" onchange="renderScheduleApp()"></select>
-        </label>
+  <div id="quickTopNavBar">
+    <button type="button" class="qnav-chip active-chip" onclick="navJump(this, () => goHome())">🏠 الرئيسية</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openShiftReport())">📊 دائرة الإنتاج</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('leaderView'))">🎛️ قائد الآلة</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('feederView'))">🔄 وحدة التغذية</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('maintView'))">🛠️ الصيانة</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('reportView'))">📝 التقارير</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('decisionsView'))">📢 القرارات</button>
+    <button type="button" class="qnav-chip" onclick="navJump(this, () => openAdminPanel())">👑 المسؤول</button>
+  </div>
+  <div class="container">
+    <div class="sync-status" id="syncLabel">جاري المزامنة...</div>
+    <div id="homeView">
+      <div class="machine-box">
+        <div class="machine-tabs">
+          <div class="machine-tab active" onclick="selectMachine(0)" id="tab-0">آلة كومباكتا 1</div>
+          <div class="machine-tab" onclick="selectMachine(1)" id="tab-1">آلة كومباكتا 2</div>
+          <div class="machine-tab" onclick="selectMachine(2)" id="tab-2">آلة الروتمان</div>
+        </div>
+        <div class="machine-header"><button class="nav-btn" onclick="prevMachine()">❮</button><span class="machine-title" id="currentMachineName">آلة كومباكتا 1</span><button class="nav-btn" onclick="nextMachine()">❯</button></div>
+        <div class="shift-tabs"><div class="shift-tab active" onclick="selectShift(0)" id="shift-0">الصباح</div><div class="shift-tab" onclick="selectShift(1)" id="shift-1">مساء</div><div class="shift-tab" onclick="selectShift(2)" id="shift-2">الليل</div></div>
+        <div class="shift-time-bar"><span id="shiftTimeDisplay">06:00 إلى 14:00 (8 ساعات)</span><button class="sm-btn admin-only hidden" onclick="editShiftTime()">✏️ تعديل الوقت</button></div>
+        <div id="rolesContainer"></div>
       </div>
-      <h2 id="scheduleTitle"></h2>
-      <div id="scheduleRoles" aria-live="polite"></div>
-    </section>
-
-    <section id="scheduleAdminPanel" class="schedule-card" hidden>
-      <h2>إدارة جدول الوردية</h2>
-      <p>أضف الموظفين ثم اضغط «اعتماد وإرسال» لنشر الجدول ومزامنته.</p>
-      <form id="addEmployeeForm" class="schedule-controls">
-        <label for="employeeRole">المسمى الوظيفي
-          <select id="employeeRole" required></select>
-        </label>
-        <label for="employeeName">اسم الموظف
-          <input id="employeeName" type="text" required autocomplete="name" />
-        </label>
-        <label for="employeeComputer">رقم الكمبيوتر (اختياري)
-          <input id="employeeComputer" type="text" />
-        </label>
-        <button class="submit-btn" type="submit">إضافة إلى الجدول</button>
-      </form>
-      <button class="submit-btn" type="button" style="background:var(--green,#15803d)" onclick="publishSchedule()">اعتماد وإرسال الجدول</button>
-      <p id="scheduleMessage" class="status" role="status"></p>
-    </section>
-  </main>
-
+      <div class="circle-grid" style="gap:14px;margin-top:15px">
+        <div class="circle-item" onclick="openShiftReport()"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #15803d"><img src="IMG_0c179981-0276-4b1f-820a-1cebc7da340d.jpg" alt="دائرة الإنتاج" style="width:100%;height:100%;object-fit:cover;border-radius:50%;transform:scale(1.36)" /></div></div>
+        <div class="circle-item" onclick="openView('leaderView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #1e3a8a"><img src="image_67d9ad72.jpg" alt="قائد الآلة" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+        <div class="circle-item" onclick="openView('feederView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #15803d"><img src="image_c8b7659f.jpg" alt="وحدة التغذية" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+        <div class="circle-item" onclick="openView('maintView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #dc2626"><img src="image_25b367dc.jpg" alt="الصيانة" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+        <div class="circle-item" onclick="openView('reportView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #0284c7"><img src="image_2ce6755e.jpg" alt="التقارير" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+        <div class="circle-item" onclick="openView('decisionsView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #7c3aed"><img src="image_8acc8072.jpg" alt="القرارات" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+        <div class="circle-item" onclick="openAdminPanel()"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #b45309"><img src="image_aef0ef13.jpg" alt="المسؤول" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+      </div>
+      <div class="circle-grid" id="customIconsGrid"></div>
+    </div>
+    <div id="adminPanelView" class="sub-view"><div class="back-bar"><strong>👑 لوحة المسؤول والملخصات</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="adminSummaryBox" class="item-card" style="border-right:4px solid var(--primary);margin-bottom:10px"></div><button class="submit-btn" style="background:var(--primary)" onclick="openScheduleEditor()">📅 ترتيب وتعديل الجداول</button><button class="submit-btn" style="background:var(--green)" onclick="openView('staffPoolView')">👥 إدارة سجل الموظفين</button><button class="submit-btn" style="background:var(--green);opacity:.9" onclick="openView('settingsView')">⚙️ الإعدادات والألوان والرقم السري</button></div>
+    <div id="scheduleEditorView" class="sub-view"><div class="back-bar"><strong>📅 ترتيب وتعديل الجداول</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><div class="item-card"><label><strong>1. اختر الآلة:</strong></label><select id="edMachine" onchange="renderAdminEditor()"><option value="0">آلة كومباكتا 1</option><option value="1">آلة كومباكتا 2</option><option value="2">آلة الروتمان</option></select><label><strong>2. اختر الوردية:</strong></label><select id="edShift" onchange="renderAdminEditor()"><option value="0">الصباح</option><option value="1">مساء</option><option value="2">الليل</option></select></div><div id="adminEditorContainer"></div><button class="submit-btn" style="background:var(--green);margin-top:10px" onclick="publishScheduleToHome()">🚀 اعتماد وإرسال للصفحة الرئيسية</button></div>
+    <div id="leaderView" class="sub-view"><div class="back-bar"><strong>🎛️ قائد الآلة (إرسال لوحدة التغذية)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="leaderContainer"></div></div>
+    <div id="feederView" class="sub-view"><div class="back-bar"><strong>🔄 وحدة التغذية (الطلبات الواردة)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="feederContainer"></div></div>
+    <div id="maintView" class="sub-view"><div class="back-bar"><strong>🛠️ قسم الصيانة</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="maintContainer"></div></div>
+    <div id="reportView" class="sub-view"><div class="back-bar"><strong>📝 التقارير اليومية</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><select id="repMachine"><option value="آلة كومباكتا 1">آلة كومباكتا 1</option><option value="آلة كومباكتا 2">آلة كومباكتا 2</option><option value="آلة الروتمان">آلة الروتمان</option></select><textarea id="repDone" rows="2" placeholder="ما تم إنجازه اليوم..."></textarea><textarea id="repDropped" rows="2" placeholder="ما تم الاستغناء عنه..."></textarea><button class="submit-btn" onclick="addReport()">إرسال التقرير</button><div id="reportsList"></div></div>
+    <div id="decisionsView" class="sub-view"><div class="back-bar"><strong>📢 قرارات المسؤول</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div class="admin-only hidden"><textarea id="decisionText" rows="2" placeholder="اكتب القرار..."></textarea><button class="submit-btn" onclick="addDecision()">نشر القرار</button></div><div id="decisionsList"></div></div>
+    <div id="shiftReportView" class="sub-view"><div class="back-bar"><strong>📊 تقرير إنتاج الوردية - الطباعة</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="shiftReportContainer"></div></div>
+    <div id="assignModal" class="sub-view"><div class="back-bar"><strong style="color:var(--green)" id="assignTitle">تعيين موظف</strong><button class="back-btn" onclick="goHome()">إلغاء ✖</button></div><select id="savedStaffSelect" onchange="fillFromPool()"></select><input type="text" id="assignName" placeholder="الاسم..." /><input type="text" id="assignComp" placeholder="رقم الكمبيوتر..." /><button class="submit-btn" style="background:var(--green)" onclick="confirmAssign()">اعتماد وحفظ</button></div>
+    <div id="staffPoolView" class="sub-view"><div class="back-bar"><strong>👥 سجل الموظفين الدائم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><input type="text" id="poolName" placeholder="اسم الموظف..." /><input type="text" id="poolComp" placeholder="رقم الكمبيوتر..." /><select id="poolRole"><option value="مشغل آلة أول">مشغل آلة أول</option><option value="مشغل آلة">مشغل آلة</option><option value="مساعد فني">مساعد فني</option><option value="عامل ستيكر">عامل ستيكر</option><option value="المسؤول">المسؤول</option><option value="عامل يومي">عامل يومي</option></select><button class="submit-btn" style="background:var(--green)" onclick="addToPool()">+ حفظ في السجل</button><div id="poolList"></div></div>
+    <div id="settingsView" class="sub-view"><div class="back-bar"><strong>⚙️ الإعدادات والتحكم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><label><strong>1. لون التطبيق:</strong></label><div class="color-row"><div class="color-dot" style="background:#1e3a8a" onclick="setThemeColor('#1e3a8a')"></div><div class="color-dot" style="background:#15803d" onclick="setThemeColor('#15803d')"></div><div class="color-dot" style="background:#0f172a" onclick="setThemeColor('#0f172a')"></div><div class="color-dot" style="background:#b45309" onclick="setThemeColor('#b45309')"></div></div><label><strong>2. تغيير الرقم السري:</strong></label><input type="text" id="newAdminPin" placeholder="الرقم السري الجديد..." /><button class="submit-btn" onclick="changePin()">حفظ الرقم السري</button><label><strong>3. إضافة أيقونة دائرية جديدة:</strong></label><input type="text" id="newIconEmoji" placeholder="الرمز (مثال: 📊)" /><input type="text" id="newIconTitle" placeholder="اسم الأيقونة..." /><textarea id="newIconBody" rows="2" placeholder="المحتوى..."></textarea><button class="submit-btn" style="background:var(--green)" onclick="addCustomIcon()">+ إضافة الأيقونة</button><div id="customIconsManage"></div></div>
+    <div id="customPageView" class="sub-view"><div class="back-bar"><strong id="customPageTitle">قسم مخصص</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div class="item-card" id="customPageContent" style="white-space:pre-line"></div></div>
+  </div>
+  <script>function navJump(btn, actionFn) { document.querySelectorAll('.qnav-chip').forEach(c => c.classList.remove('active-chip')); btn.classList.add('active-chip'); if (typeof actionFn === 'function') actionFn(); }</script>
   <script src="data.js"></script>
+  <script src="admin.js"></script>
+  <script src="leader.js"></script>
+  <script src="feeder.js"></script>
+  <script src="maint.js"></script>
+  <script src="tools.js"></script>
+  <script src="dark_mode.js"></script>
+  <script src="pro_report.js"></script>
+  <script src="fit_a4.js"></script>
+  <script src="ai_analyst.js"></script>
   <script>
-    let scheduleAdminUnlocked = false;
-
-    function initializeScheduleApp() {
-      const machineSelect = document.getElementById('scheduleMachine');
-      const shiftSelect = document.getElementById('scheduleShift');
-      machineSelect.innerHTML = machineNames.map((machine, i) => `<option value="${i}">${machine}</option>`).join('');
-      shiftSelect.innerHTML = ['الصباح', 'المساء', 'الليل'].map((shift, i) => `<option value="${i}">${shift}</option>`).join('');
-      document.getElementById('employeeRole').innerHTML = roleHeaders.map(role => `<option value="${role.key}">${role.title}</option>`).join('');
-      document.getElementById('addEmployeeForm').addEventListener('submit', addScheduleEmployee);
-      renderScheduleApp();
-      syncScheduleData();
-    }
-
-    function selectedSchedule() {
-      const machine = Number(document.getElementById('scheduleMachine').value || 0);
-      const shift = Number(document.getElementById('scheduleShift').value || 0);
-      return { machine, shift, keyPrefix: `m${machine}_s${shift}_` };
-    }
-
-    function renderScheduleApp() {
-      const machineSelect = document.getElementById('scheduleMachine');
-      const shiftSelect = document.getElementById('scheduleShift');
-      if (!machineSelect || !shiftSelect || !Array.isArray(roleHeaders)) return;
-      const { machine, shift, keyPrefix } = selectedSchedule();
-      document.getElementById('scheduleTitle').textContent = `${machineNames[machine]} — وردية ${['الصباح', 'المساء', 'الليل'][shift]}`;
-      const root = document.getElementById('scheduleRoles');
-      root.replaceChildren();
-
-      roleHeaders.forEach(role => {
-        const card = document.createElement('section');
-        card.className = 'schedule-card';
-        const heading = document.createElement('h3');
-        heading.textContent = role.title;
-        card.appendChild(heading);
-        const list = Array.isArray(appState.schedule[`${keyPrefix}${role.key}`]) ? appState.schedule[`${keyPrefix}${role.key}`] : [];
-        if (!list.length) {
-          const empty = document.createElement('p');
-          empty.className = 'empty';
-          empty.textContent = 'لا يوجد موظفون مسجلون في هذه الوردية.';
-          card.appendChild(empty);
-        } else {
-          list.forEach((employee, index) => {
-            const row = document.createElement('div');
-            row.className = 'employee-row';
-            const details = document.createElement('span');
-            details.textContent = employee.comp && employee.comp !== '—' ? `${employee.name} — رقم الكمبيوتر: ${employee.comp}` : employee.name;
-            row.appendChild(details);
-            if (scheduleAdminUnlocked) {
-              const remove = document.createElement('button');
-              remove.type = 'button';
-              remove.className = 'del-btn';
-              remove.textContent = 'حذف';
-              remove.setAttribute('aria-label', `حذف ${employee.name}`);
-              remove.addEventListener('click', () => removeScheduleEmployee(`${keyPrefix}${role.key}`, index));
-              row.appendChild(remove);
-            }
-            card.appendChild(row);
-          });
-        }
-        root.appendChild(card);
-      });
-      document.getElementById('scheduleAdminPanel').hidden = !scheduleAdminUnlocked;
-      document.getElementById('adminToggle').textContent = scheduleAdminUnlocked ? 'خروج المسؤول ✅' : 'دخول المسؤول 🔒';
-    }
-
-    function toggleScheduleAdmin() {
-      if (scheduleAdminUnlocked) {
-        scheduleAdminUnlocked = false;
-        isAdmin = false;
-        renderScheduleApp();
-        return;
-      }
-      const enteredPin = window.prompt('أدخل الرقم السري للمسؤول:');
-      if (enteredPin === null) return;
-      if (String(enteredPin).trim() !== String(appState.pin || '1234')) {
-        window.alert('الرقم السري غير صحيح.');
-        return;
-      }
-      scheduleAdminUnlocked = true;
-      isAdmin = true;
-      renderScheduleApp();
-    }
-
-    function addScheduleEmployee(event) {
-      event.preventDefault();
-      if (!scheduleAdminUnlocked) return;
-      const { keyPrefix } = selectedSchedule();
-      const roleKey = document.getElementById('employeeRole').value;
-      const name = document.getElementById('employeeName').value.trim();
-      const comp = document.getElementById('employeeComputer').value.trim() || '—';
-      if (!name) return;
-      const role = roleHeaders.find(item => item.key === roleKey);
-      if (!role) return;
-      const key = `${keyPrefix}${role.key}`;
-      if (!Array.isArray(appState.schedule[key])) appState.schedule[key] = [];
-      appState.schedule[key].push({ name, comp });
-      if (!appState.staffPool.some(item => item.name === name && item.role === role.title)) {
-        appState.staffPool.push({ name, comp, role: role.title });
-      }
-      document.getElementById('addEmployeeForm').reset();
-      document.getElementById('scheduleMessage').textContent = 'تمت الإضافة إلى المسودة. اعتمد الجدول لإرساله.';
-      renderScheduleApp();
-    }
-
-    function removeScheduleEmployee(key, index) {
-      if (!scheduleAdminUnlocked || !Array.isArray(appState.schedule[key])) return;
-      appState.schedule[key].splice(index, 1);
-      renderScheduleApp();
-    }
-
-    async function publishSchedule() {
-      if (!scheduleAdminUnlocked) return;
-      const { machine, shift } = selectedSchedule();
-      currentMachine = machine;
-      currentShift = shift;
-      const message = document.getElementById('scheduleMessage');
-      message.textContent = 'جارٍ اعتماد الجدول ومزامنته...';
-      try {
-        await saveToCloud();
-        renderScheduleApp();
-        message.textContent = document.getElementById('syncLabel').textContent || 'تم اعتماد الجدول.';
-      } catch (error) {
-        message.textContent = `تعذر إرسال الجدول: ${error.message}`;
-      }
-    }
-
-    async function syncScheduleData() {
-      const message = document.getElementById('scheduleMessage');
-      if (message) message.textContent = 'جارٍ تحديث الجداول...';
-      try {
-        await syncFromCloud();
-        renderScheduleApp();
-        if (message) message.textContent = 'تم تحديث الجداول.';
-      } catch (error) {
-        if (message) message.textContent = `تعذر تحديث البيانات: ${error.message}`;
-      }
-    }
-
-    document.addEventListener('DOMContentLoaded', initializeScheduleApp);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(reg => reg.unregister()));
+    const fixIconsMap = { 'قائد الآلة':'image_67d9ad72.jpg', 'الصيانة':'image_25b367dc.jpg', 'التقارير':'image_2ce6755e.jpg', 'القرارات':'image_8acc8072.jpg' };
+    document.querySelectorAll('.circle-btn img').forEach(img => { if (fixIconsMap[img.alt]) img.src = fixIconsMap[img.alt]; });
+    window.openAdminPanel = function () { if (window.isAdmin) { openView('adminPanelView'); return; } let box = document.getElementById('inlinePinBox'); if (!box) { box = document.createElement('div'); box.id = 'inlinePinBox'; box.className = 'sub-view'; box.innerHTML = `<div class="back-bar"><strong>🔐 دخول المسؤول</strong><button class="back-btn" onclick="goHome()">إلغاء ✖</button></div><div class="item-card" style="text-align:center;padding:20px"><p><strong>أدخل الرقم السري للمسؤول:</strong></p><input type="password" id="pinFieldDirect" inputmode="numeric" placeholder="****" style="text-align:center;font-size:1.3rem" /><button class="submit-btn" style="background:var(--green);margin-top:10px" onclick="checkDirectPin()">دخول 🔓</button></div>`; document.querySelector('.container').appendChild(box); } document.getElementById('pinFieldDirect').value = ''; openView('inlinePinBox'); };
+    window.checkDirectPin = function () { const entered = document.getElementById('pinFieldDirect').value.trim(); const realPin = (typeof appState !== 'undefined' && appState.pin) ? String(appState.pin) : '1234'; if (entered === realPin) { window.isAdmin = true; isAdmin = true; const rBtn = document.getElementById('roleBtn'); if (rBtn) rBtn.innerText = 'مسؤول ✅'; if (typeof applyAllUI === 'function') applyAllUI(); openView('adminPanelView'); } else alert('❌ الرقم السري غير صحيح'); };
   </script>
 </body>
 </html>
