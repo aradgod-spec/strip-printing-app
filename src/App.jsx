@@ -3,8 +3,25 @@ import React, { useEffect, useMemo, useState } from 'react';
 const machines = ['آلة كومباكتا 1', 'آلة كومباكتا 2', 'آلة الروتمان'];
 const shifts = ['الصباح', 'المساء', 'الليل'];
 const roles = ['مشغل آلة أول', 'مشغل آلة', 'مساعد فني', 'عامل ستيكر', 'المسؤول', 'عامل يومي'];
+const productionRows = [
+  ['start', 'بداية التشغيل', 'Start Shift'],
+  ['finish', 'نهاية التشغيل', 'Finish Shift'],
+  ['plate-change', 'تغيير بليت', 'Plate Change'],
+  ['qc-wait', 'انتظار مراقبة', 'Wait Q.C'],
+  ['retouch', 'عمل رتوش', 'Retouch'],
+  ['plate-wait', 'انتظار بليت', 'Plate Wait'],
+  ['blanket-change', 'تغيير بالانشية', 'Blanket Change'],
+  ['mechanical-stop', 'عطل ميكانيكي', 'Mech. Stop'],
+  ['electrical-stop', 'عطل كهربائي', 'Elec. Stop'],
+  ['paper-break', 'انقطاع ورقي', 'Paper Break'],
+  ['print', 'طباعة', 'Print'],
+  ['press-adjust', 'تضبيط آلة', 'Press Adjust'],
+];
 const STORAGE_KEY = 'strip-printing-shift-schedules-v2';
+const PRODUCTION_STORAGE_KEY = 'strip-printing-production-tables-v1';
 const ADMIN_PIN = '1234';
+const DEFAULT_HOURS = 8;
+const QUARTERS_PER_HOUR = 4;
 
 function loadStoredSchedules() {
   try {
@@ -15,6 +32,15 @@ function loadStoredSchedules() {
     };
   } catch {
     return { draft: {}, published: {} };
+  }
+}
+
+function loadProductionTables() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(PRODUCTION_STORAGE_KEY) || '{}');
+    return stored && typeof stored === 'object' ? stored : {};
+  } catch {
+    return {};
   }
 }
 
@@ -33,11 +59,15 @@ export default function App() {
   const [name, setName] = useState('');
   const [computer, setComputer] = useState('');
   const [schedules, setSchedules] = useState(loadStoredSchedules);
+  const [productionTables, setProductionTables] = useState(loadProductionTables);
 
   const key = scheduleKey(machineIndex, shiftIndex);
   const draftEmployees = schedules.draft[key] || [];
   const publishedEmployees = schedules.published[key] || [];
   const shownEmployees = mode === 'admin' ? draftEmployees : publishedEmployees;
+  const productionTable = productionTables[key] || { hours: DEFAULT_HOURS, markedCells: {} };
+  const productionHours = Math.max(DEFAULT_HOURS, Number(productionTable.hours) || DEFAULT_HOURS);
+  const markedCells = productionTable.markedCells || {};
 
   useEffect(() => {
     try {
@@ -46,6 +76,14 @@ export default function App() {
       // Keep editing available for this visit if browser storage is disabled.
     }
   }, [schedules]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRODUCTION_STORAGE_KEY, JSON.stringify(productionTables));
+    } catch {
+      // Keep production tracking available for this visit if browser storage is disabled.
+    }
+  }, [productionTables]);
 
   const employeesByRole = useMemo(
     () => roles.map((item) => ({
@@ -109,6 +147,35 @@ export default function App() {
     window.alert(`تم نشر جدول ${shifts[shiftIndex]} — ${machines[machineIndex]} في الصفحة الرئيسية.`);
   }
 
+  function updateProductionTable(updater) {
+    setProductionTables((current) => {
+      const existing = current[key] || { hours: DEFAULT_HOURS, markedCells: {} };
+      return { ...current, [key]: updater(existing) };
+    });
+  }
+
+  function toggleProductionCell(rowId, quarterIndex) {
+    updateProductionTable((current) => {
+      const rowCells = current.markedCells?.[rowId] || {};
+      const nextRowCells = { ...rowCells };
+      if (nextRowCells[quarterIndex]) delete nextRowCells[quarterIndex];
+      else nextRowCells[quarterIndex] = true;
+      return {
+        ...current,
+        hours: Math.max(DEFAULT_HOURS, Number(current.hours) || DEFAULT_HOURS),
+        markedCells: { ...current.markedCells, [rowId]: nextRowCells },
+      };
+    });
+  }
+
+  function addProductionHour() {
+    updateProductionTable((current) => ({
+      ...current,
+      hours: Math.max(DEFAULT_HOURS, Number(current.hours) || DEFAULT_HOURS) + 1,
+      markedCells: current.markedCells || {},
+    }));
+  }
+
   function switchToHome() {
     setMode('home');
     setAdminUnlocked(false);
@@ -117,7 +184,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen bg-blue-600 p-4 text-white sm:p-6" dir="rtl">
-      <section className="mx-auto max-w-4xl rounded-xl bg-blue-700 p-4 shadow-xl sm:p-6">
+      <section className="mx-auto max-w-6xl rounded-xl bg-blue-700 p-4 shadow-xl sm:p-6">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">تطبيق الطباعة</h1>
@@ -162,16 +229,74 @@ export default function App() {
 
         <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="اختيار الوردية">
           {shifts.map((shift, index) => (
-            <button key={shift} type="button" aria-pressed={shiftIndex === index} onClick={() => setShiftIndex(index)} className={`rounded-lg border-2 px-4 py-2 font-bold ${shiftIndex === index ? 'border-white bg-white text-blue-800' : 'border-blue-300 bg-blue-800 text-white hover:bg-blue-900'}`}>
+            <button key={shift} type="button" aria-pressed={shiftIndex === index} onClick={() => setShiftIndex(index)} className={`rounded-lg border-2 px-4 py-2 font-bold ${shiftIndex === index ? 'border-white bg-blue-900' : 'border-blue-300 bg-blue-700 hover:bg-blue-800'}`}>
               {shift}
             </button>
           ))}
         </div>
 
-        <h2 className="mb-4 rounded-lg bg-blue-800 p-3 text-lg font-bold">
+        <h2 className="mb-4 rounded-lg bg-blue-900 p-3 text-lg font-bold">
           {machines[machineIndex]} — وردية {shifts[shiftIndex]}
           {mode !== 'admin' && <span className="mr-2 text-sm font-normal text-blue-100">(عرض فقط)</span>}
         </h2>
+
+        <section className="mb-7 rounded-lg border-2 border-blue-950 bg-blue-600 p-3 sm:p-4" aria-labelledby="production-schedule-title">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="production-schedule-title" className="rounded-lg bg-blue-950 px-4 py-3 text-lg font-bold text-white sm:text-xl">
+              جدول دائرة الإنتاج — {productionHours} ساعات
+            </h2>
+            <button type="button" onClick={addProductionHour} className="rounded-lg bg-sky-300 px-4 py-3 font-bold text-blue-950 hover:bg-sky-200">
+              + إضافة ساعة
+            </button>
+          </div>
+          <p className="mb-3 text-sm text-blue-50">اضغط على أي خانة ربع ساعة لتلوينها بالأحمر، واضغط مرة أخرى لإلغاء التحديد. التغييرات تحفظ تلقائياً لكل آلة ووردية.</p>
+          <div className="overflow-x-auto rounded-lg border-2 border-blue-950">
+            <table className="min-w-max border-collapse text-center text-sm" dir="ltr">
+              <thead>
+                <tr>
+                  <th rowSpan={2} className="sticky left-0 z-10 min-w-48 border-2 border-blue-950 bg-blue-950 p-3 text-right font-bold text-white" dir="rtl">البيان / الوقت</th>
+                  {Array.from({ length: productionHours }, (_, hourIndex) => (
+                    <th key={`hour-${hourIndex}`} colSpan={QUARTERS_PER_HOUR} className="border-2 border-blue-950 bg-blue-950 px-2 py-3 font-bold text-white">
+                      {hourIndex + 1}
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  {Array.from({ length: productionHours * QUARTERS_PER_HOUR }, (_, quarterIndex) => (
+                    <th key={`quarter-${quarterIndex}`} className="border border-blue-950 bg-blue-900 px-2 py-2 text-xs font-semibold text-white">
+                      {String(Math.floor(quarterIndex / QUARTERS_PER_HOUR)).padStart(2, '0')}:{String((quarterIndex % QUARTERS_PER_HOUR) * 15).padStart(2, '0')}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {productionRows.map(([rowId, arabicLabel, englishLabel]) => (
+                  <tr key={rowId}>
+                    <th scope="row" className="sticky left-0 z-10 min-w-48 border-2 border-blue-200 bg-sky-200 p-3 text-right font-bold text-green-800" dir="rtl">
+                      <span className="block">{arabicLabel}</span>
+                      <span className="mt-1 block text-xs font-semibold text-green-700">{englishLabel}</span>
+                    </th>
+                    {Array.from({ length: productionHours * QUARTERS_PER_HOUR }, (_, quarterIndex) => {
+                      const isMarked = Boolean(markedCells[rowId]?.[quarterIndex]);
+                      const timeLabel = `${String(Math.floor(quarterIndex / QUARTERS_PER_HOUR)).padStart(2, '0')}:${String((quarterIndex % QUARTERS_PER_HOUR) * 15).padStart(2, '0')}`;
+                      return (
+                        <td key={`${rowId}-${quarterIndex}`} className="border border-blue-200 p-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleProductionCell(rowId, quarterIndex)}
+                            aria-label={`${arabicLabel}، ${timeLabel}${isMarked ? '، محدد' : ''}`}
+                            aria-pressed={isMarked}
+                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-100 hover:bg-sky-200'}`}
+                          />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         {mode === 'admin' && adminUnlocked && (
           <>
