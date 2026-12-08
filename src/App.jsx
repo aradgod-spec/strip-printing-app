@@ -211,7 +211,7 @@ export default function App() {
       hours: normalizeHours(current.hours) + 1,
       markedCells: isRecord(current.markedCells) ? current.markedCells : {},
     }));
-    setStatusMessage('تمت إضافة ساعة إلى جدول الإنتاج.');
+    setStatusMessage('تمت إضافة ساعة إ��ى جدول الإنتاج.');
   }
 
   function switchToHome() {
@@ -313,9 +313,9 @@ export default function App() {
               <tbody>
                 {productionRows.map(([rowId, arabicLabel, englishLabel]) => (
                   <tr key={rowId}>
-                    <th scope="row" className="sticky left-0 z-10 min-w-48 border-2 border-blue-200 bg-sky-200 p-3 text-right font-bold text-green-800" dir="rtl">
+                    <th scope="row" className="sticky left-0 z-10 min-w-48 border-2 border-blue-950 bg-blue-800 p-3 text-right font-bold text-white" dir="rtl">
                       <span className="block">{arabicLabel}</span>
-                      <span className="mt-1 block text-xs font-semibold text-green-700">{englishLabel}</span>
+                      <span className="mt-1 block text-xs font-semibold text-blue-100">{englishLabel}</span>
                     </th>
                     {Array.from({ length: productionHours * QUARTERS_PER_HOUR }, (_, quarterIndex) => {
                       const isMarked = Boolean(markedCells[rowId]?.[quarterIndex]);
@@ -328,7 +328,7 @@ export default function App() {
                             onClick={() => toggleProductionCell(rowId, quarterIndex)}
                             aria-label={`${arabicLabel}، ${timeLabel}${isMarked ? '، محدد' : ''}`}
                             aria-pressed={isMarked}
-                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 disabled:cursor-default ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-100 hover:bg-sky-200'}`}
+                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 disabled:cursor-default ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-400 hover:bg-sky-500'}`}
                           />
                         </td>
                       );
