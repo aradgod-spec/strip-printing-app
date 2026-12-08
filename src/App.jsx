@@ -23,12 +23,32 @@ const ADMIN_PIN = '1234';
 const DEFAULT_HOURS = 8;
 const QUARTERS_PER_HOUR = 4;
 
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Keep the app usable for this visit when storage is unavailable or full.
+  }
+}
+
 function loadStoredSchedules() {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const stored = JSON.parse(readStorage(STORAGE_KEY) || '{}');
     return {
-      draft: stored.draft && typeof stored.draft === 'object' ? stored.draft : {},
-      published: stored.published && typeof stored.published === 'object' ? stored.published : {},
+      draft: isRecord(stored?.draft) ? stored.draft : {},
+      published: isRecord(stored?.published) ? stored.published : {},
     };
   } catch {
     return { draft: {}, published: {} };
@@ -37,8 +57,8 @@ function loadStoredSchedules() {
 
 function loadProductionTables() {
   try {
-    const stored = JSON.parse(localStorage.getItem(PRODUCTION_STORAGE_KEY) || '{}');
-    return stored && typeof stored === 'object' ? stored : {};
+    const stored = JSON.parse(readStorage(PRODUCTION_STORAGE_KEY) || '{}');
+    return isRecord(stored) ? stored : {};
   } catch {
     return {};
   }
@@ -46,6 +66,16 @@ function loadProductionTables() {
 
 function scheduleKey(machineIndex, shiftIndex) {
   return `m${machineIndex}_s${shiftIndex}`;
+}
+
+function createId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function normalizeHours(value) {
+  const hours = Number(value);
+  return Number.isFinite(hours) ? Math.max(DEFAULT_HOURS, Math.floor(hours)) : DEFAULT_HOURS;
 }
 
 export default function App() {
@@ -58,37 +88,34 @@ export default function App() {
   const [role, setRole] = useState(roles[0]);
   const [name, setName] = useState('');
   const [computer, setComputer] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [schedules, setSchedules] = useState(loadStoredSchedules);
   const [productionTables, setProductionTables] = useState(loadProductionTables);
 
   const key = scheduleKey(machineIndex, shiftIndex);
-  const draftEmployees = schedules.draft[key] || [];
-  const publishedEmployees = schedules.published[key] || [];
+  const draftEmployees = Array.isArray(schedules.draft[key]) ? schedules.draft[key] : [];
+  const publishedEmployees = Array.isArray(schedules.published[key]) ? schedules.published[key] : [];
   const shownEmployees = mode === 'admin' ? draftEmployees : publishedEmployees;
-  const productionTable = productionTables[key] || { hours: DEFAULT_HOURS, markedCells: {} };
-  const productionHours = Math.max(DEFAULT_HOURS, Number(productionTable.hours) || DEFAULT_HOURS);
-  const markedCells = productionTable.markedCells || {};
+  const canEdit = mode === 'admin' && adminUnlocked;
+  const storedProductionTable = productionTables[key];
+  const productionTable = isRecord(storedProductionTable)
+    ? storedProductionTable
+    : { hours: DEFAULT_HOURS, markedCells: {} };
+  const productionHours = normalizeHours(productionTable.hours);
+  const markedCells = isRecord(productionTable.markedCells) ? productionTable.markedCells : {};
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(schedules));
-    } catch {
-      // Keep editing available for this visit if browser storage is disabled.
-    }
+    writeStorage(STORAGE_KEY, schedules);
   }, [schedules]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(PRODUCTION_STORAGE_KEY, JSON.stringify(productionTables));
-    } catch {
-      // Keep production tracking available for this visit if browser storage is disabled.
-    }
+    writeStorage(PRODUCTION_STORAGE_KEY, productionTables);
   }, [productionTables]);
 
   const employeesByRole = useMemo(
     () => roles.map((item) => ({
       role: item,
-      employees: shownEmployees.filter((employee) => employee.role === item),
+      employees: shownEmployees.filter((employee) => employee && employee.role === item),
     })),
     [shownEmployees],
   );
@@ -102,84 +129,97 @@ export default function App() {
     setAdminUnlocked(true);
     setPin('');
     setPinError('');
+    setStatusMessage('تم تسجيل الدخول بوضع المسؤول.');
     setMode('admin');
   }
 
   function addEmployee(event) {
     event.preventDefault();
     const employeeName = name.trim();
-    if (!employeeName || !adminUnlocked) return;
+    if (!employeeName || !canEdit) return;
 
     setSchedules((current) => ({
       ...current,
       draft: {
         ...current.draft,
         [key]: [
-          ...(current.draft[key] || []),
-          { id: `${Date.now()}-${Math.random()}`, name: employeeName, computer: computer.trim(), role },
+          ...(Array.isArray(current.draft[key]) ? current.draft[key] : []),
+          { id: createId(), name: employeeName, computer: computer.trim(), role },
         ],
       },
     }));
     setName('');
     setComputer('');
+    setStatusMessage(`تمت إضافة ${employeeName} إلى مسودة الوردية.`);
   }
 
   function removeEmployee(id) {
-    if (!adminUnlocked) return;
+    if (!canEdit) return;
     setSchedules((current) => ({
       ...current,
       draft: {
         ...current.draft,
-        [key]: (current.draft[key] || []).filter((employee) => employee.id !== id),
+        [key]: (Array.isArray(current.draft[key]) ? current.draft[key] : []).filter((employee) => employee.id !== id),
       },
     }));
+    setStatusMessage('تم حذف الموظف من المسودة.');
   }
 
   function publishSchedule() {
-    if (!adminUnlocked) return;
+    if (!canEdit) return;
     setSchedules((current) => ({
       ...current,
       published: {
         ...current.published,
-        [key]: [...(current.draft[key] || [])],
+        [key]: [...(Array.isArray(current.draft[key]) ? current.draft[key] : [])],
       },
     }));
-    window.alert(`تم نشر جدول ${shifts[shiftIndex]} — ${machines[machineIndex]} في الصفحة الرئيسية.`);
+    setStatusMessage(`تم نشر جدول ${shifts[shiftIndex]} — ${machines[machineIndex]} في الصفحة الرئيسية.`);
   }
 
   function updateProductionTable(updater) {
+    if (!canEdit) return;
     setProductionTables((current) => {
-      const existing = current[key] || { hours: DEFAULT_HOURS, markedCells: {} };
+      const existingValue = current[key];
+      const existing = isRecord(existingValue)
+        ? existingValue
+        : { hours: DEFAULT_HOURS, markedCells: {} };
       return { ...current, [key]: updater(existing) };
     });
   }
 
   function toggleProductionCell(rowId, quarterIndex) {
+    if (!canEdit) return;
     updateProductionTable((current) => {
-      const rowCells = current.markedCells?.[rowId] || {};
+      const currentCells = isRecord(current.markedCells) ? current.markedCells : {};
+      const rowCells = isRecord(currentCells[rowId]) ? currentCells[rowId] : {};
       const nextRowCells = { ...rowCells };
       if (nextRowCells[quarterIndex]) delete nextRowCells[quarterIndex];
       else nextRowCells[quarterIndex] = true;
       return {
         ...current,
-        hours: Math.max(DEFAULT_HOURS, Number(current.hours) || DEFAULT_HOURS),
-        markedCells: { ...current.markedCells, [rowId]: nextRowCells },
+        hours: normalizeHours(current.hours),
+        markedCells: { ...currentCells, [rowId]: nextRowCells },
       };
     });
   }
 
   function addProductionHour() {
+    if (!canEdit) return;
     updateProductionTable((current) => ({
       ...current,
-      hours: Math.max(DEFAULT_HOURS, Number(current.hours) || DEFAULT_HOURS) + 1,
-      markedCells: current.markedCells || {},
+      hours: normalizeHours(current.hours) + 1,
+      markedCells: isRecord(current.markedCells) ? current.markedCells : {},
     }));
+    setStatusMessage('تمت إضافة ساعة إلى جدول الإنتاج.');
   }
 
   function switchToHome() {
     setMode('home');
     setAdminUnlocked(false);
+    setPin('');
     setPinError('');
+    setStatusMessage('');
   }
 
   return (
@@ -195,20 +235,22 @@ export default function App() {
               الصفحة الرئيسية
             </button>
           ) : (
-            <button type="button" onClick={() => setMode('login')} className="rounded-lg bg-blue-900 px-4 py-2 font-bold hover:bg-blue-950">
+            <button type="button" onClick={() => { setPinError(''); setStatusMessage(''); setMode('login'); }} className="rounded-lg bg-blue-900 px-4 py-2 font-bold hover:bg-blue-950">
               دخول المسؤول
             </button>
           )}
         </header>
 
+        {statusMessage && <p role="status" aria-live="polite" className="mb-4 rounded-lg bg-blue-950 p-3 text-white">{statusMessage}</p>}
+
         {mode === 'login' && (
           <form onSubmit={unlockAdmin} className="mb-6 rounded-lg bg-white p-4 text-gray-900">
             <label htmlFor="admin-pin" className="mb-2 block font-bold">الرقم السري للمسؤول</label>
             <div className="flex flex-wrap gap-2">
-              <input id="admin-pin" type="password" inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value)} className="min-w-0 flex-1 rounded border p-3" autoComplete="current-password" />
+              <input id="admin-pin" type="password" inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value)} className="min-w-0 flex-1 rounded border p-3" autoComplete="current-password" aria-invalid={Boolean(pinError)} aria-describedby={pinError ? 'admin-pin-error' : undefined} />
               <button type="submit" className="rounded-lg bg-green-700 px-5 py-3 font-bold text-white hover:bg-green-800">دخول</button>
             </div>
-            {pinError && <p role="alert" className="mt-2 text-red-700">{pinError}</p>}
+            {pinError && <p id="admin-pin-error" role="alert" className="mt-2 text-red-700">{pinError}</p>}
           </form>
         )}
 
@@ -245,20 +287,19 @@ export default function App() {
             <h2 id="production-schedule-title" className="rounded-lg bg-blue-950 px-4 py-3 text-lg font-bold text-white sm:text-xl">
               جدول دائرة الإنتاج — {productionHours} ساعات
             </h2>
-            <button type="button" onClick={addProductionHour} className="rounded-lg bg-sky-300 px-4 py-3 font-bold text-blue-950 hover:bg-sky-200">
+            <button type="button" onClick={addProductionHour} disabled={!canEdit} title={!canEdit ? 'سجّل دخول المسؤول لتعديل الجدول' : undefined} className="rounded-lg bg-sky-300 px-4 py-3 font-bold text-blue-950 hover:bg-sky-200 disabled:cursor-not-allowed disabled:opacity-60">
               + إضافة ساعة
             </button>
           </div>
-          <p className="mb-3 text-sm text-blue-50">اضغط على أي خانة ربع ساعة لتلوينها بالأحمر، واضغط مرة أخرى لإلغاء التحديد. التغييرات تحفظ تلقائياً لكل آلة ووردية.</p>
+          <p className="mb-3 text-sm text-blue-50">اضغط على أي خانة ربع ساعة لتلوينها بالأحمر، واضغط مرة أخرى لإلغاء التحديد. التغييرات محفوظة على هذا الجهاز.</p>
+          {!canEdit && <p className="mb-3 text-sm text-blue-100">جدول الإنتاج للعرض فقط. سجّل دخول المسؤول لتعديله.</p>}
           <div className="overflow-x-auto rounded-lg border-2 border-blue-950">
             <table className="min-w-max border-collapse text-center text-sm" dir="ltr">
               <thead>
                 <tr>
                   <th rowSpan={2} className="sticky left-0 z-10 min-w-48 border-2 border-blue-950 bg-blue-950 p-3 text-right font-bold text-white" dir="rtl">البيان / الوقت</th>
                   {Array.from({ length: productionHours }, (_, hourIndex) => (
-                    <th key={`hour-${hourIndex}`} colSpan={QUARTERS_PER_HOUR} className="border-2 border-blue-950 bg-blue-950 px-2 py-3 font-bold text-white">
-                      {hourIndex + 1}
-                    </th>
+                    <th key={`hour-${hourIndex}`} colSpan={QUARTERS_PER_HOUR} className="border-2 border-blue-950 bg-blue-950 px-2 py-3 font-bold text-white">{hourIndex + 1}</th>
                   ))}
                 </tr>
                 <tr>
@@ -283,10 +324,11 @@ export default function App() {
                         <td key={`${rowId}-${quarterIndex}`} className="border border-blue-200 p-0">
                           <button
                             type="button"
+                            disabled={!canEdit}
                             onClick={() => toggleProductionCell(rowId, quarterIndex)}
                             aria-label={`${arabicLabel}، ${timeLabel}${isMarked ? '، محدد' : ''}`}
                             aria-pressed={isMarked}
-                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-100 hover:bg-sky-200'}`}
+                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 disabled:cursor-default ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-100 hover:bg-sky-200'}`}
                           />
                         </td>
                       );
@@ -298,16 +340,16 @@ export default function App() {
           </div>
         </section>
 
-        {mode === 'admin' && adminUnlocked && (
+        {canEdit && (
           <>
             <form onSubmit={addEmployee} className="mb-5 grid gap-3 rounded-lg bg-white p-4 text-gray-900 sm:grid-cols-2">
               <label className="grid gap-1 font-semibold">
                 اسم الموظف
-                <input value={name} onChange={(event) => setName(event.target.value)} required className="rounded border p-2" placeholder="اكتب الاسم" />
+                <input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} className="rounded border p-2" placeholder="اكتب الاسم" />
               </label>
               <label className="grid gap-1 font-semibold">
                 رقم الكمبيوتر
-                <input value={computer} onChange={(event) => setComputer(event.target.value)} className="rounded border p-2" placeholder="اختياري" />
+                <input value={computer} onChange={(event) => setComputer(event.target.value)} maxLength={60} className="rounded border p-2" placeholder="اختياري" />
               </label>
               <label className="grid gap-1 font-semibold sm:col-span-2">
                 المسمى الوظيفي
@@ -339,7 +381,7 @@ export default function App() {
                         <strong>{employee.name}</strong>
                         {employee.computer && <span className="block text-sm text-gray-600">رقم الكمبيوتر: {employee.computer}</span>}
                       </span>
-                      {mode === 'admin' && adminUnlocked && (
+                      {canEdit && (
                         <button type="button" onClick={() => removeEmployee(employee.id)} className="shrink-0 rounded bg-red-600 px-3 py-2 font-bold text-white hover:bg-red-700" aria-label={`حذف ${employee.name}`}>
                           حذف
                         </button>
