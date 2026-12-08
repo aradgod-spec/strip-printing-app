@@ -211,7 +211,7 @@ export default function App() {
       hours: normalizeHours(current.hours) + 1,
       markedCells: isRecord(current.markedCells) ? current.markedCells : {},
     }));
-    setStatusMessage('تمت إضافة ساعة إ��ى جدول الإنتاج.');
+    setStatusMessage('تمت إضافة ساعة إلى جدول الإنتاج.');
   }
 
   function switchToHome() {
@@ -291,7 +291,7 @@ export default function App() {
               + إضافة ساعة
             </button>
           </div>
-          <p className="mb-3 text-sm text-blue-50">اضغط على أي خانة ربع ساعة لتلوينها بالأحمر، واضغط مرة أخرى لإلغاء التحديد. التغييرات محفوظة على هذا الجهاز.</p>
+          <p class="mb-3 text-sm text-blue-50">اضغط على أي خانة ربع ساعة لتلوينها بالأحمر، واضغط مرة أخرى لإلغاء التحديد. التغييرات محفوظة على هذا الجهاز.</p>
           {!canEdit && <p className="mb-3 text-sm text-blue-100">جدول الإنتاج للعرض فقط. سجّل دخول المسؤول لتعديله.</p>}
           <div className="overflow-x-auto rounded-lg border-2 border-blue-950">
             <table className="min-w-max border-collapse text-center text-sm" dir="ltr">
@@ -321,14 +321,14 @@ export default function App() {
                       const isMarked = Boolean(markedCells[rowId]?.[quarterIndex]);
                       const timeLabel = `${String(Math.floor(quarterIndex / QUARTERS_PER_HOUR)).padStart(2, '0')}:${String((quarterIndex % QUARTERS_PER_HOUR) * 15).padStart(2, '0')}`;
                       return (
-                        <td key={`${rowId}-${quarterIndex}`} className="border border-blue-200 p-0">
+                        <td key={`${rowId}-${quarterIndex}`} className="border border-blue-200 bg-sky-300 p-0">
                           <button
                             type="button"
                             disabled={!canEdit}
                             onClick={() => toggleProductionCell(rowId, quarterIndex)}
                             aria-label={`${arabicLabel}، ${timeLabel}${isMarked ? '، محدد' : ''}`}
                             aria-pressed={isMarked}
-                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 disabled:cursor-default ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-400 hover:bg-sky-500'}`}
+                            className={`h-12 min-w-9 w-full transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-950 disabled:cursor-default ${isMarked ? 'bg-red-600 hover:bg-red-700' : 'bg-sky-300 hover:bg-sky-400'}`}
                           />
                         </td>
                       );
