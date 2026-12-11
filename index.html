@@ -75,17 +75,47 @@
         <div class="shift-time-bar"><span id="shiftTimeDisplay">06:00 إلى 14:00 (8 ساعات)</span><button class="sm-btn admin-only hidden" onclick="editShiftTime()">✏️ تعديل الوقت</button></div>
         <div id="rolesContainer"></div>
       </div>
-      <div class="circle-grid" style="gap:14px;margin-top:15px">
-        <div class="circle-item" onclick="openShiftReport()"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #15803d"><img src="IMG_0c179981-0276-4b1f-820a-1cebc7da340d.jpg" alt="دائرة الإنتاج" style="width:100%;height:100%;object-fit:cover;border-radius:50%;transform:scale(1.36)" /></div></div>
-        <div class="circle-item" onclick="openView('leaderView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #1e3a8a"><img src="image_67d9ad72.jpg" alt="قائد الآلة" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
-        <div class="circle-item" onclick="openView('feederView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #15803d"><img src="image_c8b7659f.jpg" alt="وحدة التغذية" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
-        <div class="circle-item" onclick="openView('maintView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #dc2626"><img src="image_25b367dc.jpg" alt="الصيانة" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
-        <div class="circle-item" onclick="openView('reportView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #0284c7"><img src="image_2ce6755e.jpg" alt="التقارير" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
-        <div class="circle-item" onclick="openView('decisionsView')"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #7c3aed"><img src="image_8acc8072.jpg" alt="القرارات" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
-        <div class="circle-item" onclick="openAdminPanel()"><div class="circle-btn" style="width:86px;height:86px;padding:0;overflow:hidden;border:2px solid #b45309"><img src="image_aef0ef13.jpg" alt="المسؤول" style="width:100%;height:100%;object-fit:cover;border-radius:50%" /></div></div>
+            <style>
+        .modern-cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+        .m-card { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; box-shadow: 0 6px 16px rgba(0,0,0,0.3); position: relative; overflow: hidden; }
+        .m-card::before { content: ""; position: absolute; top: 0; width: 45%; height: 3px; border-radius: 0 0 6px 6px; background: var(--accent, #4ade80); box-shadow: 0 0 8px var(--accent, #4ade80); }
+        .m-card:active { transform: scale(0.94); }
+        .m-card img { width: 58px; height: 58px; object-fit: cover; border-radius: 12px; border: 1.5px solid var(--accent, #4ade80); }
+        .m-card span { color: #f8fafc; font-size: 0.82rem; font-weight: bold; text-align: center; }
+        .m-card.admin-wide { grid-column: 1 / -1; flex-direction: row; padding: 14px; background: linear-gradient(135deg, rgba(180, 83, 9, 0.35), rgba(15, 23, 42, 0.85)); border-color: rgba(251, 191, 36, 0.4); }
+      </style>
+
+      <div class="modern-cards-grid">
+        <div class="m-card" style="--accent:#4ade80" onclick="openShiftReport()">
+          <img src="IMG_0c179981-0276-4b1f-820a-1cebc7da340d.jpg" alt="دائرة الإنتاج" />
+          <span>دائرة الإنتاج</span>
+        </div>
+        <div class="m-card" style="--accent:#38bdf8" onclick="openView('leaderView')">
+          <img src="image_67d9ad72.jpg" alt="قائد الآلة" />
+          <span>قائد الآلة</span>
+        </div>
+        <div class="m-card" style="--accent:#2dd4bf" onclick="openView('feederView')">
+          <img src="image_c8b7659f.jpg" alt="وحدة التغذية" />
+          <span>وحدة التغذية</span>
+        </div>
+        <div class="m-card" style="--accent:#f87171" onclick="openView('maintView')">
+          <img src="image_25b367dc.jpg" alt="الصيانة" />
+          <span>الصيانة</span>
+        </div>
+        <div class="m-card" style="--accent:#60a5fa" onclick="openView('reportView')">
+          <img src="image_2ce6755e.jpg" alt="التقارير" />
+          <span>التقارير اليومية</span>
+        </div>
+        <div class="m-card" style="--accent:#c084fc" onclick="openView('decisionsView')">
+          <img src="image_8acc8072.jpg" alt="القرارات" />
+          <span>القرارات</span>
+        </div>
+        <div class="m-card admin-wide" style="--accent:#fbbf24" onclick="openAdminPanel()">
+          <div style="font-size: 2rem; filter: drop-shadow(0 0 8px rgba(251,191,36,0.7));">👑</div>
+          <span style="font-size: 0.95rem; color: #fde68a;">لوحة المسؤول والإدارة</span>
+        </div>
       </div>
-      <div class="circle-grid" id="customIconsGrid"></div>
-    </div>
+
     <div id="adminPanelView" class="sub-view"><div class="back-bar"><strong>👑 لوحة المسؤول والملخصات</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="adminSummaryBox" class="item-card" style="border-right:4px solid var(--primary);margin-bottom:10px"></div><button class="submit-btn" style="background:var(--primary)" onclick="openScheduleEditor()">📅 ترتيب وتعديل الجداول</button><button class="submit-btn" style="background:var(--green)" onclick="openView('staffPoolView')">👥 سجل الموظفين الدائم</button><button class="submit-btn" style="background:var(--green);opacity:.9" onclick="openView('settingsView')">⚙️ الإعدادات والتحكم بالصلاحيات والأقسام</button></div>
     <div id="scheduleEditorView" class="sub-view"><div class="back-bar"><strong>📅 ترتيب وتعديل الجداول</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><div class="item-card"><label><strong>1. الآلة:</strong></label><select id="edMachine" onchange="renderAdminEditor()"><option value="0">آلة كومباكتا 1</option><option value="1">آلة كومباكتا 2</option><option value="2">آلة الروتمان</option></select><label><strong>2. الوردية:</strong></label><select id="edShift" onchange="renderAdminEditor()"><option value="0">الصباح</option><option value="1">مساء</option><option value="2">الليل</option></select></div><div id="adminEditorContainer"></div><button class="submit-btn" style="background:var(--green);margin-top:10px" onclick="publishScheduleToHome()">✅ اعتماد وإرسال الجدول للموظفين</button></div>
     <div id="leaderView" class="sub-view"><div class="back-bar"><strong>🎛️ قائد الآلة (إرسال لوحدة التغذية)</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="leaderContainer"></div></div>
