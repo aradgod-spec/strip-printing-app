@@ -20,6 +20,29 @@
   </style>
 </head>
 <body>
+  <!-- شاشة تسجيل الدخول -->
+  <div id="employeeLoginOverlay" style="position:fixed; inset:0; background:#0f172a; color:#f8fafc; display:flex; align-items:center; justify-content:center; z-index:9999; padding:16px;">
+    <div style="background:#1e293b; border:1px solid #334155; border-radius:14px; padding:22px; width:100%; max-width:360px; text-align:center;">
+      <h2 style="margin-top:0; color:#4ade80;">🖨️ قسم الطباعة الشريطية</h2>
+      <p style="font-size:0.9rem; color:#cbd5e1; margin-bottom:15px;">أدخل اسمك ورقمك السري للمتابعة</p>
+      <input type="text" id="loginUserName" placeholder="اسم الموظف (أو المسؤول)" style="width:100%; padding:11px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; text-align:center;" />
+      <input type="password" id="loginUserPin" inputmode="numeric" placeholder="الرقم السري" style="width:100%; padding:11px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; text-align:center;" />
+      <button class="submit-btn" style="background:#16a34a; width:100%;" onclick="verifyEmployeeLogin()">دخول 🔓</button>
+      <p id="loginErrMsg" style="color:#f87171; font-size:0.85rem; margin-top:10px; display:none;">❌ الاسم أو الرقم السري غير صحيح</p>
+    </div>
+  </div>
+
+  <!-- نافذة تغيير الرقم السري عند أول دخول -->
+  <div id="changePinOverlay" style="position:fixed; inset:0; background:rgba(15,23,42,0.92); color:#f8fafc; display:none; align-items:center; justify-content:center; z-index:9999; padding:16px;">
+    <div style="background:#1e293b; border:1px solid #334155; border-radius:14px; padding:22px; width:100%; max-width:360px; text-align:center;">
+      <h3 style="margin-top:0; color:#38bdf8;">🔐 حماية حسابك</h3>
+      <p style="font-size:0.9rem; color:#cbd5e1;">هذا دخولك الأول بالرقم المؤقت، هل ترغب في تعيين رقم سري خاص بك الآن؟</p>
+      <input type="password" id="newPersonalPin" inputmode="numeric" placeholder="أدخل رقمك السري الجديد" style="width:100%; padding:11px; margin-bottom:10px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; text-align:center;" />
+      <button class="submit-btn" style="background:#16a34a; width:100%;" onclick="saveNewPersonalPin()">حفظ الرقم الجديد ✅</button>
+      <button class="submit-btn" style="background:#475569; width:100%; margin-top:8px;" onclick="skipPersonalPin()">تخطي حالياً ⏭️</button>
+    </div>
+  </div>
+ 
   <header>
     <h1>🖨️ قسم الطباعة الشريطية</h1>
     <div class="header-actions">
@@ -72,7 +95,8 @@
     <div id="decisionsView" class="sub-view"><div class="back-bar"><strong>📢 قرارات المسؤول</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div class="admin-only hidden"><textarea id="decisionText" rows="2" placeholder="أكتب القرار..."></textarea><button class="submit-btn" onclick="addDecision()">نشر القرار</button></div><div id="decisionsList"></div></div>
     <div id="shiftReportView" class="sub-view"><div class="back-bar"><strong>📊 تقرير إنتاج الوردية - الطباعة</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div id="shiftReportContainer"></div></div>
     <div id="assignModal" class="sub-view"><div class="back-bar"><strong style="color:var(--green)" id="assignTitle">تعيين موظف</strong><button class="back-btn" onclick="goHome()">إلغاء ↩</button></div><select id="savedStaffSelect" onchange="fillFromPool()"></select><input type="text" id="assignName" placeholder="الاسم..." /><input type="text" id="assignComp" placeholder="رقم الكمبيوتر..." /><button class="submit-btn" style="background:var(--green)" onclick="confirmAssign()">تعيين</button></div>
-    <div id="staffPoolView" class="sub-view"><div class="back-bar"><strong>👥 سجل الموظفين الدائم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><input type="text" id="poolName" placeholder="اسم الموظف..." /><input type="text" id="poolComp" placeholder="رقم الكمبيوتر..." /><select id="poolRole"><option value="مشغل آلة أول">مشغل آلة أول</option><option value="مشغل آلة">مشغل آلة</option><option value="مساعد فني">مساعد فني</option><option value="عامل ستيكر">عامل ستيكر</option><option value="المسؤول">المسؤول</option><option value="عامل يومي">عامل يومي</option></select><button class="submit-btn" style="background:var(--green)" onclick="addToPool()">+ إضافة للسجل الدائم</button><div id="poolList"></div></div>
+    <div id="staffPoolView" class="sub-view"><div class="back-bar"><strong>👥 سجل الموظفين الدائم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><input type="text" id="poolName" placeholder="اسم الموظف..." /><input type="text" id="poolComp" placeholder="رقم الكمبيوتر..." /><input type="text" id="poolPin" inputmode="numeric" placeholder="الرقم السري المؤقت للموظف (مثال: 1111)" />
+select id="poolRole"><option value="مشغل آلة أول">مشغل آلة أول</option><option value="مشغل آلة">مشغل آلة</option><option value="مساعد فني">مساعد فني</option><option value="عامل ستيكر">عامل ستيكر</option><option value="المسؤول">المسؤول</option><option value="عامل يومي">عامل يومي</option></select><button class="submit-btn" style="background:var(--green)" onclick="addToPool()">+ إضافة للسجل الدائم</button><div id="poolList"></div></div>
     <div id="settingsView" class="sub-view"><div class="back-bar"><strong>⚙️ الإعدادات والتحكم</strong><button class="back-btn" onclick="openView('adminPanelView')">رجوع ↩</button></div><label><strong>1. تغيير الألوان حسب القسم:</strong></label><div class="color-row"><div class="color-dot" style="background:#1e3a8a" onclick="setThemeColor('#1e3a8a')"></div><div class="color-dot" style="background:#15803d" onclick="setThemeColor('#15803d')"></div><div class="color-dot" style="background:#0f172a" onclick="setThemeColor('#0f172a')"></div><div class="color-dot" style="background:#b45309" onclick="setThemeColor('#b45309')"></div></div><label><strong>2. تغيير الرقم السري المسؤول:</strong></label><input type="text" id="newAdminPin" placeholder="الرقم السري الجديد ..." /><button class="submit-btn" onclick="changePin()">تحديث الرقم السري</button><label><strong>3. إضافة أيقونة قسم مخصص:</strong></label><input type="text" id="newIconEmoji" placeholder="الأيقونة (مثال: 📦)" /><input type="text" id="newIconTitle" placeholder="اسم القسم..." /><textarea id="newIconBody" rows="2" placeholder="محتوى القسم..."></textarea><button class="submit-btn" style="background:var(--green)" onclick="addCustomIcon()">+ إضافة أيقونة مخصص</button><div id="customIconsManage"></div></div>
     <div id="customPageView" class="sub-view"><div class="back-bar"><strong id="customPageTitle">قسم مخصص</strong><button class="back-btn" onclick="goHome()">رجوع ↩</button></div><div class="item-card" id="customPageContent" style="white-space:pre-line"></div></div>
   </div>
