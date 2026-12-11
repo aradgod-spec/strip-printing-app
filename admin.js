@@ -1,3 +1,55 @@
+window.currentEmployee = null;
+
+function verifyEmployeeLogin() {
+  const name = document.getElementById("loginUserName").value.trim();
+  const pin = document.getElementById("loginUserPin").value.trim();
+  const errEl = document.getElementById("loginErrMsg");
+  const adminPin = String(appState.pin || "1234");
+
+  if (!name || !pin) { errEl.style.display = "block"; return; }
+
+  if ((name === "المسؤول" || name === "جوشن") && pin === adminPin) {
+    window.isAdmin = true; isAdmin = true;
+    window.currentEmployee = { name: name, role: "المسؤول" };
+    document.getElementById("employeeLoginOverlay").style.display = "none";
+    document.getElementById("roleBtn").innerText = `${name} 👑`;
+    applyAllUI();
+    return;
+  }
+
+  const empIndex = appState.staffPool.findIndex(s => s.name === name && String(s.pin) === pin);
+  if (empIndex !== -1) {
+    const emp = appState.staffPool[empIndex];
+    window.currentEmployee = emp;
+    window.isAdmin = (emp.role === "المسؤول");
+    isAdmin = window.isAdmin;
+    document.getElementById("roleBtn").innerText = isAdmin ? `${emp.name} 👑` : `👤 ${emp.name}`;
+    document.getElementById("employeeLoginOverlay").style.display = "none";
+    applyAllUI();
+    if (!emp.pinChanged) document.getElementById("changePinOverlay").style.display = "flex";
+  } else {
+    errEl.style.display = "block";
+  }
+}
+
+function saveNewPersonalPin() {
+  const newPin = document.getElementById("newPersonalPin").value.trim();
+  if (newPin.length < 3) return alert("يرجى إدخال 3 أرقام على الأقل");
+  const empIndex = appState.staffPool.findIndex(s => s.name === window.currentEmployee.name);
+  if (empIndex !== -1) {
+    appState.staffPool[empIndex].pin = newPin;
+    appState.staffPool[empIndex].pinChanged = true;
+    window.currentEmployee = appState.staffPool[empIndex];
+    saveToCloud();
+    alert("✅ تم حفظ رقمك السري الجديد بنجاح!");
+  }
+  document.getElementById("changePinOverlay").style.display = "none";
+}
+
+function skipPersonalPin() {
+  document.getElementById("changePinOverlay").style.display = "none";
+}
+
 function applyAllUI() {
   document.documentElement.style.setProperty("--primary", appState.color || "#1e3a8a");
   if (typeof renderTable === "function") renderTable();
@@ -40,22 +92,23 @@ function confirmAssign() {
   appState.schedule[assignKey].push({ name: name || "بدون اسم", comp: comp || "—" });
   goHome(); renderTable(); saveToCloud();
 }
-
 function removeAssigned(key, idx) { appState.schedule[key].splice(idx, 1); renderTable(); saveToCloud(); }
 
 function addToPool() {
   const name = document.getElementById("poolName").value.trim();
   const comp = document.getElementById("poolComp").value.trim();
+  const pin = document.getElementById("poolPin").value.trim() || "1111";
   const role = document.getElementById("poolRole").value;
   if (!name) return alert("اكتب اسم الموظف أولاً");
 
-  appState.staffPool.push({ name, comp: comp || "—", role });
+  appState.staffPool.push({ name, comp: comp || "—", pin, pinChanged: false, role });
   document.getElementById("poolName").value = "";
   document.getElementById("poolComp").value = "";
+  document.getElementById("poolPin").value = "";
   
   renderPool();
   saveToCloud();
-  alert(`✅ تم حفظ الموظف (${name}) في السجل الدائم!`);
+  alert(`✅ تم حفظ الموظف (${name}) بالرقم السري (${pin}) في السجل الدائم!`);
 }
 
 function renderPool() {
@@ -76,12 +129,13 @@ function renderPool() {
     <div class="item-card" style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
       <div>
         <strong>${i + 1}. ${s.name}</strong> <span style="color:var(--muted);">(${s.comp})</span><br>
-        <small style="color:var(--green); font-weight:bold;">🏷️ ${s.role}</small>
+        <small style="color:var(--green); font-weight:bold;">🏷️ ${s.role} | 🔑 الرقم: ${s.pin || "1111"} ${s.pinChanged ? "(مُحدّث ✅)" : "(مؤقت ⏳)"}</small>
       </div>
       <button class="del-btn" onclick="if(confirm('هل تريد حذف الموظف ${s.name} نهائياً؟')){ appState.staffPool.splice(${i},1); renderPool(); saveToCloud(); }">حذف 🗑️</button>
     </div>
   `).join("");
 }
+
 
 function setThemeColor(c) { appState.color = c; applyAllUI(); saveToCloud(); }
 function changePin() {
