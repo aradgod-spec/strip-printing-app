@@ -142,6 +142,50 @@ darkCss.innerHTML = `
     background: #7f1d1d !important;
     color: #fecaca !important;
   }
+  /* تنسيق دائرة الإنتاج بالأخضر الغامق والفاتح */
+  body.dark-theme #productionView table,
+  body.dark-theme .production-table,
+  body.dark-theme table {
+    background-color: #06281e !important;
+    border-color: #10b981 !important;
+  }
+
+  body.dark-theme table td,
+  body.dark-theme table td div,
+  body.dark-theme table td span {
+    background-color: #0b3b2d !important;
+    color: #a7f3d0 !important;
+    border-color: #047857 !important;
+    font-weight: 700 !important;
+  }
+
+  body.dark-theme table td:first-child,
+  body.dark-theme table th:first-child {
+    background-color: #064e3b !important;
+    color: #ecfdf5 !important;
+    font-weight: 800 !important;
+  }
+
+  body.dark-theme table th {
+    background-color: #047857 !important;
+    color: #ffffff !important;
+    border-color: #10b981 !important;
+  }
+
+  body.dark-theme #productionView div[style*="background"],
+  body.dark-theme .sub-view div[style*="background"] {
+    background-color: #063729 !important;
+    color: #d1fae5 !important;
+    border-color: #059669 !important;
+  }
+
+  body.dark-theme td[style*="red"],
+  body.dark-theme td.active,
+  body.dark-theme td.selected {
+    background-color: #991b1b !important;
+    color: #ffffff !important;
+  }
+
 `;
 document.head.appendChild(darkCss);
 
