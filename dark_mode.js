@@ -179,12 +179,12 @@ darkCss.innerHTML = `
     border-color: #059669 !important;
   }
 
-  body.dark-theme td[style*="red"],
-  body.dark-theme td.active,
-  body.dark-theme td.selected {
-    background-color: #991b1b !important;
+   body.dark-theme td[id^="qcell_"][style*="dc2626"],
+  body.dark-theme td[id^="qcell_"][style*="220, 38, 38"] {
+    background-color: #dc2626 !important;
     color: #ffffff !important;
-  }
+    font-weight: 800 !important;
+  } 
 
 `;
 document.head.appendChild(darkCss);
