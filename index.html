@@ -147,8 +147,17 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(reg => reg.unregister()));
     const fixIconsMap = { 'قائد الآلة':'image_67d9ad72.jpg', 'الصيانة':'image_25b367dc.jpg', 'التقارير':'image_2ce6755e.jpg', 'القرارات':'image_8acc8072.jpg' };
     document.querySelectorAll('.circle-btn img').forEach(img => { if (fixIconsMap[img.alt]) img.src = fixIconsMap[img.alt]; });
-    window.openAdminPanel = function () { if (window.isAdmin) { openView('adminPanelView'); return; } let box = document.getElementById('inlinePinBox'); if (!box) { box = document.createElement('div'); box.id = 'inlinePinBox'; box.className = 'sub-view'; box.innerHTML = `<div class="back-bar"><strong>🔐 دخول المسؤول</strong><button class="back-btn" onclick="goHome()">إلغاء ↩</button></div><div class="item-card" style="text-align:center;padding:20px"><p><strong>أدخل الرقم السري للمسؤول:</strong></p><input type="password" id="pinFieldDirect" inputmode="numeric" placeholder="****" style="text-align:center;font-size:1.3rem" /><button class="submit-btn" style="background:var(--green);margin-top:10px" onclick="checkDirectPin()">دخول 🔓</button></div>`; document.querySelector('.container').appendChild(box); } document.getElementById('pinFieldDirect').value = ''; openView('inlinePinBox'); };
-    window.checkDirectPin = function () { const entered = document.getElementById('pinFieldDirect').value.trim(); const realPin = (typeof appState !== 'undefined' && appState.pin) ? String(appState.pin) : '1234'; if (entered === realPin) { window.isAdmin = true; isAdmin = true; const rBtn = document.getElementById('roleBtn'); if (rBtn) rBtn.innerText = 'مسؤول 🔓'; if (typeof applyAllUI === 'function') applyAllUI(); openView('adminPanelView'); } else alert('❌ الرقم السري غير صحيح') };
+      window.openAdminPanel = function () { openAdminClean(); };
+    window.checkDirectPin = async function () {
+      const entered = document.getElementById('pinFieldDirect').value.trim();
+      if (await checkServerAdminPin(entered)) {
+        window.isAdmin = true; isAdmin = true; adminSessionVerified = true;
+        const rBtn = document.getElementById('roleBtn'); if (rBtn) rBtn.innerText = 'مسؤول 🔓';
+        if (typeof applyAllUI === 'function') applyAllUI();
+        openView('adminPanelView');
+      } else alert('❌ الرقم السري غير صحيح');
+    };
+
   </script>
 </body>
 </html>
