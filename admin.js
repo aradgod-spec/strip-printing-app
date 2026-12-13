@@ -1,6 +1,46 @@
 window.currentEmployee = null;
 let adminSessionVerified = false;
-function verifyEmployeeLogin() {}
+async function verifyEmployeeLogin() {
+  const nameInput = document.getElementById("loginUserName").value.trim();
+  const pinInput = document.getElementById("loginUserPin").value.trim();
+  const errEl = document.getElementById("loginErrMsg");
+  if (errEl) errEl.style.display = "none";
+
+  if (!nameInput || !pinInput) {
+    if (errEl) { errEl.innerText = "❌ يرجى إدخال الاسم والرقم السري"; errEl.style.display = "block"; }
+    return;
+  }
+
+  // 1. دخول المسؤول عبر السيرفر الآمن
+  if (nameInput === "المسؤول" || nameInput.toLowerCase() === "admin") {
+    const ok = await checkServerAdminPin(pinInput);
+    if (ok) {
+      isAdmin = true;
+      window.isAdmin = true;
+      adminSessionVerified = true;
+      document.getElementById("roleBtn").innerText = "مسؤول ✅";
+      document.getElementById("employeeLoginOverlay").style.display = "none";
+      applyAllUI();
+      return;
+    }
+  }
+
+  // 2. دخول الموظف المسجل في السجل الدائم
+  const emp = (appState.staffPool || []).find(s => s.name.trim() === nameInput && String(s.pin || "1111") === pinInput);
+  if (emp) {
+    window.currentEmployee = emp;
+    document.getElementById("employeeLoginOverlay").style.display = "none";
+    if (!emp.pinChanged) {
+      document.getElementById("changePinOverlay").style.display = "flex";
+    }
+    return;
+  }
+
+  if (errEl) {
+    errEl.innerText = "❌ الاسم أو الرقم السري غير صحيح";
+    errEl.style.display = "block";
+  }
+}
 
 function saveNewPersonalPin() {
   const newPin = document.getElementById("newPersonalPin").value.trim();
