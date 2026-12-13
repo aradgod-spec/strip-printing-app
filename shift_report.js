@@ -1036,5 +1036,56 @@ document.head.appendChild(srPrintCss);
     }
   }, 500);
 })();
+// === فتح الورقة الرسمية الكاملة عند الضغط على أي تقرير في التقارير اليومية أو المسؤول أو التغذية ===
+(function linkFullPaperToAllCards() {
+  // 1. ربط رقم التقرير الفريد مع التقارير اليومية أيضاً
+  const prevExec = window.dispatchLockedShiftReport;
+  setInterval(function () {
+    if (typeof appState === "undefined") return;
+    const lockedList = Array.isArray(appState.lockedLeaderReports) ? appState.lockedLeaderReports : new Array();
+    const dailyList = Array.isArray(appState.reports) ? appState.reports : new Array();
+
+    // ربط كل تقرير يومي مقفل باللقطة الكاملة للورقة
+    dailyList.forEach(dRep => {
+      if (dRep.machine && dRep.machine.includes("🔒") && !dRep.linkedPaperId) {
+        const match = lockedList.find(l => l.date === dRep.date);
+        if (match && match.paperSnapshot) {
+          dRep.linkedPaperId = match.id;
+        }
+      }
+    });
+
+    // إضافة زر "عرض الورقة الرسمية الكاملة" لكل بطاقة في التقارير اليومية والمسؤول والتغذية
+    const allCards = Array.from(document.querySelectorAll("#reportsList .item-card, #reportsContainer .item-card, #adminLockedFeed .item-card, #feederLockedFeed .item-card, .item-card"));
+    allCards.forEach(card => {
+      if (!card.textContent.includes("🔒") || card.querySelector(".full-sheet-open-btn")) return;
+
+      // البحث عن التقرير المطابق بالتاريخ والوقت المكتوب داخل البطاقة
+      const foundRep = lockedList.find(l => l.date && card.textContent.includes(l.date) && l.paperSnapshot);
+      if (foundRep) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "full-sheet-open-btn";
+        btn.textContent = "📄 فتح الورقة الرسمية الكاملة (تعديل الفارغ / PDF)";
+        btn.style.cssText = "margin-top:8px; width:100%; background:#15803d; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:0.8rem; display:block;";
+        btn.onclick = function (e) {
+          e.stopPropagation();
+          if (typeof window.openSentOfficialPaper === "function") {
+            window.openSentOfficialPaper(foundRep.id);
+          }
+        };
+        card.appendChild(btn);
+      }
+    });
+  }, 800);
+})();
+// === تغيير نص زر "معاينة التقرير" في شاشة قائد الآلة إلى "تقرير الوردية" ===
+setInterval(function () {
+  document.querySelectorAll("button").forEach(btn => {
+    if (btn.textContent.includes("معاينة التقرير") || btn.textContent.includes("معاينة الورقة")) {
+      btn.textContent = "📄 تقرير الوردية";
+    }
+  });
+}, 500);
 
      
