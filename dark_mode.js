@@ -1,7 +1,7 @@
 const darkCss = document.createElement("style");
 darkCss.innerHTML = `
   body.dark-theme {
-    background: #2563eb !important;
+    background: #0f172a !important;
     color: #ffffff !important;
   }
 
@@ -16,6 +16,59 @@ darkCss.innerHTML = `
     background: #1d4ed8 !important;
     color: #ffffff !important;
     border-color: #1e3a8a !important;
+  }
+
+  /* إصلاح جدول الصفحة الرئيسية المطبوع في الوضع الليلي مع الحفاظ على نفس الهيكل */
+  body.dark-theme .compact-schedule {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    border-color: #60a5fa !important;
+  }
+
+  body.dark-theme .compact-schedule-title,
+  body.dark-theme .compact-shift-header,
+  body.dark-theme .compact-schedule-footer {
+    background: #1e3a8a !important;
+    color: #ffffff !important;
+    border-color: #60a5fa !important;
+  }
+
+  body.dark-theme .compact-schedule-meta {
+    background: #172554 !important;
+    color: #ffffff !important;
+    border-color: #60a5fa !important;
+  }
+
+  body.dark-theme .compact-shift-column,
+  body.dark-theme .compact-role {
+    border-color: #3b82f6 !important;
+  }
+
+  /* عناوين الوظائف داخل الجدول (مشغل آلة، مساعد فني...) */
+  body.dark-theme .compact-role-title {
+    background: #065f46 !important;
+    color: #ffffff !important;
+    border-color: #10b981 !important;
+  }
+
+  /* خانات أسماء الموظفين */
+  body.dark-theme .compact-person {
+    background: #111827 !important;
+    color: #ffffff !important;
+    border-color: #334155 !important;
+    font-weight: 700 !important;
+  }
+
+  /* مربعات الأرقام الوظيفية */
+  body.dark-theme .compact-comp {
+    background: #1e40af !important;
+    color: #fde047 !important; /* رقم أصفر فاتح عالي الوضوح */
+    border: 1px solid #60a5fa !important;
+    font-weight: 800 !important;
+  }
+
+  body.dark-theme .compact-empty {
+    color: #94a3b8 !important;
   }
 
   /* العناوين الرئيسية والعناوين الداخلية باللون الأزرق الداكن */
@@ -33,7 +86,7 @@ darkCss.innerHTML = `
   body.dark-theme .circle-label,
   body.dark-theme .back-bar strong,
   body.dark-theme #assignTitle {
-    color: #1e3a8a !important;
+    color: #ffffff !important;
   }
 
   /* صناديق الإدخال والأزرار */
@@ -74,7 +127,6 @@ darkCss.innerHTML = `
 
   body.dark-theme .slot-row,
   body.dark-theme .sync-status,
-  body.dark-theme .empty-name,
   body.dark-theme p,
   body.dark-theme label,
   body.dark-theme small,
