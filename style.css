@@ -64,9 +64,9 @@ input, textarea, select { width: 100%; padding: 8px; border: 1px solid var(--bor
 .compact-role-title { min-height: 34px; display: grid; place-items: center; align-content: center; background: #dff2ef; border-bottom: 1px solid #94a3b8; text-align: center; }
 .compact-role-title span { font-size: 0.64rem; font-weight: 800; }
 .compact-role-title small { font-size: 0.48rem; direction: ltr; }
-.compact-person { min-height: 25px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px; padding: 3px 5px; border-bottom: 1px solid #cbd5e1; font-size: 0.62rem; background: #fff; }
+.compact-person { min-height: 25px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px; padding: 3px 5px; border-bottom: 1px solid #cbd5e1; font-size: 0.64rem; font-weight: 700; background: #fff; }
 .compact-person:last-child { border-bottom: 0; }
-.compact-comp { direction: ltr; background: #eff6ff; border-radius: 3px; padding: 1px 3px; font-family: monospace; }
+.compact-comp { direction: ltr; background: #eff6ff; border-radius: 3px; padding: 1px 4px; font-family: monospace; font-weight: 800; }
 .compact-empty { color: #94a3b8; }
 .compact-schedule-footer { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid #4b5563; padding: 5px; font-size: 0.58rem; }
 .compact-schedule-footer span:nth-child(2) { text-align: center; }
@@ -80,3 +80,17 @@ body.dark .machine-header { background: #1e293b; }
 body.dark .machine-title, body.dark .shift-time-bar { color: #60a5fa; }
 body.dark .role-header { background: #064e3b; color: #6ee7b7; }
 body.dark .back-btn { background: #334155; color: #fff; }
+
+/* إصلاح ألوان الجدول المطبوع في الوضع الليلي مع الحفاظ على نفس الهيكل */
+body.dark .compact-schedule { background: #0f172a; color: #f8fafc; border-color: #475569; }
+body.dark .compact-schedule-title { background: #1e293b; border-color: #475569; color: #ffffff; }
+body.dark .compact-schedule-meta { background: #0f172a; border-color: #475569; color: #e2e8f0; }
+body.dark .compact-schedule-meta span:last-child { color: #94a3b8; }
+body.dark .compact-shift-column { border-color: #475569; }
+body.dark .compact-shift-header { background: #1e293b; border-color: #475569; color: #ffffff; }
+body.dark .compact-role { border-color: #334155; }
+body.dark .compact-role-title { background: #064e3b; border-color: #047857; color: #ecfdf5; }
+body.dark .compact-person { background: #111827; border-color: #1e293b; color: #f8fafc; }
+body.dark .compact-comp { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
+body.dark .compact-empty { color: #64748b; }
+body.dark .compact-schedule-footer { background: #1e293b; border-color: #475569; color: #cbd5e1; }
