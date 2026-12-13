@@ -867,4 +867,174 @@ document.head.appendChild(srPrintCss);
     });
   }, 1000);
 })();
+// === تفعيل زر الحفظ والإرسال الفوري في الأعلى والأسفل ===
+(function fixSaveAndSendButtons() {
+  async function executeSaveAndSend() {
+    const mEl = document.getElementById("srMachine");
+    const sEl = document.getElementById("srShift");
+    const destEl = document.getElementById("srTargetDest");
+    if (!mEl || !sEl) return alert("يرجى فتح التقرير أولاً");
+
+    const mIdx = +mEl.value;
+    const sIdx = +sEl.value;
+    const machines = typeof machineNames !== "undefined" ? machineNames : new Array("آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان");
+    const mName = machines[mIdx] || "آلة غير محددة";
+    const shiftLabels = new Array("صباح A.M", "مساء P.M", "ليل NIGHT");
+    const dest = destEl ? destEl.value : "all";
+
+    const total = document.getElementById("srTotal") ? document.getElementById("srTotal").textContent : "0";
+    const good = document.getElementById("srGood") ? document.getElementById("srGood").textContent : "0";
+    const waste = document.getElementById("srWaste") ? (document.getElementById("srWaste").value || "0") : "0";
+    const remarks = document.getElementById("srRemarks") && document.getElementById("srRemarks").value.trim()
+      ? document.getElementById("srRemarks").value.trim()
+      : "لا توجد ملاحظات";
+
+    let totalQuarters = 0;
+    const stopsList = new Array();
+    const gridTbl = document.getElementById("officialOpsGrid");
+    if (gridTbl && gridTbl.tBodies[0]) {
+      Array.from(gridTbl.tBodies[0].rows).forEach(tr => {
+        const qCount = tr.querySelectorAll("td.q-red-on").length;
+        if (qCount > 0) {
+          totalQuarters += qCount;
+          const opName = tr.cells[0] ? tr.cells[0].textContent.trim() : "";
+          const h = Math.floor(qCount / 4);
+          const m = (qCount % 4) * 15;
+          stopsList.push(opName + " (" + h + ":" + (m === 0 ? "00" : m) + ")");
+        }
+      });
+    }
+
+    const th = Math.floor(totalQuarters / 4);
+    const tm = (totalQuarters % 4) * 15;
+    const hoursText = th + ":" + (tm === 0 ? "00" : tm) + " ساعات";
+    const activeStops = stopsList.length > 0 ? stopsList.join(" | ") : "لم تُسجل أوقات";
+
+    // التقاط صورة للخانات المعبأة والمربعات الحمراء لقفلها عند المستلم
+    const paper = document.getElementById("officialInlinePaper");
+    let snapshot = null;
+    if (paper) {
+      const inputsData = Array.from(paper.querySelectorAll("input")).map(inp => ({
+        id: inp.id || "",
+        val: inp.value.trim()
+      }));
+      const redCells = Array.from(paper.querySelectorAll("#officialOpsGrid td.q-red-on")).map(td => {
+        return td.parentElement.rowIndex + "_" + td.cellIndex;
+      });
+      snapshot = { inputsData, redCells };
+    }
+
+    if (typeof appState === "undefined") {
+      window.appState = {};
+    }
+    if (!Array.isArray(appState.lockedLeaderReports)) appState.lockedLeaderReports = new Array();
+    if (!Array.isArray(appState.reports)) appState.reports = new Array();
+
+    const nowStr = new Date().toLocaleString("ar-SA");
+    const record = {
+      id: Date.now(),
+      machine: mName,
+      shift: shiftLabels[sIdx],
+      dest: dest,
+      total: total,
+      good: good,
+      waste: waste,
+      hours: hoursText,
+      stops: activeStops,
+      remarks: remarks,
+      date: nowStr,
+      locked: true,
+      paperSnapshot: snapshot
+    };
+
+    appState.lockedLeaderReports.unshift(record);
+
+    if (dest === "reports" || dest === "all") {
+      appState.reports.unshift({
+        machine: mName + " (" + shiftLabels[sIdx] + ") 🔒",
+        done: "إنتاج سليم: " + good + " | إجمالي: " + total + " | ساعات: " + hoursText + " | تفاصيل: " + activeStops,
+        dropped: "تالف: " + waste + " | ملاحظات: " + remarks,
+        date: nowStr
+      });
+    }
+
+    if (typeof renderReports === "function") renderReports();
+    if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
+    if (typeof applyAllUI === "function") applyAllUI();
+    if (typeof saveToCloud === "function") await saveToCloud();
+
+    alert("✅ تم حفظ وإرسال التقرير بنجاح إلى المسؤول ووحدة التغذية والتقارير اليومية!");
+  }
+
+  // ربط جميع أزرار الإرسال والحفظ وإضافة زر حفظ واضح في الأعلى
+  setInterval(function () {
+    // 1. ربط الزر البرتقالي السفلي
+    const btns = Array.from(document.querySelectorAll("button"));
+    btns.forEach(b => {
+      if (b.textContent.includes("إرسال التقرير الآن") && !b.dataset.fixedSave) {
+        b.dataset.fixedSave = "1";
+        b.onclick = (e) => { e.preventDefault(); executeSaveAndSend(); };
+      }
+    });
+
+    // 2. إضافة زر "💾 حفظ وإرسال" في الشريط العلوي بجانب زر الطباعة PDF
+    const srBox = document.getElementById("shiftReportContainer");
+    if (srBox && srBox.firstElementChild && !document.getElementById("topSaveReportBtn")) {
+      const saveTopBtn = document.createElement("button");
+      saveTopBtn.id = "topSaveReportBtn";
+      saveTopBtn.type = "button";
+      saveTopBtn.textContent = "💾 حفظ وإرسال";
+      saveTopBtn.style.cssText = "background:#2563eb; color:#fff; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;";
+      saveTopBtn.onclick = (e) => { e.preventDefault(); executeSaveAndSend(); };
+      srBox.firstElementChild.appendChild(saveTopBtn);
+    }
+  }, 600);
+})();
+// === ضمان بقاء الورقة الرسمية ظاهرة وواضحة حتى عند تفعيل الوضع الليلي ===
+(function keepPaperVisibleInDarkMode() {
+  const darkFix = document.createElement("style");
+  darkFix.textContent = `
+    body.dark-mode #officialInlinePaper,
+    body.dark #officialInlinePaper,
+    [data-theme="dark"] #officialInlinePaper,
+    #officialInlinePaper {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      color: #111111 !important;
+      filter: none !important;
+    }
+    body.dark-mode .off-wrap,
+    body.dark .off-wrap,
+    [data-theme="dark"] .off-wrap {
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      background: #334155 !important;
+    }
+  `;
+  document.head.appendChild(darkFix);
+
+  // إعادة رسم الورقة تلقائياً إذا قام الوضع الليلي بمسح الحاوية عند التبديل
+  setInterval(function () {
+    const lv = document.getElementById("leaderView");
+    const lc = document.getElementById("leaderContainer");
+    const srView = document.getElementById("shiftReportView");
+    const srBox = document.getElementById("shiftReportContainer");
+
+    const isLeaderOpen = lv && lv.style.display !== "none" && lc;
+    const isReportOpen = srView && srView.style.display !== "none";
+
+    if ((isLeaderOpen || isReportOpen) && srBox && !document.getElementById("officialInlinePaper")) {
+      if (isLeaderOpen && !lc.contains(srBox)) lc.appendChild(srBox);
+      if (isReportOpen && !srView.contains(srBox)) srView.appendChild(srBox);
+      if (typeof window.renderShiftReportForm === "function") {
+        window.renderShiftReportForm(srBox);
+      }
+    }
+  }, 500);
+})();
+
      
