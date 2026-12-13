@@ -17,19 +17,39 @@ window.openShiftReport = function openShiftReport() {
   const selectedMachine = saved ? saved.machineIdx : 0;
   const selectedShift = saved ? saved.shiftIdx : 0;
 
-  modal.style.cssText = "position:fixed; inset:0; background:#cbd5e1; z-index:99999; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:10px;";
+  modal.style.cssText = "position:fixed; inset:0; background:#cbd5e1 !important; z-index:999999; overflow-y:auto; display:flex; flex-direction:column; align-items:center; padding:8px;";
 
   let styleEl = document.getElementById("officialReportPrintStyle");
   if (!styleEl) {
     styleEl = document.createElement("style");
     styleEl.id = "officialReportPrintStyle";
     styleEl.textContent = `
-      #officialShiftReportModal * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .rep-toolbar { width: 100%; max-width: 210mm; background: #1e293b; color: #fff; padding: 10px 14px; border-radius: 8px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
-      .rep-toolbar select, .rep-toolbar button { padding: 6px 12px; border-radius: 6px; border: none; font-weight: bold; font-size: 13px; cursor: pointer; }
-      .rep-a4-sheet { width: 210mm; min-height: 296mm; background: #ffffff; color: #111; padding: 6mm 7mm; box-shadow: 0 4px 15px rgba(0,0,0,0.2); display: flex; flex-direction: column; justify-content: space-between; font-size: 9.5px; direction: rtl; }
-      .rep-a4-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-      .rep-a4-sheet th, .rep-a4-sheet td { border: 1px solid #333; text-align: center; vertical-align: middle; padding: 1px 2px; overflow: hidden; }
+      #officialShiftReportModal, #officialShiftReportModal * {
+        box-sizing: border-box !important;
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        filter: none !important;
+      }
+      .rep-toolbar {
+        width: 100%; max-width: 210mm; background: #1e293b !important; color: #fff !important;
+        padding: 8px 12px; border-radius: 8px; margin-bottom: 8px;
+        display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+      }
+      .rep-toolbar select, .rep-toolbar button {
+        padding: 6px 12px; border-radius: 6px; border: none; font-weight: bold; font-size: 13px; cursor: pointer;
+      }
+      .rep-a4-sheet {
+        width: 210mm; height: 288mm; background: #ffffff !important; color: #111111 !important;
+        padding: 5mm 6mm; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; direction: rtl;
+      }
+      .rep-a4-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #ffffff !important; }
+      .rep-a4-sheet th, .rep-a4-sheet td {
+        border: 1px solid #333333 !important; text-align: center; vertical-align: middle;
+        padding: 1px 2px; overflow: hidden; color: #111111 !important;
+      }
+      .bg-white-cell  { background-color: #ffffff !important; }
       .bg-blue-header { background-color: #93b0c8 !important; font-weight: bold; }
       .bg-blue-sub    { background-color: #6b93b8 !important; font-weight: bold; }
       .bg-olive-dark  { background-color: #95ad74 !important; font-weight: bold; }
@@ -42,37 +62,50 @@ window.openShiftReport = function openShiftReport() {
       .bg-yellow-row  { background-color: #ece6a8 !important; }
       .bg-gray-light  { background-color: #d9dde0 !important; }
       .bg-gray-mid    { background-color: #bfc5ca !important; }
-      .chk-box { display: inline-block; width: 12px; height: 12px; border: 1px solid #111; background: #fff; text-align: center; line-height: 11px; font-weight: bold; font-size: 10px; }
+      .chk-box {
+        display: inline-block; width: 11px; height: 11px; border: 1px solid #111 !important;
+        background: #ffffff !important; color: #111111 !important; text-align: center; line-height: 10px; font-weight: bold; font-size: 9px; vertical-align: middle; margin: 0 3px;
+      }
       @media print {
-        @page { size: A4 portrait; margin: 0; }
-        body * { visibility: hidden !important; }
-        #officialShiftReportModal, #officialShiftReportModal .rep-a4-sheet, #officialShiftReportModal .rep-a4-sheet * { visibility: visible !important; }
-        #officialShiftReportModal { position: absolute !important; inset: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; }
+        @page { size: A4 portrait; margin: 0 !important; }
+        html, body {
+          width: 210mm !important; height: 292mm !important; max-height: 292mm !important;
+          margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #ffffff !important;
+        }
+        body > *:not(#officialShiftReportModal) { display: none !important; }
+        #officialShiftReportModal {
+          position: static !important; width: 210mm !important; height: 290mm !important;
+          padding: 0 !important; margin: 0 !important; background: #ffffff !important; overflow: hidden !important;
+        }
         .rep-toolbar { display: none !important; }
-        .rep-a4-sheet { width: 210mm !important; height: 296mm !important; min-height: 296mm !important; box-shadow: none !important; margin: 0 !important; padding: 5mm 6mm !important; page-break-inside: avoid !important; page-break-after: avoid !important; }
+        .rep-a4-sheet {
+          width: 210mm !important; height: 288mm !important; max-height: 288mm !important;
+          box-shadow: none !important; margin: 0 !important; padding: 4mm 6mm !important;
+          page-break-inside: avoid !important; page-break-after: avoid !important;
+        }
       }
     `;
     document.head.appendChild(styleEl);
   }
 
-  const machineOpts = machines.map((name, i) => `<option value="${i}" ${i == selectedMachine ? 'selected' : ''}>${name}</option>`).join("");
-  modal.innerHTML = `
-    <div class="rep-toolbar">
-      <div style="display:flex; gap:6px; align-items:center;">
-        <select id="repMachineSel" onchange="refreshOfficialReportSheet()">${machineOpts}</select>
-        <select id="repShiftSel" onchange="refreshOfficialReportSheet()">
-          <option value="0" ${selectedShift == 0 ? 'selected' : ''}>صباح A.M</option>
-          <option value="1" ${selectedShift == 1 ? 'selected' : ''}>مساء P.M</option>
-          <option value="2" ${selectedShift == 2 ? 'selected' : ''}>ليل NIGHT</option>
-        </select>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button onclick="window.print()" style="background:#16a34a; color:#fff;">🖨️ حفظ PDF / طباعة</button>
-        <button onclick="document.getElementById('officialShiftReportModal').remove()" style="background:#dc2626; color:#fff;">✖ إغلاق</button>
-      </div>
-    </div>
-    <div id="officialA4Container" class="rep-a4-sheet"></div>
-  `;
+  const machineOpts = machines.map((name, i) => '<option value="' + i + '"' + (i == selectedMachine ? ' selected' : '') + '>' + name + '</option>').join("");
+  modal.innerHTML = [
+    '<div class="rep-toolbar">',
+      '<div style="display:flex; gap:6px; align-items:center;">',
+        '<select id="repMachineSel" onchange="refreshOfficialReportSheet()">' + machineOpts + '</select>',
+        '<select id="repShiftSel" onchange="refreshOfficialReportSheet()">',
+          '<option value="0"' + (selectedShift == 0 ? ' selected' : '') + '>صباح A.M</option>',
+          '<option value="1"' + (selectedShift == 1 ? ' selected' : '') + '>مساء P.M</option>',
+          '<option value="2"' + (selectedShift == 2 ? ' selected' : '') + '>ليل NIGHT</option>',
+        '</select>',
+      '</div>',
+      '<div style="display:flex; gap:8px;">',
+        '<button onclick="window.print()" style="background:#16a34a !important; color:#fff !important;">🖨️ حفظ PDF / طباعة</button>',
+        '<button onclick="document.getElementById(\'officialShiftReportModal\').remove()" style="background:#dc2626 !important; color:#fff !important;">✖ إغلاق</button>',
+      '</div>',
+    '</div>',
+    '<div id="officialA4Container" class="rep-a4-sheet"></div>'
+  ].join("");
 
   refreshOfficialReportSheet();
 };
@@ -100,7 +133,7 @@ window.refreshOfficialReportSheet = function refreshOfficialReportSheet() {
     workers = getCrewListForMachineShift(m, s).filter(w => w.present);
   } else if (typeof appState !== "undefined" && appState.schedule) {
     ["op1", "asst", "daily", "sticker"].forEach(k => {
-      const list = appState.schedule[`m${m}_s${s}_${k}`] || new Array();
+      const list = appState.schedule["m" + m + "_s" + s + "_" + k] || new Array();
       list.forEach(emp => workers.push({ name: emp.name, comp: emp.comp, hours: "8 ساعات" }));
     });
   }
@@ -108,10 +141,15 @@ window.refreshOfficialReportSheet = function refreshOfficialReportSheet() {
   let workerRowsHtml = "";
   for (let i = 0; i < 12; i++) {
     const w = workers[i] || { name: "", comp: "", hours: "" };
-    workerRowsHtml += `<tr><td class="bg-olive-dark" style="height:15.5px;">${i + 1}</td><td style="font-weight:bold; font-size:8.5px;">${w.name}</td><td style="font-weight:bold; font-size:8px; color:#1e3a8a;">${w.hours}</td><td style="font-weight:bold; font-size:8.5px;">${w.comp}</td></tr>`;
+    workerRowsHtml += '<tr>' +
+      '<td class="bg-olive-dark" style="height:14px; font-size:8px;">' + (i + 1) + '</td>' +
+      '<td class="bg-white-cell" style="font-weight:bold; font-size:8px;">' + w.name + '</td>' +
+      '<td class="bg-white-cell" style="font-weight:bold; font-size:7.5px;">' + w.hours + '</td>' +
+      '<td class="bg-white-cell" style="font-weight:bold; font-size:8px;">' + w.comp + '</td>' +
+    '</tr>';
   }
 
-  const hoursRemarks = workers.length > 0 ? "دوام الطاقم: " + workers.map(w => `${w.name} (${w.hours})`).join(" - ") : "";
+  const hoursRemarks = workers.length > 0 ? "دوام الطاقم: " + workers.map(w => w.name + " (" + w.hours + ")").join(" - ") : "";
   const fullRemarks = saved ? saved.remarks : hoursRemarks;
 
   const dayStr = saved ? saved.dayName : new Date().toLocaleDateString("ar-SA", { weekday: "long" });
@@ -142,157 +180,223 @@ window.refreshOfficialReportSheet = function refreshOfficialReportSheet() {
     { ar: "صيانة خارجية", en: "", cls: "bg-green-row" },
     { ar: "أخرى", en: "Others", cls: "bg-green-dark" }
   ];
+  container.innerHTML = "";
 
-  const opsHtml = ops.map(r => {
-    let tds = `<td style="text-align:right; padding-right:4px; font-weight:bold;" class="${r.cls}">${r.ar}</td><td style="text-align:left; padding-left:4px; font-weight:bold; font-size:7.5px;" class="${r.cls}">${r.en}</td>`;
-    for (let c = 0; c < 26; c++) tds += `<td class="${r.cls}" style="height:14.5px;"></td>`;
-    return `<tr>${tds}</tr>`;
-  }).join("");
-
-  let hoursHeader = "";
-  let minsHeader = "";
-  for (let h = 1; h <= 8; h++) {
-    hoursHeader += `<th colspan="3">${h}</th>`;
-    minsHeader += `<th>15</th><th>30</th><th>45</th>`;
+  function el(tag, css, text, cls) {
+    const node = document.createElement(tag);
+    if (css) node.style.cssText = css;
+    if (text !== undefined && text !== null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
   }
 
-  container.innerHTML = `
-    <div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-        <div><h1 style="font-size:16px; margin:0;">مجمع الملك فهد لطباعة المصحف الشريف</h1><div style="font-size:10px; font-weight:bold;">دائرة: الإنتاج</div></div>
-        <div style="display:flex; align-items:center; gap:5px; color:#2e5a36; font-weight:bold;"><div style="text-align:left; font-size:8.5px;">رؤية VISION<br><strong style="font-size:13px;">2030</strong></div><div style="width:32px; height:32px; border-radius:50%; border:2px dashed #4a7c59; display:flex; align-items:center; justify-content:center; font-size:8px;">2030</div></div>
-      </div>
-      <div style="display:flex; justify-content:space-between; border-top:1px solid #333; padding-top:2px; margin-bottom:2px; font-weight:bold;">
-        <span>وحدة: الطباعة</span>
-        <span>رقم العقد: ....................</span>
-      </div>
+  const topWrap = el("div");
 
-      <div class="bg-blue-header" style="border:1px solid #333; display:flex; justify-content:space-between; padding:3px 8px; font-size:11px; margin-bottom:3px;">
-        <span>تقرير إنتاج الوردية - الطباعة</span>
-        <span dir="ltr">SHIFT PRODUCTION REPORT - PRINTING</span>
-      </div>
+  // 1. الترويسة العليا
+  const hdr = el("div", "display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;");
+  const titleBox = el("div");
+  titleBox.appendChild(el("div", "font-size:16px; font-weight:bold;", "مجمع الملك فهد لطباعة المصحف الشريف"));
+  titleBox.appendChild(el("div", "font-size:10px; font-weight:bold;", "دائرة: الإنتاج"));
+  hdr.appendChild(titleBox);
 
-      <div style="display:flex; gap:5px; margin-bottom:4px;">
-        <div style="width:58%;">
-          <table>
-            <tr>
-              <th colspan="4" class="bg-olive-dark">الإصدار Edition</th>
-              <th colspan="4" class="bg-gray-mid">تصنيف الإصدار Edition Classification</th>
-            </tr>
-            <tr class="bg-gray-light" style="font-size:8px;">
-              <td>كود<br>Code</td><td>نوعه<br>Type</td><td>رقمه<br>No.</td><td>ملزمة<br>Sig.</td>
-              <td>وقف</td><td>تسويق</td><td>حجاج</td><td>بدون تحديد</td>
-            </tr>
-            <tr>
-              <td style="height:18px;"></td><td></td><td></td><td style="font-weight:bold;">${sigVal}</td>
-              <td></td><td></td><td></td><td></td>
-            </tr>
-            <tr class="bg-gray-light" style="font-weight:bold; font-size:8.5px;">
-              <td colspan="2">الوردية:</td>
-              <td colspan="2">صباح A.M <span class="chk-box">${s === 0 ? '✔' : ''}</span></td>
-              <td colspan="2">مساء P.M <span class="chk-box">${s === 1 ? '✔' : ''}</span></td>
-              <td colspan="2">ليل NIGHT <span class="chk-box">${s === 2 ? '✔' : ''}</span></td>
-            </tr>
-          </table>
-        </div>
-        <div style="width:42%;">
-          <table>
-            <tr><th colspan="2" class="bg-olive-dark" style="height:15px;">السنة</th></tr>
-            <tr>
-              <td class="bg-gray-light" style="width:32%; font-weight:bold;">اليوم</td>
-              <td style="font-weight:bold;">${dayStr} <span style="float:left; padding-left:4px;">DAY</span></td>
-            </tr>
-            <tr class="bg-green-light">
-              <td style="font-weight:bold;">التاريخ</td>
-              <td style="font-weight:bold;">${dateStr} <span style="float:left; padding-left:4px;">DATE</span></td>
-            </tr>
-            <tr>
-              <td class="bg-gray-light" style="font-weight:bold;">السرعة</td>
-              <td style="text-align:left; padding-left:4px; font-weight:bold;">SPEED</td>
-            </tr>
-            <tr>
-              <td class="bg-gray-light" style="font-weight:bold;">الآلة :SHIFT</td>
-              <td style="font-weight:bold; color:#1e3a8a;">${machines[m]} <span style="float:left; padding-left:4px; color:#111;">MACHINE</span></td>
-            </tr>
-          </table>
-        </div>
-      </div>
+  const visBox = el("div", "display:flex; align-items:center; gap:5px; color:#2e5a36; font-weight:bold;");
+  const visTxt = el("div", "text-align:left; font-size:8.5px;");
+  visTxt.innerHTML = "رؤية VISION<br><strong style='font-size:13px;'>2030</strong>";
+  visBox.appendChild(visTxt);
+  visBox.appendChild(el("div", "width:32px; height:32px; border-radius:50%; border:2px dashed #4a7c59; display:flex; align-items:center; justify-content:center; font-size:8px;", "2030"));
+  hdr.appendChild(visBox);
+  topWrap.appendChild(hdr);
 
-      <div style="display:flex; gap:5px; margin-bottom:4px;">
-        <div style="width:58%;">
-          <table>
-            <thead>
-              <tr class="bg-blue-sub" style="font-size:8.5px;">
-                <th style="width:8%;">NO</th>
-                <th style="width:48%;">الاسم<br>NAME</th>
-                <th style="width:22%;">الزمن<br>TIME</th>
-                <th style="width:22%;">رقم الكمبيوتر<br>COMP.NO</th>
-              </tr>
-            </thead>
-            <tbody>${workerRowsHtml}</tbody>
-          </table>
-        </div>
-        <div style="width:42%; display:flex; flex-direction:column; gap:3px;">
-          <div class="bg-green-light" style="border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold;">
-            <div>العداد عند بداية الوردية <span style="color:#1e3a8a;">${startVal ? '(' + startVal + ')' : ''}</span></div>
-            <div style="font-size:8px;">START SHIFT COUNTER</div>
-          </div>
-          <div class="bg-green-light" style="border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold;">
-            <div>العداد عند نهاية الوردية <span style="color:#1e3a8a;">${endVal ? '(' + endVal + ')' : ''}</span></div>
-            <div style="font-size:8px;">END SHIFT COUNTER</div>
-          </div>
-          <div class="bg-green-light" style="border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold;">
-            <div>إجمالي عدد الملازم المطبوعة <span style="color:#1e3a8a;">${totalVal ? '(' + totalVal + ')' : ''}</span></div>
-            <div style="font-size:8px;">TOTAL PRINTED SIG</div>
-          </div>
-          <div class="bg-green-light" style="border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold;">
-            <div>الملازم السليمة <span style="color:#15803d;">${goodVal ? '(' + goodVal + ')' : ''}</span></div>
-            <div style="font-size:8px;">GOOD SIG</div>
-          </div>
-          <div class="bg-pink-light" style="border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold;">
-            <div>الملازم التالفة <span style="color:#b91c1c;">${wasteVal ? '(' + wasteVal + ')' : ''}</span></div>
-            <div style="font-size:8px;">WASTE SIG</div>
-          </div>
-        </div>
-      </div>
+  // 2. شريط الوحدة ورقم العقد
+  const subBar = el("div", "display:flex; justify-content:space-between; border-top:1px solid #444; padding-top:2px; margin-bottom:2px; font-weight:bold;");
+  subBar.appendChild(el("span", "", "وحدة: الطباعة"));
+  subBar.appendChild(el("span", "", "رقم العقد: ...................."));
+  topWrap.appendChild(subBar);
 
-      <table>
-        <thead>
-          <tr class="bg-gray-mid" style="font-size:7.5px;">
-            <th colspan="2" style="width:25%;">الوقت TIME</th>
-            ${hoursHeader}
-            <th rowspan="2" style="width:5.5%;">التالف</th>
-            <th rowspan="2" style="width:6.5%;">المجموع</th>
-          </tr>
-          <tr class="bg-gray-light" style="font-size:7px;">
-            <th style="width:12.5%;">البيان</th><th style="width:12.5%;">Operation</th>
-            ${minsHeader}
-          </tr>
-        </thead>
-        <tbody>${opsHtml}</tbody>
-        <tfoot>
-          <tr class="bg-gray-mid" style="font-weight:bold; font-size:8px;">
-            <td colspan="26" style="text-align:left; padding-left:10px;">المجموع</td>
-            <td>${wasteVal}</td><td>${totalVal}</td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+  // 3. شريط العنوان الأزرق
+  const titleBar = el("div", "border:1px solid #333; display:flex; justify-content:space-between; padding:3px 8px; font-size:11px; margin-bottom:3px;", "", "bg-blue-header");
+  titleBar.appendChild(el("span", "", "تقرير إنتاج الوردية - الطباعة"));
+  const enTitle = el("span", "", "SHIFT PRODUCTION REPORT - PRINTING");
+  enTitle.dir = "ltr";
+  titleBar.appendChild(enTitle);
+  topWrap.appendChild(titleBar);
 
-    <div>
-      <div class="bg-blue-header" style="border:1px solid #333; border-bottom:none; text-align:center; padding:2px; margin-top:3px; font-size:9.5px;">
-        ملاحظات REMARKS
-      </div>
-      <table>
-        <tr><td style="height:28px; background:#f4f6f8; text-align:right; padding:3px 6px; font-size:8.5px; font-weight:bold;">${fullRemarks}</td></tr>
-        <tr><td style="height:14px; background:#f4f6f8;"></td></tr>
-      </table>
-      <div style="display:flex; justify-content:space-between; margin-top:10px; padding:0 15px; font-weight:bold; font-size:10px;">
-        <div>قائد الآلة &nbsp; Operator</div>
-        <div>رئيس القسم &nbsp; Section Head</div>
-        <div>رئيس وحدة الطباعة &nbsp; Printing Unit Manager</div>
-      </div>
-    </div>
-  `;
+  // 4. الشبكة العلوية: الإصدار (يمين) والتاريخ (يسار)
+  const topGrid = el("div", "display:flex; gap:5px; margin-bottom:3px;");
+
+  // جدول الإصدار
+  const edWrap = el("div", "width:58%;");
+  const edTbl = el("table");
+  const edR1 = el("tr");
+  const edTh1 = el("th", "", "الإصدار Edition", "bg-olive-dark"); edTh1.colSpan = 4;
+  const edTh2 = el("th", "", "تصنيف الإصدار Edition Classification", "bg-gray-mid"); edTh2.colSpan = 4;
+  edR1.append(edTh1, edTh2);
+  edTbl.appendChild(edR1);
+
+  const edR2 = el("tr", "font-size:7.5px;", "", "bg-gray-light");
+  ["كود Code", "نوعه Type", "رقمه No.", "ملزمة Sig.", "وقف", "تسويق", "حجاج", "بدون تحديد"].forEach(t => {
+    edR2.appendChild(el("td", "", t));
+  });
+  edTbl.appendChild(edR2);
+
+  const edR3 = el("tr");
+  for (let i = 0; i < 8; i++) {
+    edR3.appendChild(el("td", "height:16px; font-weight:bold;", i === 3 ? sigVal : "", "bg-white-cell"));
+  }
+  edTbl.appendChild(edR3);
+  edWrap.appendChild(edTbl);
+  topGrid.appendChild(edWrap);
+
+  // جدول اليوم والتاريخ والسرعة
+  const dtWrap = el("div", "width:42%;");
+  const dtTbl = el("table");
+  const dtR1 = el("tr");
+  const dtTh = el("th", "height:14px;", "السنة", "bg-olive-dark"); dtTh.colSpan = 2;
+  dtR1.appendChild(dtTh);
+  dtTbl.appendChild(dtR1);
+
+  const infoRows = [
+    { ar: "اليوم", val: dayStr, en: "DAY", cls: "" },
+    { ar: "التاريخ", val: dateStr, en: "DATE", cls: "bg-green-light" },
+    { ar: "السرعة", val: "", en: "SPEED", cls: "" }
+  ];
+  infoRows.forEach(ir => {
+    const tr = el("tr", "", "", ir.cls);
+    tr.appendChild(el("td", "width:30%; font-weight:bold;", ir.ar, ir.cls || "bg-gray-light"));
+    const td2 = el("td", "font-weight:bold;", "", ir.cls || "bg-white-cell");
+    td2.appendChild(el("span", "", ir.val));
+    td2.appendChild(el("span", "float:left; padding-left:4px;", ir.en));
+    tr.appendChild(td2);
+    dtTbl.appendChild(tr);
+  });
+  dtWrap.appendChild(dtTbl);
+  topGrid.appendChild(dtWrap);
+  topWrap.appendChild(topGrid);
+
+  // 5. شريط الوردية والآلة بعرض الصفحة الكامل (مطابق للورقة الأصلية)
+  const shiftTbl = el("table", "margin-bottom:3px;");
+  const shTr = el("tr", "font-weight:bold; font-size:8.5px;", "", "bg-gray-light");
+  shTr.appendChild(el("td", "width:10%;", "الوردية:"));
+  const shiftsArr = [
+    { label: "صباح A.M", idx: 0 },
+    { label: "مساء P.M", idx: 1 },
+    { label: "ليل NIGHT", idx: 2 }
+  ];
+  shiftsArr.forEach(sh => {
+    const td = el("td", "width:16%;");
+    td.appendChild(document.createTextNode(sh.label + " "));
+    td.appendChild(el("span", "", s === sh.idx ? "✔" : "", "chk-box"));
+    shTr.appendChild(td);
+  });
+  shTr.appendChild(el("td", "width:14%;", "الآلة :SHIFT"));
+  const machTd = el("td", "width:28%; font-weight:bold;");
+  machTd.appendChild(el("span", "color:#1e3a8a;", machines[m]));
+  machTd.appendChild(el("span", "float:left; padding-left:4px;", "MACHINE"));
+  shTr.appendChild(machTd);
+  shiftTbl.appendChild(shTr);
+  topWrap.appendChild(shiftTbl);
+
+  // 6. القسم الأوسط: جدول العمال (يمين) والعدادات (يسار)
+  const midGrid = el("div", "display:flex; gap:5px; margin-bottom:3px;");
+  const wWrap = el("div", "width:58%;");
+  const wTbl = el("table");
+  const wHead = el("tr", "font-size:8px;", "", "bg-blue-sub");
+  [
+    { t: "NO", w: "8%" },
+    { t: "الاسم NAME", w: "48%" },
+    { t: "الزمن TIME", w: "22%" },
+    { t: "رقم الكمبيوتر COMP.NO", w: "22%" }
+  ].forEach(col => {
+    wHead.appendChild(el("th", "width:" + col.w + "; height:20px;", col.t));
+  });
+  wTbl.appendChild(wHead);
+
+  for (let i = 0; i < 12; i++) {
+    const w = workers[i] || { name: "", comp: "", hours: "" };
+    const tr = el("tr");
+    tr.appendChild(el("td", "height:13.5px; font-size:8px;", String(i + 1), "bg-olive-dark"));
+    tr.appendChild(el("td", "font-weight:bold; font-size:8px;", w.name, "bg-white-cell"));
+    tr.appendChild(el("td", "font-weight:bold; font-size:7.5px;", w.hours, "bg-white-cell"));
+    tr.appendChild(el("td", "font-weight:bold; font-size:8px;", w.comp, "bg-white-cell"));
+    wTbl.appendChild(tr);
+  }
+  wWrap.appendChild(wTbl);
+  midGrid.appendChild(wWrap);
+
+  const cWrap = el("div", "width:42%; display:flex; flex-direction:column; gap:3px;");
+  const counters = [
+    { ar: "العداد عند بداية الوردية", en: "START SHIFT COUNTER", val: startVal, cls: "bg-green-light" },
+    { ar: "العداد عند نهاية الوردية", en: "END SHIFT COUNTER", val: endVal, cls: "bg-green-light" },
+    { ar: "إجمالي عدد الملازم المطبوعة", en: "TOTAL PRINTED SIG", val: totalVal, cls: "bg-green-light" },
+    { ar: "الملازم السليمة", en: "GOOD SIG", val: goodVal, cls: "bg-green-light" },
+    { ar: "الملازم التالفة", en: "WASTE SIG", val: wasteVal, cls: "bg-pink-light" }
+  ];
+  counters.forEach(cnt => {
+    const box = el("div", "border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold; font-size:8.5px;", "", cnt.cls);
+    box.appendChild(el("div", "", cnt.ar + (cnt.val ? " (" + cnt.val + ")" : "")));
+    box.appendChild(el("div", "font-size:7.5px;", cnt.en));
+    cWrap.appendChild(box);
+  });
+  midGrid.appendChild(cWrap);
+  topWrap.appendChild(midGrid);
+
+  // 7. جدول الساعات والأعطال (8 ساعات × 3 أرباع ساعة)
+  const opTbl = el("table");
+  const opHead1 = el("tr", "font-size:7.5px;", "", "bg-gray-mid");
+  const thTime = el("th", "width:25%;", "الوقت TIME"); thTime.colSpan = 2;
+  opHead1.appendChild(thTime);
+  for (let h = 1; h <= 8; h++) {
+    const thH = el("th", "", String(h)); thH.colSpan = 3;
+    opHead1.appendChild(thH);
+  }
+  const thWaste = el("th", "width:5.5%;", "التالف"); thWaste.rowSpan = 2;
+  const thTot = el("th", "width:6.5%;", "المجموع"); thTot.rowSpan = 2;
+  opHead1.append(thWaste, thTot);
+  opTbl.appendChild(opHead1);
+
+  const opHead2 = el("tr", "font-size:6.5px;", "", "bg-gray-light");
+  opHead2.appendChild(el("th", "width:12.5%;", "البيان"));
+  opHead2.appendChild(el("th", "width:12.5%;", "Operation"));
+  for (let h = 1; h <= 8; h++) {
+    ["15", "30", "45"].forEach(mn => opHead2.appendChild(el("th", "", mn)));
+  }
+  opTbl.appendChild(opHead2);
+
+  ops.forEach(r => {
+    const tr = el("tr");
+    tr.appendChild(el("td", "text-align:right; padding-right:4px; font-weight:bold; font-size:7.5px; height:13px;", r.ar, r.cls));
+    tr.appendChild(el("td", "text-align:left; padding-left:4px; font-weight:bold; font-size:7px;", r.en, r.cls));
+    for (let c = 0; c < 26; c++) {
+      tr.appendChild(el("td", "height:13px;", "", r.cls));
+    }
+    opTbl.appendChild(tr);
+  });
+
+  const opFoot = el("tr", "font-weight:bold; font-size:8px;", "", "bg-gray-mid");
+  const tdSumLabel = el("td", "text-align:left; padding-left:10px;", "المجموع"); tdSumLabel.colSpan = 26;
+  opFoot.append(tdSumLabel, el("td", "", wasteVal), el("td", "", totalVal));
+  opTbl.appendChild(opFoot);
+  topWrap.appendChild(opTbl);
+  container.appendChild(topWrap);
+
+  // 8. الملاحظات والتواقيع السفلية
+  const botWrap = el("div");
+  botWrap.appendChild(el("div", "border:1px solid #333; border-bottom:none; text-align:center; padding:2px; margin-top:3px; font-size:9.5px;", "ملاحظات REMARKS", "bg-blue-header"));
+  const remTbl = el("table");
+  const remTr1 = el("tr");
+  remTr1.appendChild(el("td", "height:22px; background:#f4f6f8 !important; text-align:right; padding:2px 6px; font-weight:bold; font-size:8px;", fullRemarks));
+  const remTr2 = el("tr");
+  remTr2.appendChild(el("td", "height:12px; background:#f4f6f8 !important;", ""));
+  remTbl.append(remTr1, remTr2);
+  botWrap.appendChild(remTbl);
+
+  const sigRow = el("div", "display:flex; justify-content:space-between; margin-top:8px; padding:0 15px; font-weight:bold; font-size:10px;");
+  sigRow.appendChild(el("div", "", "قائد الآلة   Operator"));
+  sigRow.appendChild(el("div", "", "رئيس القسم   Section Head"));
+  sigRow.appendChild(el("div", "", "رئيس وحدة الطباعة   Printing Unit Manager"));
+  botWrap.appendChild(sigRow);
+
+  container.appendChild(botWrap);
 };
 
+  
