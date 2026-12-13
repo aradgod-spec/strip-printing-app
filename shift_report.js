@@ -775,3 +775,78 @@ document.head.appendChild(srPrintCss);
     }
   }, 600);
 })();
+// === إصلاح اللمس على مربعات الربع ساعة وتفعيل الكتابة في كافة خانات الورقة ===
+(function fixPaperInputsAndGrid() {
+  const fixCss = document.createElement("style");
+  fixCss.textContent = `
+    #officialInlinePaper td.q-cell-active {
+      background-color: #dc2626 !important;
+      background: #dc2626 !important;
+      color: #ffffff !important;
+    }
+    #officialInlinePaper input {
+      pointer-events: auto !important;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      min-height: 16px !important;
+      cursor: text !important;
+    }
+  `;
+  document.head.appendChild(fixCss);
+
+  // جعل أي خلية تحتوي على حقل إدخال تركز عليه فوراً عند لمسها باليد
+  document.addEventListener("click", function (e) {
+    const paper = document.getElementById("officialInlinePaper");
+    if (!paper || !paper.contains(e.target)) return;
+
+    // 1. إذا لمس المستخدم خلية فيها input (مثل العداد أو الملزمة أو الكود)
+    const tdOrBox = e.target.closest("td, div");
+    if (tdOrBox) {
+      const inp = tdOrBox.querySelector("input");
+      if (inp && e.target !== inp) {
+        inp.focus();
+        return;
+      }
+    }
+
+    // 2. إذا لمس المستخدم أي مربع من مربعات الوقت (الجدول الذي يحتوي على 28 عموداً)
+    const td = e.target.closest("td");
+    if (!td) return;
+    const tr = td.parentElement;
+    if (tr && tr.cells && tr.cells.length === 28) {
+      const idx = td.cellIndex;
+      if (idx >= 2 && idx <= 25) {
+        td.classList.toggle("q-cell-active");
+
+        // حساب مجموع الصف الواحد (بالساعات والدقائق)
+        let rowQ = 0;
+        for (let c = 2; c <= 25; c++) {
+          if (tr.cells[c].classList.contains("q-cell-active")) rowQ++;
+        }
+        const sumCell = tr.cells[27];
+        if (sumCell) {
+          if (rowQ > 0) {
+            const h = Math.floor(rowQ / 4);
+            const m = (rowQ % 4) * 15;
+            sumCell.textContent = h + ":" + (m === 0 ? "00" : m);
+            sumCell.style.fontWeight = "bold";
+          } else {
+            sumCell.textContent = "";
+          }
+        }
+
+        // حساب المجموع الكلي لجميع الصفوف في تذييل الجدول
+        const tbl = tr.closest("table");
+        if (tbl && tbl.tFoot && tbl.tFoot.rows[0]) {
+          let allQ = tbl.querySelectorAll("td.q-cell-active").length;
+          const totalFootCell = tbl.tFoot.rows[0].cells[2];
+          if (totalFootCell) {
+            const th = Math.floor(allQ / 4);
+            const tm = (allQ % 4) * 15;
+            totalFootCell.textContent = allQ > 0 ? (th + ":" + (tm === 0 ? "00" : tm)) : "";
+          }
+        }
+      }
+    }
+  });
+})();
