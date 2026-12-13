@@ -754,27 +754,33 @@ document.head.appendChild(srPrintCss);
       }
     }
   });
-
-  // 3. فتح الورقة الرسمية تلقائياً داخل صفحة قائد الآلة (leaderView) بدون الحاجة لزر معاينة
+  // 3. فتح الورقة الرسمية تلقائياً داخل صفحة قائد الآلة (leaderView) دون إخفائها من الشاشة الرئيسية
   setInterval(function () {
     const lv = document.getElementById("leaderView");
     const lc = document.getElementById("leaderContainer");
-    if (lv && lv.style.display !== "none" && lc && !document.getElementById("leaderEmbeddedReport")) {
-      const wrap = document.createElement("div");
-      wrap.id = "leaderEmbeddedReport";
-      wrap.style.marginTop = "14px";
-      const srBox = document.getElementById("shiftReportContainer");
-      if (srBox) {
-        lc.appendChild(wrap);
-        // نقل حاوية التقرير الرسمي أو رسمها مباشرة داخل قائد الآلة
-        wrap.appendChild(srBox);
+    const srView = document.getElementById("shiftReportView");
+    const srBox = document.getElementById("shiftReportContainer");
+
+    // إذا فتح المستخدم شاشة التقرير الرئيسية، تأكد أن الحاوية بداخلها وتُعرض
+    if (srView && srView.style.display !== "none" && srBox) {
+      if (!srView.contains(srBox)) srView.appendChild(srBox);
+      if (!srBox.innerHTML.trim() && typeof window.renderShiftReportForm === "function") {
+        window.renderShiftReportForm();
+      }
+    }
+
+    // إذا فتح المستخدم شاشة قائد الآلة، اعرض الورقة الرسمية في أسفلها مباشرة
+    if (lv && lv.style.display !== "none" && lc && srBox) {
+      if (!lc.contains(srBox)) {
+        lc.appendChild(srBox);
         if (typeof window.renderShiftReportForm === "function") {
           window.renderShiftReportForm();
         }
       }
     }
-  }, 600);
+  }, 500);
 })();
+
 // === إصلاح اللمس على مربعات الربع ساعة وتفعيل الكتابة في كافة خانات الورقة ===
 (function fixPaperInputsAndGrid() {
   const fixCss = document.createElement("style");
@@ -790,16 +796,16 @@ document.head.appendChild(srPrintCss);
       -webkit-user-select: text !important;
       min-height: 16px !important;
       cursor: text !important;
+      background: rgba(255,255,255,0.4) !important;
     }
   `;
   document.head.appendChild(fixCss);
 
-  // جعل أي خلية تحتوي على حقل إدخال تركز عليه فوراً عند لمسها باليد
   document.addEventListener("click", function (e) {
     const paper = document.getElementById("officialInlinePaper");
     if (!paper || !paper.contains(e.target)) return;
 
-    // 1. إذا لمس المستخدم خلية فيها input (مثل العداد أو الملزمة أو الكود)
+    // تفعيل الكتابة عند لمس أي خلية تحتوي على حقل إدخال
     const tdOrBox = e.target.closest("td, div");
     if (tdOrBox) {
       const inp = tdOrBox.querySelector("input");
@@ -809,7 +815,7 @@ document.head.appendChild(srPrintCss);
       }
     }
 
-    // 2. إذا لمس المستخدم أي مربع من مربعات الوقت (الجدول الذي يحتوي على 28 عموداً)
+    // تلوين مربعات الوقت بالأحمر وحساب الساعات
     const td = e.target.closest("td");
     if (!td) return;
     const tr = td.parentElement;
@@ -817,34 +823,16 @@ document.head.appendChild(srPrintCss);
       const idx = td.cellIndex;
       if (idx >= 2 && idx <= 25) {
         td.classList.toggle("q-cell-active");
-
-        // حساب مجموع الصف الواحد (بالساعات والدقائق)
         let rowQ = 0;
         for (let c = 2; c <= 25; c++) {
           if (tr.cells[c].classList.contains("q-cell-active")) rowQ++;
         }
         const sumCell = tr.cells[27];
         if (sumCell) {
-          if (rowQ > 0) {
-            const h = Math.floor(rowQ / 4);
-            const m = (rowQ % 4) * 15;
-            sumCell.textContent = h + ":" + (m === 0 ? "00" : m);
-            sumCell.style.fontWeight = "bold";
-          } else {
-            sumCell.textContent = "";
-          }
-        }
-
-        // حساب المجموع الكلي لجميع الصفوف في تذييل الجدول
-        const tbl = tr.closest("table");
-        if (tbl && tbl.tFoot && tbl.tFoot.rows[0]) {
-          let allQ = tbl.querySelectorAll("td.q-cell-active").length;
-          const totalFootCell = tbl.tFoot.rows[0].cells[2];
-          if (totalFootCell) {
-            const th = Math.floor(allQ / 4);
-            const tm = (allQ % 4) * 15;
-            totalFootCell.textContent = allQ > 0 ? (th + ":" + (tm === 0 ? "00" : tm)) : "";
-          }
+          const h = Math.floor(rowQ / 4);
+          const m = (rowQ % 4) * 15;
+          sumCell.textContent = rowQ > 0 ? (h + ":" + (m === 0 ? "00" : m)) : "";
+          sumCell.style.fontWeight = "bold";
         }
       }
     }
