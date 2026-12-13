@@ -757,4 +757,114 @@ document.head.appendChild(srPrintCss);
     }
   }, 500);
 })();
-        
+   // === قفل الخانات المعبأة بعد الإرسال وترك الخانات الفارغة مفتوحة للتعديل ===
+(function enableSmartFieldLocking() {
+  // 1. حفظ لقطة كاملة للورقة عند الضغط على إرسال
+  const origDispatch = window.dispatchLockedShiftReport;
+  window.dispatchLockedShiftReport = async function () {
+    const paper = document.getElementById("officialInlinePaper");
+    let snapshot = null;
+    if (paper) {
+      const inputsData = Array.from(paper.querySelectorAll("input")).map(inp => ({
+        id: inp.id || "",
+        val: inp.value.trim()
+      }));
+      const redCells = Array.from(paper.querySelectorAll("#officialOpsGrid td.q-red-on")).map(td => {
+        return td.parentElement.rowIndex + "_" + td.cellIndex;
+      });
+      snapshot = { inputsData, redCells };
+    }
+
+    if (typeof origDispatch === "function") {
+      await origDispatch();
+    }
+
+    // ربط اللقطة بآخر تقرير مرسل وحفظها في السحابة
+    if (snapshot && typeof appState !== "undefined" && Array.isArray(appState.lockedLeaderReports) && appState.lockedLeaderReports[0]) {
+      appState.lockedLeaderReports[0].paperSnapshot = snapshot;
+      if (typeof saveToCloud === "function") await saveToCloud();
+    }
+  };
+
+  // 2. دالة فتح التقرير المرسل مع قفل المعبأ وترك الفارغ مفتوحاً
+  window.openSentOfficialPaper = function (reportId) {
+    const list = (typeof appState !== "undefined" && appState.lockedLeaderReports) ? appState.lockedLeaderReports : new Array();
+    const rep = list.find(r => r.id === reportId);
+    if (!rep || !rep.paperSnapshot) return alert("لا توجد تفاصيل ورقة محفوظة لهذا التقرير.");
+
+    if (typeof openView === "function") openView("shiftReportView");
+    const srBox = document.getElementById("shiftReportContainer");
+    if (srBox && typeof window.renderShiftReportForm === "function") {
+      window.renderShiftReportForm(srBox);
+    }
+
+    setTimeout(() => {
+      const paper = document.getElementById("officialInlinePaper");
+      if (!paper) return;
+
+      // استعادة النصوص وقفل المعبأ فقط
+      const allInputs = Array.from(paper.querySelectorAll("input"));
+      rep.paperSnapshot.inputsData.forEach((item, idx) => {
+        const inp = allInputs[idx];
+        if (!inp) return;
+        if (item.val !== "") {
+          inp.value = item.val;
+          inp.readOnly = true;
+          inp.style.backgroundColor = "#f1f5f9";
+          inp.style.color = "#0f172a";
+          inp.title = "مقفل من قائد الآلة 🔒";
+        } else {
+          // الخانة فارغة -> تبقى مفتوحة للتعديل
+          inp.value = "";
+          inp.readOnly = false;
+        }
+      });
+
+      // استعادة المربعات الحمراء وقفل الجدول المحدد
+      const grid = document.getElementById("officialOpsGrid");
+      if (grid && Array.isArray(rep.paperSnapshot.redCells)) {
+        rep.paperSnapshot.redCells.forEach(coord => {
+          const parts = coord.split("_");
+          const r = +parts[0];
+          const c = +parts[1];
+          if (grid.rows[r] && grid.rows[r].cells[c]) {
+            grid.rows[r].cells[c].classList.add("q-red-on");
+          }
+        });
+        // تحديث مجاميع الصفوف وقفل المربعات المعبأة فقط
+        Array.from(grid.tBodies[0].rows).forEach(tr => {
+          const cnt = tr.querySelectorAll("td.q-red-on").length;
+          if (cnt > 0 && tr.cells[27]) {
+            tr.cells[27].textContent = Math.floor(cnt / 4) + ":" + ((cnt % 4) * 15 || "00");
+          }
+          for (let c = 2; c <= 25; c++) {
+            if (tr.cells[c] && tr.cells[c].classList.contains("q-red-on")) {
+              tr.cells[c].onclick = null; // منع إلغاء المربعات المعتمدة
+            }
+          }
+        });
+      }
+
+      if (typeof window.calcShiftSigs === "function") window.calcShiftSigs();
+    }, 150);
+  };
+
+  // 3. إضافة زر "عرض وإكمال الورقة الرسمية" داخل بطاقات المسؤول ووحدة التغذية
+  setInterval(function () {
+    const cards = document.querySelectorAll("#adminLockedFeed .item-card, #feederLockedFeed .item-card");
+    const list = (typeof appState !== "undefined" && appState.lockedLeaderReports) ? appState.lockedLeaderReports : new Array();
+    cards.forEach((card, i) => {
+      if (!card.querySelector(".open-paper-btn") && list[i] && list[i].paperSnapshot) {
+        const btn = document.createElement("button");
+        btn.className = "open-paper-btn";
+        btn.type = "button";
+        btn.textContent = "📄 فتح الورقة الرسمية (إكمال الخانات الفارغة / طباعة PDF)";
+        btn.style.cssText = "margin-top:6px; width:100%; background:#1e3a8a; color:#fff; border:none; padding:6px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:0.75rem;";
+        const repId = list[i].id;
+        btn.onclick = () => window.openSentOfficialPaper(repId);
+        card.appendChild(btn);
+      }
+    });
+  }, 1000);
+})();
+     
