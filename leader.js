@@ -1,110 +1,78 @@
 let leaderAttendance = {};
+let leaderWorkHours = {};
 
 function renderLeader() {
-  const box = document.getElementById("leaderContainer");
-  if (!box) return;
-
-  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
-    ? machineNames
-    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-  const orders = (typeof appState !== "undefined" && Array.isArray(appState.feederOrders)) ? appState.feederOrders : [];
-
-  box.innerHTML = `
-    <div class="item-card" style="border-right:4px solid #1e3a8a; margin-bottom:10px;">
-      <strong style="color:#1e3a8a; font-size:0.95rem;">1️⃣ تحضير طاقم الوردية</strong>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-        <div>
-          <label style="font-size:0.78rem; font-weight:bold;">الآلة:</label>
-          <select id="ldMachine" onchange="loadLeaderCrew()">
-            ${machines.map((m, i) => `<option value="${i}">${m}</option>`).join("")}
+  const lc = document.getElementById("leaderContainer");
+  if (!lc) return;
+  lc.innerHTML = `
+    <div style="background:#fff; padding:12px; border-radius:10px; box-shadow:0 2px 6px rgba(0,0,0,0.08); color:#0f172a;">
+      <h3 style="margin:0 0 10px; color:#1e3a8a; border-bottom:2px solid #e2e8f0; padding-bottom:6px;">🖨️ لوحة قائد الآلة - تحضير الطاقم والإنتاج</h3>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <div style="flex:1;">
+          <label style="font-size:0.8rem; font-weight:bold;">الآلة:</label>
+          <select id="ldMachine" onchange="loadLeaderCrew()" style="width:100%; padding:6px; border-radius:6px; border:1px solid #cbd5e1;">
+            <option value="0">آلة كومباكتا 1</option>
+            <option value="1">آلة كومباكتا 2</option>
+            <option value="2">آلة الروتمان</option>
           </select>
         </div>
-        <div>
-          <label style="font-size:0.78rem; font-weight:bold;">الوردية:</label>
-          <select id="ldShift" onchange="loadLeaderCrew()">
-            <option value="0">الصباح</option>
-            <option value="1">مساء</option>
-            <option value="2">الليل</option>
+        <div style="flex:1;">
+          <label style="font-size:0.8rem; font-weight:bold;">الوردية:</label>
+          <select id="ldShift" onchange="loadLeaderCrew()" style="width:100%; padding:6px; border-radius:6px; border:1px solid #cbd5e1;">
+            <option value="0">الصباح (A.M)</option>
+            <option value="1">المساء (P.M)</option>
+            <option value="2">الليل (NIGHT)</option>
           </select>
         </div>
       </div>
 
-      <div id="ldCrewList" style="margin-top:10px;"></div>
+      <div style="font-weight:bold; font-size:0.85rem; margin-bottom:5px; color:#1e40af;">👥 طاقم الوردية وساعات الدوام:</div>
+      <div id="ldCrewList" style="margin-bottom:12px;"></div>
 
-      <button type="button" class="submit-btn" style="background:#1e3a8a; margin-top:8px;" onclick="sendLeaderAttendance()">
-        📤 اعتماد وإرسال التحضير للمسؤول
-      </button>
-    </div>
-
-    <div class="item-card" style="border-right:4px solid #15803d; margin-bottom:10px;">
-      <strong style="color:#15803d; font-size:0.95rem;">2️⃣ العدادات ونسبة التلف وتقرير الإنتاج</strong>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
         <div>
-          <label style="font-size:0.75rem; font-weight:bold;">عداد البداية:</label>
-          <input type="number" id="ldStart" placeholder="0" oninput="calcLeaderStats()" />
+          <label style="font-size:0.78rem; font-weight:bold;">العداد عند البداية:</label>
+          <input type="number" id="ldStart" oninput="calcLeaderStats()" placeholder="0" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
         </div>
         <div>
-          <label style="font-size:0.75rem; font-weight:bold;">عداد النهاية:</label>
-          <input type="number" id="ldEnd" placeholder="0" oninput="calcLeaderStats()" />
+          <label style="font-size:0.78rem; font-weight:bold;">العداد عند النهاية:</label>
+          <input type="number" id="ldEnd" oninput="calcLeaderStats()" placeholder="0" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
         </div>
         <div>
-          <label style="font-size:0.75rem; font-weight:bold;">الملازم التالفة:</label>
-          <input type="number" id="ldWaste" placeholder="0" oninput="calcLeaderStats()" />
+          <label style="font-size:0.78rem; font-weight:bold;">الملازم التالفة:</label>
+          <input type="number" id="ldWaste" oninput="calcLeaderStats()" placeholder="0" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:0.78rem; font-weight:bold;">بيانات الملزمة/الإصدار:</label>
+          <input type="text" id="ldSigInfo" placeholder="مثال: ملزمة 12 - مصحف" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:#f1f5f9; padding:8px; border-radius:8px; text-align:center; margin-top:6px; color:#0f172a;">
-        <div><small>الإجمالي</small><br><b id="ldTotal">0</b></div>
-        <div><small>السليم</small><br><b id="ldGood" style="color:#15803d;">0</b></div>
-        <div><small>نسبة التلف</small><br><b id="ldWastePct" style="color:#15803d;">0%</b></div>
+      <div style="display:flex; justify-content:space-around; background:#f1f5f9; padding:8px; border-radius:6px; margin-bottom:10px; font-size:0.82rem; font-weight:bold;">
+        <div>الإجمالي: <span id="ldTotal" style="color:#1d4ed8;">0</span></div>
+        <div>السليم: <span id="ldGood" style="color:#15803d;">0</span></div>
+        <div>التالف: <span id="ldWastePct" style="color:#15803d;">0%</span></div>
       </div>
 
-      <input type="text" id="ldSigInfo" placeholder="رقم الملزمة / الإصدار..." style="margin-top:8px;" />
-      <textarea id="ldIssue" rows="2" placeholder="المشاكل الفنية أو الأعطال أثناء التشغيل..."></textarea>
-      <select id="ldIssueStatus">
-        <option value="تشغيل طبيعي بدون أعطال ✅">تشغيل طبيعي بدون أعطال ✅</option>
-        <option value="تم حل المشكلة بواسطة قائد الآلة 🛠️">تم حل المشكلة بواسطة قائد الآلة 🛠️</option>
-        <option value="تم التصعيد للمسؤول والصيانة 🚨">تم التصعيد للمسؤول والصيانة 🚨</option>
-      </select>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:0.78rem; font-weight:bold;">حالة الآلة وملاحظات الوردية:</label>
+        <select id="ldIssueStatus" style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:5px;">
+          <option value="تعمل بشكل طبيعي">✅ تعمل بشكل طبيعي</option>
+          <option value="توقف طارئ / صيانة">⚠️ توقف طارئ / صيانة</option>
+        </select>
+        <textarea id="ldIssue" rows="2" placeholder="اكتب أي ملاحظات إضافية هنا..." style="width:100%; padding:6px; border:1px solid #cbd5e1; border-radius:6px;"></textarea>
+      </div>
 
-      <button type="button" class="submit-btn" style="background:#15803d; margin-top:8px;" onclick="saveLeaderProductionReport()">
-        💾 إضافة تقرير الإنتاج إلى قاعدة الآلة وإرساله للمسؤول
-      </button>
-    </div>
-
-    <div class="item-card" style="border-right:4px solid #0284c7; margin-bottom:10px;">
-      <strong style="color:#0284c7; font-size:0.95rem;">3️⃣ طلب ورق / بكرات من وحدة التغذية</strong>
-      <select id="ldrMachine" style="margin-top:8px;">
-        <option value="آلة كومباكتا 1">آلة كومباكتا 1</option>
-        <option value="آلة كومباكتا 2">آلة كومباكتا 2</option>
-        <option value="آلة الروتمان">آلة الروتمان</option>
-      </select>
-      <input type="text" id="ldrPaper" placeholder="نوع الورق / المقاس المطلوب..." />
-      <input type="text" id="ldrQty" placeholder="الكمية أو عدد البكرات..." />
-      <textarea id="ldrNote" rows="2" placeholder="ملاحظات إضافية لوحدة التغذية..."></textarea>
-      <button type="button" class="submit-btn" onclick="sendToFeeder()">📤 إرسال الطلب إلى وحدة التغذية</button>
-      <div style="font-weight:700; font-size:0.8rem; margin:8px 0;">الطلبات المرسلة لوحدة التغذية:</div>
-      ${orders.map(o => `
-        <div class="item-card" style="border-right:4px solid ${o.done ? '#15803d' : '#1e3a8a'};">
-          <div style="display:flex;justify-content:space-between;"><strong>${o.machine}</strong><small>${o.done ? 'تم التجهيز ✅' : 'بانتظار التغذية ⏳'}</small></div>
-          <div>الورق: <b>${o.paper}</b> | الكمية: <b>${o.qty}</b></div>
-          ${o.note ? `<div>ملاحظة: ${o.note}</div>` : ""}
-          <small style="color:var(--muted);">${o.date}</small>
-        </div>`).join("") || `<div class="item-card">لا توجد طلبات مرسلة حالياً.</div>`}
+      <div style="display:flex; gap:8px;">
+        <button type="button" onclick="saveLeaderProductionReport()" style="flex:1; background:#15803d; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">💾 حفظ وإرسال للتقرير الرسمي</button>
+        <button type="button" onclick="if(typeof openShiftReport==='function') openShiftReport();" style="background:#1e3a8a; color:#fff; border:none; padding:10px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 معاينة التقرير</button>
+      </div>
     </div>
   `;
-
   loadLeaderCrew();
 }
 
-function loadLeaderCrew() {
-  const mEl = document.getElementById("ldMachine");
-  const sEl = document.getElementById("ldShift");
-  const listBox = document.getElementById("ldCrewList");
-  if (!mEl || !sEl || !listBox) return;
-
-  const m = mEl.value;
-  const s = sEl.value;
+function getCrewListForMachineShift(m, s) {
   const roles = (typeof roleHeaders !== "undefined" && Array.isArray(roleHeaders))
     ? roleHeaders
     : [
@@ -121,26 +89,51 @@ function loadLeaderCrew() {
       emps.forEach((emp, idx) => {
         const uid = `m${m}_s${s}_${r.key}_${idx}`;
         if (leaderAttendance[uid] === undefined) leaderAttendance[uid] = true;
-        crew.push({ uid, name: emp.name, comp: emp.comp, role: r.title });
+        if (leaderWorkHours[uid] === undefined) leaderWorkHours[uid] = "8 ساعات";
+        crew.push({
+          uid,
+          name: emp.name || "",
+          comp: emp.comp || "",
+          role: r.title,
+          present: leaderAttendance[uid],
+          hours: leaderWorkHours[uid]
+        });
       });
     });
   }
+  return crew;
+}
+
+function loadLeaderCrew() {
+  const mEl = document.getElementById("ldMachine");
+  const sEl = document.getElementById("ldShift");
+  const listBox = document.getElementById("ldCrewList");
+  if (!mEl || !sEl || !listBox) return;
+
+  const crew = getCrewListForMachineShift(mEl.value, sEl.value);
 
   if (crew.length === 0) {
-    listBox.innerHTML = `<div style="color:#b91c1c; font-size:0.82rem; padding:6px;">⚠️ لا يوجد موظفون مجدولون لهذه الآلة وهذه الوردية في الجدول بعد.</div>`;
+    listBox.innerHTML = `<div style="color:#b91c1c; font-size:0.82rem; padding:6px; background:#fef2f2; border-radius:6px;">⚠️ لا يوجد موظفون مجدولون لهذه الآلة وهذه الوردية في الجدول بعد.</div>`;
     return;
   }
 
   listBox.innerHTML = crew.map((emp, i) => {
-    const isPresent = leaderAttendance[emp.uid];
+    const isPresent = emp.present;
     return `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 8px; border-bottom:1px solid #cbd5e1; background:#f8fafc; border-radius:6px; margin-bottom:4px; color:#0f172a;">
-        <div>
-          <span style="font-weight:bold; font-size:0.84rem;">${i + 1}. ${emp.name}</span>
-          <small style="color:#475569;">(${emp.comp}) - ${emp.role}</small>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:7px 8px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:6px; margin-bottom:5px; color:#0f172a;">
+        <div style="flex:1;">
+          <div style="font-weight:bold; font-size:0.84rem;">${i + 1}. ${emp.name}</div>
+          <small style="color:#475569;">رقم الكمبيوتر: <strong>${emp.comp}</strong> | ${emp.role}</small>
         </div>
+        <select onchange="changeLeaderEmpHours('${emp.uid}', this.value)" ${!isPresent ? 'disabled' : ''}
+          style="padding:4px 6px; border-radius:5px; border:1px solid #94a3b8; font-size:0.78rem; font-weight:bold; background:${isPresent ? '#fff' : '#e2e8f0'};">
+          <option value="8 ساعات" ${emp.hours === '8 ساعات' ? 'selected' : ''}>8 ساعات</option>
+          <option value="4 ساعات" ${emp.hours === '4 ساعات' ? 'selected' : ''}>4 ساعات</option>
+          <option value="6 ساعات" ${emp.hours === '6 ساعات' ? 'selected' : ''}>6 ساعات</option>
+          <option value="12 ساعة" ${emp.hours === '12 ساعة' ? 'selected' : ''}>12 ساعة</option>
+        </select>
         <button type="button" onclick="toggleLeaderEmp('${emp.uid}')"
-          style="border:none; border-radius:6px; padding:5px 10px; font-weight:bold; cursor:pointer; font-size:0.78rem;
+          style="border:none; border-radius:6px; padding:5px 9px; font-weight:bold; cursor:pointer; font-size:0.76rem;
           background:${isPresent ? '#15803d' : '#dc2626'}; color:#fff;">
           ${isPresent ? 'حاضر ✅' : 'غائب ❌'}
         </button>
@@ -151,6 +144,10 @@ function loadLeaderCrew() {
 function toggleLeaderEmp(uid) {
   leaderAttendance[uid] = !leaderAttendance[uid];
   loadLeaderCrew();
+}
+
+function changeLeaderEmpHours(uid, val) {
+  leaderWorkHours[uid] = val;
 }
 
 function calcLeaderStats() {
@@ -170,56 +167,24 @@ function calcLeaderStats() {
 }
 
 function getAttendanceSummaryText(m, s) {
-  const roles = (typeof roleHeaders !== "undefined" && Array.isArray(roleHeaders))
-    ? roleHeaders
-    : [
-        { key: "op1", title: "مشغل آلة أول" },
-        { key: "asst", title: "مساعد فني" },
-        { key: "daily", title: "عامل يومي" },
-        { key: "sticker", title: "عامل ستيكر" }
-      ];
+  const crew = getCrewListForMachineShift(m, s);
+  let presentDetails = [];
+  let absentNames = [];
 
-  let present = [];
-  let absent = [];
-  if (typeof appState !== "undefined" && appState.schedule) {
-    roles.forEach(r => {
-      const emps = appState.schedule[`m${m}_s${s}_${r.key}`] || [];
-      emps.forEach((emp, idx) => {
-        const uid = `m${m}_s${s}_${r.key}_${idx}`;
-        const isPresent = leaderAttendance[uid] !== false;
-        if (isPresent) present.push(emp.name);
-        else absent.push(emp.name);
-      });
-    });
-  }
-  return {
-    presentCount: present.length,
-    absentCount: absent.length,
-    text: `الحضور (${present.length}): ${present.join("، ") || "لا أحد"} | الغياب (${absent.length}): ${absent.join("، ") || "لا يوجد"}`
-  };
-}
-
-async function sendLeaderAttendance() {
-  const m = document.getElementById("ldMachine").value;
-  const s = document.getElementById("ldShift").value;
-  const shiftNames = ["الصباح", "مساء", "الليل"];
-  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
-    ? machineNames
-    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-
-  const att = getAttendanceSummaryText(m, s);
-  if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
-  if (!Array.isArray(appState.reports)) appState.reports = new Array();
-
-  appState.reports.unshift({
-    machine: `📋 تحضير طاقم: ${machines[m]} - ${shiftNames[s]}`,
-    date: new Date().toLocaleString("ar-SA"),
-    done: att.text,
-    dropped: `إجمالي الحضور: ${att.presentCount} | الغياب: ${att.absentCount}`
+  crew.forEach(emp => {
+    if (emp.present) {
+      presentDetails.push(`${emp.name} (${emp.hours})`);
+    } else {
+      absentNames.push(emp.name);
+    }
   });
-  if (typeof renderReports === "function") renderReports();
-  if (typeof saveToCloud === "function") await saveToCloud();
-  alert("✅ تم إرسال كشف تحضير الطاقم إلى المسؤول بنجاح!");
+
+  return {
+    crew: crew.filter(c => c.present),
+    presentCount: presentDetails.length,
+    absentCount: absentNames.length,
+    text: `الحضور (${presentDetails.length}): ${presentDetails.join("، ") || "لا أحد"} | الغياب (${absentNames.length}): ${absentNames.join("، ") || "لا يوجد"}`
+  };
 }
 
 async function saveLeaderProductionReport() {
@@ -245,59 +210,36 @@ async function saveLeaderProductionReport() {
   if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
   if (!Array.isArray(appState.reports)) appState.reports = new Array();
 
+  const reportPayload = {
+    machineIdx: +m,
+    machineName: machines[m],
+    shiftIdx: +s,
+    shiftName: shiftNames[s],
+    date: new Date().toISOString().slice(0, 10),
+    dayName: new Date().toLocaleDateString("ar-SA", { weekday: "long" }),
+    sig: sigInfo,
+    start: start,
+    end: end,
+    total: total,
+    good: good,
+    waste: waste,
+    workers: att.crew,
+    remarks: `${status} - ${issue} | ${att.text}`
+  };
+
+  appState.latestOfficialReport = reportPayload;
+
   appState.reports.unshift({
     machine: `🖨️ تقرير إنتاج قائد الآلة: ${machines[m]} - ${shiftNames[s]}`,
     date: new Date().toLocaleString("ar-SA"),
     done: `الملزمة: ${sigInfo} | العداد: (${start} ➔ ${end}) | السليم: ${good.toLocaleString()} | الحضور: ${att.presentCount}`,
     dropped: `التالف: ${waste.toLocaleString()} (${pct}%) | الحالة: ${status} | ملاحظات: ${issue}`,
-    rawProData: {
-      machineIdx: m,
-      shiftIdx: s,
-      date: new Date().toISOString().slice(0, 10),
-      sig: sigInfo,
-      start: start,
-      end: end,
-      waste: waste,
-      remarks: `${status} - ${issue} | ${att.text}`,
-      grid: Array.from({ length: 17 }, () => Array(32).fill(false))
-    }
-  });
-
-  if (!Array.isArray(appState.machineLogs)) appState.machineLogs = new Array();
-  appState.machineLogs.unshift({
-    machineIndex: +m,
-    machineName: machines[m],
-    shiftIndex: +s,
-    shiftName: shiftNames[s],
-    timestamp: new Date().toISOString(),
-    startCounter: start,
-    endCounter: end,
-    totalPrinted: total,
-    goodPrinted: good,
-    wastePrinted: waste,
-    wastePercentage: pct,
-    issueStatus: status,
-    issueNotes: issue,
-    attendance: att
+    rawProData: reportPayload
   });
 
   if (typeof renderReports === "function") renderReports();
-  if (typeof saveToCloud === "function") {
-    await saveToCloud();
-    alert("✅ تم حفظ تقرير الإنتاج في قاعدة الآلة وإرساله للمسؤول بنجاح!");
-  }
-}
-
-function sendToFeeder() {
-  const machine = document.getElementById("ldrMachine").value;
-  const paper = document.getElementById("ldrPaper").value.trim();
-  const qty = document.getElementById("ldrQty").value.trim();
-  const note = document.getElementById("ldrNote").value.trim();
-  if (!paper && !qty) return alert("اكتب نوع الورق أو الكمية المطلوبة");
-  if (!Array.isArray(appState.feederOrders)) appState.feederOrders = new Array();
-  appState.feederOrders.unshift({ machine, paper: paper || "—", qty: qty || "—", note, done: false, date: new Date().toLocaleString("ar-SA") });
-  renderLeader();
-  if (typeof saveToCloud === "function") saveToCloud();
+  if (typeof saveToCloud === "function") await saveToCloud();
+  alert("✅ تم حفظ التقرير وتعبئة بيانات العمال وساعات دوامهم في التقرير الرسمي بنجاح!");
 }
 
 setInterval(function () {
@@ -307,4 +249,3 @@ setInterval(function () {
     renderLeader();
   }
 }, 500);
-
