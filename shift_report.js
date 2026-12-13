@@ -1087,5 +1087,38 @@ setInterval(function () {
     }
   });
 }, 500);
+// === إظهار الألوان الفاتحة للورقة في الوضع الليلي وضبط عرضها الكامل على الجوال ===
+(function forceLightPaperColorsInDarkMode() {
+  const s = document.createElement("style");
+  s.textContent = `
+    #officialInlinePaper .c-wht    { background-color: #ffffff !important; background: #ffffff !important; }
+    #officialInlinePaper .c-blue-h { background-color: #93b0c8 !important; background: #93b0c8 !important; }
+    #officialInlinePaper .c-blue-s { background-color: #6b93b8 !important; background: #6b93b8 !important; }
+    #officialInlinePaper .c-olive  { background-color: #95ad74 !important; background: #95ad74 !important; }
+    #officialInlinePaper .c-grn-l  { background-color: #c2d6a8 !important; background: #c2d6a8 !important; }
+    #officialInlinePaper .c-grn-r  { background-color: #d6e4c3 !important; background: #d6e4c3 !important; }
+    #officialInlinePaper .c-grn-d  { background-color: #9eb77e !important; background: #9eb77e !important; }
+    #officialInlinePaper .c-pnk-l  { background-color: #dfbac8 !important; background: #dfbac8 !important; }
+    #officialInlinePaper .c-pnk-r  { background-color: #e6c6d2 !important; background: #e6c6d2 !important; }
+    #officialInlinePaper .c-blu-r  { background-color: #c2d4e3 !important; background: #c2d4e3 !important; }
+    #officialInlinePaper .c-yel-r  { background-color: #ece6a8 !important; background: #ece6a8 !important; }
+    #officialInlinePaper .c-gry-l  { background-color: #d9dde0 !important; background: #d9dde0 !important; }
+    #officialInlinePaper .c-gry-m  { background-color: #bfc5ca !important; background: #bfc5ca !important; }
+    #officialInlinePaper th,
+    #officialInlinePaper td,
+    #officialInlinePaper span,
+    #officialInlinePaper div {
+      color: #111111 !important;
+      text-shadow: none !important;
+    }
+    @media screen and (max-width: 820px) {
+      #officialInlinePaper {
+        zoom: 0.38 !important;
+      }
+    }
+  `;
+  document.head.appendChild(s);
+})();
+
 
      
