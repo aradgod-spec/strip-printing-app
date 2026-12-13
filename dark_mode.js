@@ -1,11 +1,11 @@
 const darkCss = document.createElement("style");
 darkCss.innerHTML = `
   body.dark-theme {
-    background: #0f172a !important;
-    color: #ffffff !important;
+    background: #0b1120 !important;
+    color: #f1f5f9 !important;
   }
 
-  /* الواجهات والبطاقات الرئيسية بلون الأزرق الليلي */
+  /* الواجهات والبطاقات الرئيسية بلون كحلي هادئ ومتناسق */
   body.dark-theme .machine-box,
   body.dark-theme .sub-view,
   body.dark-theme .circle-btn,
@@ -13,65 +13,66 @@ darkCss.innerHTML = `
   body.dark-theme .item-card,
   body.dark-theme .machine-header,
   body.dark-theme .shift-time-bar {
-    background: #1d4ed8 !important;
-    color: #ffffff !important;
-    border-color: #1e3a8a !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
   }
 
-  /* إصلاح جدول الصفحة الرئيسية المطبوع في الوضع الليلي مع الحفاظ على نفس الهيكل */
+  /* جدول الصفحة الرئيسية المطبوع بألوان متناسقة ومريحة للعين */
   body.dark-theme .compact-schedule {
     background: #0f172a !important;
-    color: #ffffff !important;
-    border-color: #60a5fa !important;
+    color: #f8fafc !important;
+    border-color: #334155 !important;
   }
 
+  /* رأس الجدول وأعمدة الورديات (الصباح، المساء، الليل) */
   body.dark-theme .compact-schedule-title,
   body.dark-theme .compact-shift-header,
   body.dark-theme .compact-schedule-footer {
     background: #1e3a8a !important;
     color: #ffffff !important;
-    border-color: #60a5fa !important;
+    border-color: #334155 !important;
   }
 
   body.dark-theme .compact-schedule-meta {
     background: #172554 !important;
-    color: #ffffff !important;
-    border-color: #60a5fa !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
   }
 
   body.dark-theme .compact-shift-column,
   body.dark-theme .compact-role {
-    border-color: #3b82f6 !important;
+    border-color: #334155 !important;
   }
 
-  /* عناوين الوظائف داخل الجدول (مشغل آلة، مساعد فني...) */
+  /* عناوين الوظائف داخل الجدول (درجة أزرق-رمادي هادئة ومتناسقة مع الهيدر) */
   body.dark-theme .compact-role-title {
-    background: #065f46 !important;
-    color: #ffffff !important;
-    border-color: #10b981 !important;
+    background: #1e293b !important;
+    color: #93c5fd !important;
+    border-color: #334155 !important;
   }
 
   /* خانات أسماء الموظفين */
   body.dark-theme .compact-person {
-    background: #111827 !important;
-    color: #ffffff !important;
-    border-color: #334155 !important;
+    background: #0f172a !important;
+    color: #f8fafc !important;
+    border-color: #1e293b !important;
+    font-weight: 600 !important;
+  }
+
+  /* مربعات الأرقام الوظيفية (لون سماوي هادئ بدلاً من الأصفر الفاقع) */
+  body.dark-theme .compact-comp {
+    background: #172554 !important;
+    color: #7dd3fc !important;
+    border: 1px solid #1d4ed8 !important;
     font-weight: 700 !important;
   }
 
-  /* مربعات الأرقام الوظيفية */
-  body.dark-theme .compact-comp {
-    background: #1e40af !important;
-    color: #fde047 !important; /* رقم أصفر فاتح عالي الوضوح */
-    border: 1px solid #60a5fa !important;
-    font-weight: 800 !important;
-  }
-
   body.dark-theme .compact-empty {
-    color: #94a3b8 !important;
+    color: #64748b !important;
   }
 
-  /* العناوين الرئيسية والعناوين الداخلية باللون الأزرق الداكن */
+  /* العناوين الرئيسية */
   body.dark-theme header,
   body.dark-theme #quickTopNavBar,
   body.dark-theme h1,
@@ -86,7 +87,7 @@ darkCss.innerHTML = `
   body.dark-theme .circle-label,
   body.dark-theme .back-bar strong,
   body.dark-theme #assignTitle {
-    color: #ffffff !important;
+    color: #f8fafc !important;
   }
 
   /* صناديق الإدخال والأزرار */
@@ -98,20 +99,20 @@ darkCss.innerHTML = `
   body.dark-theme select,
   body.dark-theme .nav-btn,
   body.dark-theme .back-btn {
-    background: #1e40af !important;
-    color: #ffffff !important;
-    border-color: #60a5fa !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    border-color: #475569 !important;
   }
 
   body.dark-theme input::placeholder,
   body.dark-theme textarea::placeholder {
-    color: #bfdbfe !important;
+    color: #94a3b8 !important;
   }
 
   body.dark-theme .machine-tab.active,
   body.dark-theme .shift-tab.active,
   body.dark-theme .qnav-chip.active-chip {
-    background: #1e3a8a !important;
+    background: #2563eb !important;
     color: #ffffff !important;
     border-color: #60a5fa !important;
   }
@@ -122,7 +123,7 @@ darkCss.innerHTML = `
   body.dark-theme .submit-btn {
     background: #1e3a8a !important;
     color: #ffffff !important;
-    border-color: #60a5fa !important;
+    border-color: #3b82f6 !important;
   }
 
   body.dark-theme .slot-row,
@@ -134,12 +135,12 @@ darkCss.innerHTML = `
   body.dark-theme strong,
   body.dark-theme code,
   body.dark-theme span {
-    color: #ffffff !important;
+    color: #f1f5f9 !important;
   }
 
   body.dark-theme .del-btn {
-    background: #991b1b !important;
-    color: #ffffff !important;
+    background: #7f1d1d !important;
+    color: #fecaca !important;
   }
 `;
 document.head.appendChild(darkCss);
