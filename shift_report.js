@@ -710,3 +710,68 @@ document.head.appendChild(srPrintCss);
     if (rem && crew.length) rem.value = "دوام الطاقم: " + crew.map(w => w.name + " (" + (w.hours || "8 ساعات") + ")").join(" - ");
   };
 })();
+// === 1. تفعيل تلوين مربعات الـ 8 ساعات بالأحمر وحساب المجموع + ملء صفحة A4 + الفتح التلقائي في قائد الآلة ===
+(function enhanceOfficialPaper() {
+  // 1. ضبط ملء صفحة A4 بالكامل بدون هوامش زائدة عند الطباعة
+  const fullA4Style = document.createElement("style");
+  fullA4Style.textContent = `
+    .red-selected { background-color: #dc2626 !important; color: #ffffff !important; }
+    @media print {
+      @page { size: A4 portrait; margin: 0mm !important; }
+      html, body {
+        width: 210mm !important; height: 297mm !important;
+        margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+      }
+      #officialInlinePaper {
+        position: fixed !important; top: 0 !important; left: 0 !important;
+        width: 210mm !important; height: 297mm !important; min-height: 297mm !important;
+        margin: 0 !important; padding: 3mm 4mm !important; border: none !important;
+      }
+    }
+  `;
+  document.head.appendChild(fullA4Style);
+
+  // 2. تفعيل اللمس على مربعات الـ 8 ساعات لتلوينها بالأحمر وحساب المجموع تلقائياً
+  document.addEventListener("click", function (e) {
+    const td = e.target.closest("#officialInlinePaper table:last-of-type tbody td");
+    if (!td) return;
+    const cellIdx = td.cellIndex;
+    // الأعمدة من 2 إلى 25 هي مربعات الربع ساعة (24 مربعاً)
+    if (cellIdx >= 2 && cellIdx <= 25) {
+      td.classList.toggle("red-selected");
+      const tr = td.parentElement;
+      const redCount = tr.querySelectorAll("td.red-selected").length;
+      const sumCell = tr.cells[27]; // عمود المجموع
+      if (sumCell) {
+        if (redCount > 0) {
+          const hrs = Math.floor(redCount / 4);
+          const mins = (redCount % 4) * 15;
+          sumCell.textContent = hrs + ":" + (mins === 0 ? "00" : mins);
+          sumCell.style.fontWeight = "bold";
+        } else {
+          sumCell.textContent = "";
+        }
+      }
+    }
+  });
+
+  // 3. فتح الورقة الرسمية تلقائياً داخل صفحة قائد الآلة (leaderView) بدون الحاجة لزر معاينة
+  setInterval(function () {
+    const lv = document.getElementById("leaderView");
+    const lc = document.getElementById("leaderContainer");
+    if (lv && lv.style.display !== "none" && lc && !document.getElementById("leaderEmbeddedReport")) {
+      const wrap = document.createElement("div");
+      wrap.id = "leaderEmbeddedReport";
+      wrap.style.marginTop = "14px";
+      const srBox = document.getElementById("shiftReportContainer");
+      if (srBox) {
+        lc.appendChild(wrap);
+        // نقل حاوية التقرير الرسمي أو رسمها مباشرة داخل قائد الآلة
+        wrap.appendChild(srBox);
+        if (typeof window.renderShiftReportForm === "function") {
+          window.renderShiftReportForm();
+        }
+      }
+    }
+  }, 600);
+})();
