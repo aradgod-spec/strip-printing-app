@@ -51,15 +51,18 @@ function goHomeClean() {
   forceShowScreen("homeView");
 }
 
-function openAdminClean() {
-  const correctPin = (typeof appState !== "undefined" && appState.adminPin) ? appState.adminPin : "1234";
-  if (!window.isAdmin) {
+async function openAdminClean() {
+  if (!window.isAdmin || !adminSessionVerified) {
     const pin = prompt("أدخل الرقم السري للمسؤول:");
-    if (pin !== correctPin) {
-      if (pin !== null) alert("الرقم السري غير صحيح ❌");
+    if (pin === null) return;
+    const ok = await checkServerAdminPin(pin.trim());
+    if (!ok) {
+      alert("❌ الرقم السري غير صحيح!");
       return;
     }
     window.isAdmin = true;
+    isAdmin = true;
+    adminSessionVerified = true;
   }
 
   const roleBtn = document.getElementById("roleBtn");
@@ -70,10 +73,10 @@ function openAdminClean() {
   document.querySelectorAll(".admin-only").forEach(el => { el.classList.remove("hidden"); el.style.display = "block"; });
 
   forceShowScreen("adminPanelView");
-   injectAdminScheduleTools();
+  injectAdminScheduleTools();
   if (typeof renderReports === "function") renderReports();
-  
 }
+
 
 function injectAdminScheduleTools() {
   const panel = document.getElementById("adminPanelView");
@@ -208,6 +211,8 @@ window.openAdminView = openAdminClean;
 window.toggleRole = function() {
   if (window.isAdmin) {
     window.isAdmin = false;
+    isAdmin = false;
+    adminSessionVerified = false;
     const rb = document.getElementById("roleBtn");
     if (rb) rb.innerText = "موظف 🔒";
     const sb = document.getElementById("settingsBtn");
