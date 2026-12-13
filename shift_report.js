@@ -422,3 +422,291 @@ srPrintCss.innerHTML = `
   }
 `;
 document.head.appendChild(srPrintCss);
+// === إضافة عرض الورقة الرسمية الملوّنة داخل الصفحة وفي الطباعة A4 ===
+(function attachOfficialSheetDesign() {
+  const style = document.createElement("style");
+  style.textContent = `
+    .off-scroll { width: 100%; overflow-x: auto; padding: 6px 0; }
+    .off-paper, .off-paper * { box-sizing: border-box !important; font-family: Tahoma, Arial, sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; filter: none !important; }
+    .off-paper { width: 210mm; min-width: 210mm; min-height: 286mm; margin: 0 auto; background: #fff !important; color: #111 !important; padding: 5mm 6mm; border: 1px solid #666; display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; direction: rtl; }
+    .off-paper table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff !important; }
+    .off-paper th, .off-paper td { border: 1px solid #333 !important; text-align: center; vertical-align: middle; padding: 1px 2px; color: #111 !important; overflow: hidden; }
+    .off-paper input { width: 100%; border: none !important; background: transparent !important; color: #111 !important; font-weight: bold; text-align: center; font-size: 8.5px; outline: none; padding: 0; margin: 0; }
+    .c-blue-h { background: #93b0c8 !important; font-weight: bold; }
+    .c-blue-s { background: #6b93b8 !important; font-weight: bold; }
+    .c-olive  { background: #95ad74 !important; font-weight: bold; }
+    .c-grn-l  { background: #c2d6a8 !important; }
+    .c-grn-r  { background: #d6e4c3 !important; }
+    .c-grn-d  { background: #9eb77e !important; }
+    .c-pnk-l  { background: #dfbac8 !important; }
+    .c-pnk-r  { background: #e6c6d2 !important; }
+    .c-blu-r  { background: #c2d4e3 !important; }
+    .c-yel-r  { background: #ece6a8 !important; }
+    .c-gry-l  { background: #d9dde0 !important; }
+    .c-gry-m  { background: #bfc5ca !important; }
+    .c-wht    { background: #ffffff !important; }
+    .off-chk  { display: inline-block; width: 11px; height: 11px; border: 1px solid #111 !important; background: #fff !important; line-height: 10px; font-weight: bold; font-size: 9px; margin: 0 2px; }
+    @media print {
+      @page { size: A4 portrait; margin: 0 !important; }
+      html, body { width: 210mm !important; height: 290mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #fff !important; }
+      body * { visibility: hidden !important; }
+      #officialInlinePaper, #officialInlinePaper * { visibility: visible !important; }
+      #officialInlinePaper { position: fixed !important; inset: 0 !important; width: 210mm !important; height: 286mm !important; margin: 0 !important; padding: 4mm 6mm !important; border: none !important; z-index: 999999 !important; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function mk(tag, css, txt, cls) {
+    const e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (txt !== undefined) e.textContent = txt;
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  window.renderShiftReportForm = function () {
+    const box = document.getElementById("shiftReportContainer");
+    if (!box) return;
+    box.innerHTML = "";
+
+    const mIdx = typeof currentMachine !== "undefined" ? currentMachine : 0;
+    const sIdx = typeof currentShift !== "undefined" ? currentShift : 0;
+
+    const bar = mk("div", "display:flex; flex-wrap:wrap; gap:6px; background:#1e293b; color:#fff; padding:8px; border-radius:8px; margin-bottom:6px; justify-content:space-between; align-items:center;");
+    const selWrap = mk("div", "display:flex; gap:6px;");
+    const mSel = mk("select", "padding:5px; border-radius:5px; font-weight:bold;"); mSel.id = "srMachine";
+    const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+    mList.forEach((n, i) => {
+      const o = mk("option", "", n); o.value = i; mSel.appendChild(o);
+    });
+    const sSel = mk("select", "padding:5px; border-radius:5px; font-weight:bold;"); sSel.id = "srShift";
+    ["صباح A.M", "مساء P.M", "ليل NIGHT"].forEach((n, i) => {
+      const o = mk("option", "", n); o.value = i; sSel.appendChild(o);
+    });
+    mSel.value = mIdx; sSel.value = sIdx;
+    mSel.onchange = sSel.onchange = () => window.autoFillCrew();
+    selWrap.append(mSel, sSel);
+
+    const pBtn = mk("button", "background:#16a34a; color:#fff; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;", "🖨️ حفظ PDF / طباعة (A4)");
+    pBtn.type = "button";
+    pBtn.onclick = () => window.print();
+    bar.append(selWrap, pBtn);
+    box.appendChild(bar);
+
+    const scroll = mk("div", "", "", "off-scroll");
+    const paper = mk("div", "", "", "off-paper"); paper.id = "officialInlinePaper";
+    const topPart = mk("div");
+
+    const hdr = mk("div", "display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;");
+    const rTitle = mk("div");
+    rTitle.append(mk("div", "font-size:15px; font-weight:bold;", "مجمع الملك فهد لطباعة المصحف الشريف"), mk("div", "font-size:9.5px; font-weight:bold;", "دائرة: الإنتاج"));
+    const lVis = mk("div", "display:flex; align-items:center; gap:5px; color:#2e5a36; font-weight:bold;");
+    lVis.append(mk("div", "font-size:9px;", "رؤية VISION 2030"), mk("div", "width:30px; height:30px; border-radius:50%; border:2px dashed #4a7c59; display:flex; align-items:center; justify-content:center; font-size:8px;", "2030"));
+    hdr.append(rTitle, lVis);
+
+    const sub = mk("div", "display:flex; justify-content:space-between; border-top:1px solid #444; padding-top:2px; margin-bottom:2px; font-weight:bold;");
+    sub.append(mk("span", "", "وحدة: الطباعة"), mk("span", "", "رقم العقد: ...................."));
+
+    const tBar = mk("div", "border:1px solid #333; display:flex; justify-content:space-between; padding:2px 8px; font-size:10.5px; margin-bottom:3px;", "", "c-blue-h");
+    const enSpan = mk("span", "", "SHIFT PRODUCTION REPORT - PRINTING"); enSpan.dir = "ltr";
+    tBar.append(mk("span", "", "تقرير إنتاج الوردية - الطباعة"), enSpan);
+    topPart.append(hdr, sub, tBar);
+
+    const g1 = mk("div", "display:flex; gap:4px; margin-bottom:2px;");
+    const edTbl = mk("table", "width:58%;");
+    const edR1 = mk("tr");
+    const thEd1 = mk("th", "height:14px;", "الإصدار Edition", "c-olive"); thEd1.colSpan = 4;
+    const thEd2 = mk("th", "", "تصنيف الإصدار Edition Classification", "c-gry-m"); thEd2.colSpan = 4;
+    edR1.append(thEd1, thEd2);
+    const edR2 = mk("tr", "font-size:7.5px;", "", "c-gry-l");
+    ["كود Code", "نوعه Type", "رقمه No.", "ملزمة Sig.", "وقف", "تسويق", "حجاج", "بدون تحديد"].forEach(t => edR2.appendChild(mk("td", "", t)));
+    const edR3 = mk("tr");
+    ["srEdCode", "srEdType", "srEdNo", "srEdSig", "", "", "", ""].forEach(id => {
+      const td = mk("td", "height:18px;", "", "c-wht");
+      const inp = mk("input"); if (id) inp.id = id;
+      td.appendChild(inp); edR3.appendChild(td);
+    });
+    edTbl.append(edR1, edR2, edR3);
+
+    const dtTbl = mk("table", "width:42%;");
+    const dtR1 = mk("tr"); const thYr = mk("th", "height:14px;", "السنة", "c-olive"); thYr.colSpan = 2; dtR1.appendChild(thYr);
+    dtTbl.appendChild(dtR1);
+    const dtRows = [
+      { ar: "اليوم", en: "DAY", id: "srDay", val: new Date().toLocaleDateString("ar-SA", { weekday: "long" }), cls: "c-wht" },
+      { ar: "التاريخ", en: "DATE", id: "srDate", val: new Date().toISOString().slice(0, 10), cls: "c-grn-l" },
+      { ar: "السرعة", en: "SPEED", id: "srSpeed", val: "", cls: "c-wht" }
+    ];
+    dtRows.forEach(r => {
+      const tr = mk("tr", "", "", r.cls);
+      tr.appendChild(mk("td", "width:30%; font-weight:bold; height:16px;", r.ar, r.cls === "c-grn-l" ? "c-grn-l" : "c-gry-l"));
+      const td2 = mk("td", "display:flex; justify-content:space-between; align-items:center; border:none;", "", r.cls);
+      const inp = mk("input", "width:70%;"); inp.id = r.id; inp.value = r.val;
+      td2.append(inp, mk("span", "font-weight:bold; padding-left:4px;", r.en));
+      const wrapTd = mk("td", "", "", r.cls); wrapTd.appendChild(td2);
+      tr.appendChild(wrapTd); dtTbl.appendChild(tr);
+    });
+    g1.append(edTbl, dtTbl);
+    topPart.appendChild(g1);
+
+    const shTbl = mk("table", "margin-bottom:3px;");
+    const shTr = mk("tr", "font-weight:bold; font-size:8.5px; height:17px;", "", "c-gry-l");
+    shTr.appendChild(mk("td", "width:10%;", "الوردية:"));
+    ["صباح A.M", "مساء P.M", "ليل NIGHT"].forEach((lbl, idx) => {
+      const td = mk("td", "width:16%;");
+      const sp = mk("span", "", "", "off-chk"); sp.id = "offChk" + idx;
+      td.append(document.createTextNode(lbl + " "), sp);
+      shTr.appendChild(td);
+    });
+    shTr.appendChild(mk("td", "width:14%;", "الآلة :SHIFT"));
+    const mTd = mk("td", "width:28%; font-weight:bold;", "", "c-wht");
+    const mLbl = mk("span", "color:#1e3a8a;"); mLbl.id = "offMachLbl";
+    mTd.append(mLbl, mk("span", "float:left; padding-left:4px;", "MACHINE"));
+    shTr.appendChild(mTd);
+    shTbl.appendChild(shTr);
+    topPart.appendChild(shTbl);
+
+    const g2 = mk("div", "display:flex; gap:4px; margin-bottom:3px;");
+    const wTbl = mk("table", "width:58%;");
+    const wHd = mk("tr", "font-size:8px;", "", "c-blue-s");
+    const wCols = [{ t: "NO", w: "8%" }, { t: "الاسم NAME", w: "48%" }, { t: "الزمن TIME", w: "22%" }, { t: "رقم الكمبيوتر COMP.NO", w: "22%" }];
+    wCols.forEach(c => wHd.appendChild(mk("th", "width:" + c.w + "; height:18px;", c.t)));
+    const wBd = mk("tbody"); wBd.id = "offCrewBody";
+    wTbl.append(wHd, wBd);
+
+    const cntCol = mk("div", "width:42%; display:flex; flex-direction:column; gap:2px;");
+    const cntList = [
+      { ar: "العداد عند بداية الوردية", en: "START SHIFT COUNTER", id: "srStart", cls: "c-grn-l", isInp: true },
+      { ar: "العداد عند نهاية الوردية", en: "END SHIFT COUNTER", id: "srEnd", cls: "c-grn-l", isInp: true },
+      { ar: "إجمالي عدد الملازم المطبوعة", en: "TOTAL PRINTED SIG", id: "srTotal", cls: "c-grn-l", isInp: false },
+      { ar: "الملازم السليمة", en: "GOOD SIG", id: "srGood", cls: "c-grn-l", isInp: false },
+      { ar: "الملازم التالفة", en: "WASTE SIG", id: "srWaste", cls: "c-pnk-l", isInp: true }
+    ];
+    cntList.forEach(c => {
+      const b = mk("div", "border:1px solid #333; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:bold; font-size:8.5px;", "", c.cls);
+      const row1 = mk("div", "display:flex; align-items:center; gap:4px;");
+      row1.appendChild(mk("span", "", c.ar));
+      if (c.isInp) {
+        const inp = mk("input", "width:65px; border-bottom:1px solid #333 !important; color:#1e3a8a !important;");
+        inp.type = "number"; inp.id = c.id; inp.placeholder = "0";
+        inp.oninput = () => window.calcShiftSigs();
+        row1.appendChild(inp);
+      } else {
+        const sp = mk("span", "color:#15803d;", "0"); sp.id = c.id;
+        row1.appendChild(sp);
+      }
+      b.append(row1, mk("div", "font-size:7.5px;", c.en));
+      cntCol.appendChild(b);
+    });
+    g2.append(wTbl, cntCol);
+    topPart.appendChild(g2);
+
+    const opTbl = mk("table");
+    const opH1 = mk("tr", "font-size:7px;", "", "c-gry-m");
+    const thT = mk("th", "width:25%;", "الوقت TIME"); thT.colSpan = 2; opH1.appendChild(thT);
+    for (let h = 1; h <= 8; h++) { const th = mk("th", "", String(h)); th.colSpan = 3; opH1.appendChild(th); }
+    const thW = mk("th", "width:5.5%;", "التالف"); thW.rowSpan = 2;
+    const thM = mk("th", "width:6.5%;", "المجموع"); thM.rowSpan = 2;
+    opH1.append(thW, thM);
+
+    const opH2 = mk("tr", "font-size:6.5px;", "", "c-gry-l");
+    opH2.appendChild(mk("th", "width:12.5%;", "البيان"), mk("th", "width:12.5%;", "Operation"));
+    for (let h = 1; h <= 8; h++) {
+      ["15", "30", "45"].forEach(mn => opH2.appendChild(mk("th", "", mn)));
+    }
+    opTbl.append(opH1, opH2);
+
+    const rowClss = ["c-grn-d", "c-gry-l", "c-blu-r", "c-grn-r", "c-gry-l", "c-grn-r", "c-grn-d", "c-yel-r", "c-grn-d", "c-pnk-r", "c-blue-s", "c-grn-r", "c-gry-l", "c-grn-r", "c-yel-r", "c-grn-r", "c-grn-d"];
+    const fullReasons = stopReasons.concat([{ ar: "أخرى", en: "Others" }]).slice(0, 17);
+    fullReasons.forEach((st, rIdx) => {
+      const cls = rowClss[rIdx] || "c-grn-r";
+      const tr = mk("tr");
+      tr.append(mk("td", "text-align:right; padding-right:4px; font-weight:bold; font-size:7.5px; height:13px;", st.ar, cls), mk("td", "text-align:left; padding-left:4px; font-weight:bold; font-size:7px;", st.en, cls));
+      for (let q = 0; q < 24; q++) {
+        const td = mk("td", "cursor:pointer; height:13px;", "", cls);
+        td.onclick = () => { td.style.background = td.style.background ? "" : "#dc2626"; };
+        tr.appendChild(td);
+      }
+      tr.append(mk("td", "", "", cls), mk("td", "", "", cls));
+      opTbl.appendChild(tr);
+    });
+    const opFt = mk("tr", "font-weight:bold; font-size:8px;", "", "c-gry-m");
+    const tdSum = mk("td", "text-align:left; padding-left:10px;", "المجموع"); tdSum.colSpan = 26;
+    opFt.append(tdSum, mk("td", "", ""), mk("td", "", ""));
+    opTbl.appendChild(opFt);
+    topPart.appendChild(opTbl);
+    paper.appendChild(topPart);
+
+    const botPart = mk("div");
+    botPart.appendChild(mk("div", "border:1px solid #333; border-bottom:none; text-align:center; padding:2px; margin-top:3px; font-size:9.5px;", "ملاحظات REMARKS", "c-blue-h"));
+    const remTbl = mk("table");
+    const remR1 = mk("tr"); const remTd = mk("td", "height:22px;", "", "c-gry-l");
+    const remInp = mk("input", "text-align:right; padding:0 6px; font-size:8px;"); remInp.id = "srRemarks";
+    remTd.appendChild(remInp); remR1.appendChild(remTd);
+    const remR2 = mk("tr"); remR2.appendChild(mk("td", "height:12px;", "", "c-gry-l"));
+    remTbl.append(remR1, remR2);
+    botPart.appendChild(remTbl);
+
+    const sigs = mk("div", "display:flex; justify-content:space-between; margin-top:8px; padding:0 15px; font-weight:bold; font-size:10px;");
+    sigs.append(mk("div", "", "قائد الآلة   Operator"), mk("div", "", "رئيس القسم   Section Head"), mk("div", "", "رئيس وحدة الطباعة   Printing Unit Manager"));
+    botPart.appendChild(sigs);
+    paper.appendChild(botPart);
+    scroll.appendChild(paper);
+    box.appendChild(scroll);
+
+    const lockBox = mk("div", "background:#fef3c7; border:1.5px solid #f59e0b; border-radius:8px; padding:8px; margin-top:8px;");
+    const dSel = mk("select", "width:100%; padding:5px; margin-bottom:6px; border-radius:5px;"); dSel.id = "srTargetDest";
+    const destOpts = [
+      { v: "all", t: "📢 الجميع (المسؤول + وحدة التغذية + التقارير اليومية)" },
+      { v: "admin", t: "👑 المسؤول فقط" },
+      { v: "feeder", t: "🔄 وحدة التغذية فقط" },
+      { v: "reports", t: "📝 التقارير اليومية فقط" }
+    ];
+    destOpts.forEach(opt => {
+      const o = mk("option", "", opt.t); o.value = opt.v; dSel.appendChild(o);
+    });
+    const dBtn = mk("button", "width:100%; background:#b45309; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer;", "📤 إرسال التقرير الآن (مقفل للقراءة فقط 🔒)");
+    dBtn.onclick = () => dispatchLockedShiftReport();
+    lockBox.append(dSel, dBtn);
+    box.appendChild(lockBox);
+
+    window.autoFillCrew();
+  };
+
+  window.autoFillCrew = function () {
+    const mIdx = +document.getElementById("srMachine").value;
+    const sIdx = +document.getElementById("srShift").value;
+    const machines = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+    const lbl = document.getElementById("offMachLbl"); if (lbl) lbl.textContent = machines[mIdx] || "";
+        const shiftIndices = new Array(0, 1, 2);
+
+    shiftIndices.forEach(i => { const c = document.getElementById("offChk" + i); if (c) c.textContent = i === sIdx ? "✔" : ""; });
+
+    let crew = new Array();
+    if (typeof getCrewListForMachineShift === "function") {
+      crew = getCrewListForMachineShift(mIdx, sIdx).filter(w => w.present);
+    } else if (typeof appState !== "undefined" && appState.schedule) {
+      ["op1", "asst", "daily", "sticker"].forEach(k => {
+        const list = appState.schedule["m" + mIdx + "_s" + sIdx + "_" + k] || new Array();
+        list.forEach(e => crew.push({ name: e.name, comp: e.comp, hours: "8 ساعات" }));
+      });
+    }
+
+    const tbody = document.getElementById("offCrewBody");
+    if (tbody) {
+      tbody.innerHTML = "";
+      for (let i = 0; i < 12; i++) {
+        const w = crew[i] || { name: "", comp: "", hours: "" };
+        const tr = mk("tr");
+        tr.appendChild(mk("td", "height:13.5px; font-size:8px;", String(i + 1), "c-olive"));
+        [w.name, w.hours || "", w.comp].forEach(val => {
+          const td = mk("td", "", "", "c-wht");
+          const inp = mk("input", "font-size:8px;"); inp.value = val;
+          td.appendChild(inp); tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+    }
+    const rem = document.getElementById("srRemarks");
+    if (rem && crew.length) rem.value = "دوام الطاقم: " + crew.map(w => w.name + " (" + (w.hours || "8 ساعات") + ")").join(" - ");
+  };
+})();
