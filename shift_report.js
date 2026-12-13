@@ -422,19 +422,39 @@ srPrintCss.innerHTML = `
   }
 `;
 document.head.appendChild(srPrintCss);
-// === إضافة عرض الورقة الرسمية الملوّنة داخل الصفحة وفي الطباعة A4 ===
-(function attachOfficialSheetDesign() {
-  const style = document.createElement("style");
-  style.textContent = `
-    .off-scroll { width: 100%; overflow-x: auto; padding: 6px 0; }
-    .off-paper, .off-paper * { box-sizing: border-box !important; font-family: Tahoma, Arial, sans-serif !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; filter: none !important; }
-    .off-paper { width: 210mm; min-width: 210mm; min-height: 286mm; margin: 0 auto; background: #fff !important; color: #111 !important; padding: 5mm 6mm; border: 1px solid #666; display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; direction: rtl; }
-    .off-paper table { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff !important; }
-    .off-paper th, .off-paper td { border: 1px solid #333 !important; text-align: center; vertical-align: middle; padding: 1px 2px; color: #111 !important; overflow: hidden; }
-    .off-paper input { width: 100%; border: none !important; background: transparent !important; color: #111 !important; font-weight: bold; text-align: center; font-size: 8.5px; outline: none; padding: 0; margin: 0; }
-    .c-blue-h { background: #93b0c8 !important; font-weight: bold; }
-    .c-blue-s { background: #6b93b8 !important; font-weight: bold; }
-    .c-olive  { background: #95ad74 !important; font-weight: bold; }
+  // === النسخة النهائية المتكاملة: الورقة الرسمية الملوّنة ===
+(function initCompleteOfficialReport() {
+  const css = document.createElement("style");
+  css.textContent = `
+    .off-wrap { width: 100%; overflow-x: auto; background: #e2e8f0; padding: 6px; border-radius: 8px; }
+    #officialInlinePaper, #officialInlinePaper * {
+      box-sizing: border-box !important; font-family: Tahoma, Arial, sans-serif !important;
+      -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+      filter: none !important; border-radius: 0 !important; box-shadow: none !important;
+    }
+    #officialInlinePaper {
+      width: 210mm !important; min-width: 210mm !important; height: 288mm !important;
+      margin: 0 auto !important; background: #ffffff !important; color: #111111 !important;
+      padding: 4mm 5mm !important; border: 1px solid #333 !important;
+      display: flex !important; flex-direction: column !important; justify-content: space-between !important;
+      font-size: 9px !important; direction: rtl !important;
+    }
+    #officialInlinePaper table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; background: #ffffff !important; margin: 0 !important; }
+    #officialInlinePaper th, #officialInlinePaper td {
+      border: 1px solid #333333 !important; text-align: center !important; vertical-align: middle !important;
+      padding: 1px 2px !important; color: #111111 !important; overflow: hidden !important;
+    }
+    #officialInlinePaper input {
+      width: 100% !important; height: 100% !important; min-height: 14px !important;
+      border: none !important; background: transparent !important; color: #111111 !important;
+      font-weight: bold !important; text-align: center !important; font-size: 8.5px !important;
+      padding: 0 2px !important; margin: 0 !important; outline: none !important;
+      pointer-events: auto !important; user-select: text !important; -webkit-user-select: text !important;
+    }
+    #officialInlinePaper input:focus { background: #fef9c3 !important; }
+    .c-blue-h { background: #93b0c8 !important; font-weight: bold !important; }
+    .c-blue-s { background: #6b93b8 !important; font-weight: bold !important; }
+    .c-olive  { background: #95ad74 !important; font-weight: bold !important; }
     .c-grn-l  { background: #c2d6a8 !important; }
     .c-grn-r  { background: #d6e4c3 !important; }
     .c-grn-d  { background: #9eb77e !important; }
@@ -446,26 +466,31 @@ document.head.appendChild(srPrintCss);
     .c-gry-m  { background: #bfc5ca !important; }
     .c-wht    { background: #ffffff !important; }
     .off-chk  { display: inline-block; width: 11px; height: 11px; border: 1px solid #111 !important; background: #fff !important; line-height: 10px; font-weight: bold; font-size: 9px; margin: 0 2px; }
+    #officialInlinePaper td.q-red-on { background-color: #dc2626 !important; background: #dc2626 !important; color: #ffffff !important; }
+    @media screen and (max-width: 820px) { #officialInlinePaper { zoom: 0.46; } }
     @media print {
-      @page { size: A4 portrait; margin: 0 !important; }
-      html, body { width: 210mm !important; height: 290mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #fff !important; }
+      @page { size: A4 portrait; margin: 0mm !important; }
+      html, body { width: 210mm !important; height: 297mm !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #fff !important; }
       body * { visibility: hidden !important; }
       #officialInlinePaper, #officialInlinePaper * { visibility: visible !important; }
-      #officialInlinePaper { position: fixed !important; inset: 0 !important; width: 210mm !important; height: 286mm !important; margin: 0 !important; padding: 4mm 6mm !important; border: none !important; z-index: 999999 !important; }
+      #officialInlinePaper {
+        zoom: 1 !important; position: fixed !important; inset: 0 !important;
+        width: 210mm !important; height: 296mm !important; margin: 0 !important; padding: 4mm 5mm !important; border: none !important; z-index: 999999 !important;
+      }
     }
   `;
-  document.head.appendChild(style);
+  document.head.appendChild(css);
 
-  function mk(tag, css, txt, cls) {
+  function mk(tag, cssTxt, txt, cls) {
     const e = document.createElement(tag);
-    if (css) e.style.cssText = css;
+    if (cssTxt) e.style.cssText = cssTxt;
     if (txt !== undefined) e.textContent = txt;
     if (cls) e.className = cls;
     return e;
   }
 
-  window.renderShiftReportForm = function () {
-    const box = document.getElementById("shiftReportContainer");
+  window.renderShiftReportForm = function (customHost) {
+    const box = customHost || document.getElementById("shiftReportContainer");
     if (!box) return;
     box.innerHTML = "";
 
@@ -474,34 +499,31 @@ document.head.appendChild(srPrintCss);
 
     const bar = mk("div", "display:flex; flex-wrap:wrap; gap:6px; background:#1e293b; color:#fff; padding:8px; border-radius:8px; margin-bottom:6px; justify-content:space-between; align-items:center;");
     const selWrap = mk("div", "display:flex; gap:6px;");
-    const mSel = mk("select", "padding:5px; border-radius:5px; font-weight:bold;"); mSel.id = "srMachine";
+    const mSel = mk("select", "padding:5px; border-radius:5px; font-weight:bold; background:#fff; color:#111;"); mSel.id = "srMachine";
     const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-    mList.forEach((n, i) => {
-      const o = mk("option", "", n); o.value = i; mSel.appendChild(o);
-    });
-    const sSel = mk("select", "padding:5px; border-radius:5px; font-weight:bold;"); sSel.id = "srShift";
-    ["صباح A.M", "مساء P.M", "ليل NIGHT"].forEach((n, i) => {
-      const o = mk("option", "", n); o.value = i; sSel.appendChild(o);
-    });
+    mList.forEach((n, i) => { const o = mk("option", "", n); o.value = i; mSel.appendChild(o); });
+
+    const sSel = mk("select", "padding:5px; border-radius:5px; font-weight:bold; background:#fff; color:#111;"); sSel.id = "srShift";
+    ["صباح A.M", "مساء P.M", "ليل NIGHT"].forEach((n, i) => { const o = mk("option", "", n); o.value = i; sSel.appendChild(o); });
     mSel.value = mIdx; sSel.value = sIdx;
     mSel.onchange = sSel.onchange = () => window.autoFillCrew();
     selWrap.append(mSel, sSel);
 
-    const pBtn = mk("button", "background:#16a34a; color:#fff; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;", "🖨️ حفظ PDF / طباعة (A4)");
+    const pBtn = mk("button", "background:#16a34a; color:#fff; border:none; padding:6px 12px; border-radius:5px; font-weight:bold; cursor:pointer;", "🖨️ حفظ PDF (A4)");
     pBtn.type = "button";
     pBtn.onclick = () => window.print();
     bar.append(selWrap, pBtn);
     box.appendChild(bar);
 
-    const scroll = mk("div", "", "", "off-scroll");
-    const paper = mk("div", "", "", "off-paper"); paper.id = "officialInlinePaper";
+    const wrap = mk("div", "", "", "off-wrap");
+    const paper = mk("div"); paper.id = "officialInlinePaper";
     const topPart = mk("div");
 
     const hdr = mk("div", "display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;");
     const rTitle = mk("div");
     rTitle.append(mk("div", "font-size:15px; font-weight:bold;", "مجمع الملك فهد لطباعة المصحف الشريف"), mk("div", "font-size:9.5px; font-weight:bold;", "دائرة: الإنتاج"));
     const lVis = mk("div", "display:flex; align-items:center; gap:5px; color:#2e5a36; font-weight:bold;");
-    lVis.append(mk("div", "font-size:9px;", "رؤية VISION 2030"), mk("div", "width:30px; height:30px; border-radius:50%; border:2px dashed #4a7c59; display:flex; align-items:center; justify-content:center; font-size:8px;", "2030"));
+    lVis.append(mk("div", "font-size:9px;", "رؤية VISION 2030"), mk("div", "width:30px; height:30px; border-radius:50% !important; border:2px dashed #4a7c59; display:flex; align-items:center; justify-content:center; font-size:8px;", "2030"));
     hdr.append(rTitle, lVis);
 
     const sub = mk("div", "display:flex; justify-content:space-between; border-top:1px solid #444; padding-top:2px; margin-bottom:2px; font-weight:bold;");
@@ -513,7 +535,7 @@ document.head.appendChild(srPrintCss);
     topPart.append(hdr, sub, tBar);
 
     const g1 = mk("div", "display:flex; gap:4px; margin-bottom:2px;");
-    const edTbl = mk("table", "width:58%;");
+    const edTbl = mk("table", "width:58% !important;");
     const edR1 = mk("tr");
     const thEd1 = mk("th", "height:14px;", "الإصدار Edition", "c-olive"); thEd1.colSpan = 4;
     const thEd2 = mk("th", "", "تصنيف الإصدار Edition Classification", "c-gry-m"); thEd2.colSpan = 4;
@@ -528,7 +550,7 @@ document.head.appendChild(srPrintCss);
     });
     edTbl.append(edR1, edR2, edR3);
 
-    const dtTbl = mk("table", "width:42%;");
+    const dtTbl = mk("table", "width:42% !important;");
     const dtR1 = mk("tr"); const thYr = mk("th", "height:14px;", "السنة", "c-olive"); thYr.colSpan = 2; dtR1.appendChild(thYr);
     dtTbl.appendChild(dtR1);
     const dtRows = [
@@ -539,16 +561,16 @@ document.head.appendChild(srPrintCss);
     dtRows.forEach(r => {
       const tr = mk("tr", "", "", r.cls);
       tr.appendChild(mk("td", "width:30%; font-weight:bold; height:16px;", r.ar, r.cls === "c-grn-l" ? "c-grn-l" : "c-gry-l"));
-      const td2 = mk("td", "display:flex; justify-content:space-between; align-items:center; border:none;", "", r.cls);
-      const inp = mk("input", "width:70%;"); inp.id = r.id; inp.value = r.val;
-      td2.append(inp, mk("span", "font-weight:bold; padding-left:4px;", r.en));
-      const wrapTd = mk("td", "", "", r.cls); wrapTd.appendChild(td2);
-      tr.appendChild(wrapTd); dtTbl.appendChild(tr);
+      const wrapTd = mk("td", "", "", r.cls);
+      const inner = mk("div", "display:flex; justify-content:space-between; align-items:center;");
+      const inp = mk("input", "width:70% !important;"); inp.id = r.id; inp.value = r.val;
+      inner.append(inp, mk("span", "font-weight:bold; padding-left:4px;", r.en));
+      wrapTd.appendChild(inner); tr.appendChild(wrapTd); dtTbl.appendChild(tr);
     });
     g1.append(edTbl, dtTbl);
     topPart.appendChild(g1);
 
-    const shTbl = mk("table", "margin-bottom:3px;");
+    const shTbl = mk("table", "margin-bottom:3px !important;");
     const shTr = mk("tr", "font-weight:bold; font-size:8.5px; height:17px;", "", "c-gry-l");
     shTr.appendChild(mk("td", "width:10%;", "الوردية:"));
     ["صباح A.M", "مساء P.M", "ليل NIGHT"].forEach((lbl, idx) => {
@@ -566,7 +588,7 @@ document.head.appendChild(srPrintCss);
     topPart.appendChild(shTbl);
 
     const g2 = mk("div", "display:flex; gap:4px; margin-bottom:3px;");
-    const wTbl = mk("table", "width:58%;");
+    const wTbl = mk("table", "width:58% !important;");
     const wHd = mk("tr", "font-size:8px;", "", "c-blue-s");
     const wCols = [{ t: "NO", w: "8%" }, { t: "الاسم NAME", w: "48%" }, { t: "الزمن TIME", w: "22%" }, { t: "رقم الكمبيوتر COMP.NO", w: "22%" }];
     wCols.forEach(c => wHd.appendChild(mk("th", "width:" + c.w + "; height:18px;", c.t)));
@@ -586,7 +608,7 @@ document.head.appendChild(srPrintCss);
       const row1 = mk("div", "display:flex; align-items:center; gap:4px;");
       row1.appendChild(mk("span", "", c.ar));
       if (c.isInp) {
-        const inp = mk("input", "width:65px; border-bottom:1px solid #333 !important; color:#1e3a8a !important;");
+        const inp = mk("input", "width:70px !important; border-bottom:1px solid #333 !important; color:#1e3a8a !important;");
         inp.type = "number"; inp.id = c.id; inp.placeholder = "0";
         inp.oninput = () => window.calcShiftSigs();
         row1.appendChild(inp);
@@ -600,7 +622,7 @@ document.head.appendChild(srPrintCss);
     g2.append(wTbl, cntCol);
     topPart.appendChild(g2);
 
-    const opTbl = mk("table");
+    const opTbl = mk("table"); opTbl.id = "officialOpsGrid";
     const opH1 = mk("tr", "font-size:7px;", "", "c-gry-m");
     const thT = mk("th", "width:25%;", "الوقت TIME"); thT.colSpan = 2; opH1.appendChild(thT);
     for (let h = 1; h <= 8; h++) { const th = mk("th", "", String(h)); th.colSpan = 3; opH1.appendChild(th); }
@@ -620,13 +642,20 @@ document.head.appendChild(srPrintCss);
     fullReasons.forEach((st, rIdx) => {
       const cls = rowClss[rIdx] || "c-grn-r";
       const tr = mk("tr");
-      tr.append(mk("td", "text-align:right; padding-right:4px; font-weight:bold; font-size:7.5px; height:13px;", st.ar, cls), mk("td", "text-align:left; padding-left:4px; font-weight:bold; font-size:7px;", st.en, cls));
+      tr.append(mk("td", "text-align:right; padding-right:4px; font-weight:bold; font-size:7.5px; height:13.5px;", st.ar, cls), mk("td", "text-align:left; padding-left:4px; font-weight:bold; font-size:7px;", st.en, cls));
       for (let q = 0; q < 24; q++) {
-        const td = mk("td", "cursor:pointer; height:13px;", "", cls);
-        td.onclick = () => { td.style.background = td.style.background ? "" : "#dc2626"; };
+        const td = mk("td", "cursor:pointer; height:13.5px;", "", cls);
+        td.onclick = function () {
+          this.classList.toggle("q-red-on");
+          let cnt = 0;
+          for (let c = 2; c <= 25; c++) if (tr.cells[c].classList.contains("q-red-on")) cnt++;
+          const sumTd = tr.cells[27];
+          if (sumTd) sumTd.textContent = cnt > 0 ? (Math.floor(cnt / 4) + ":" + ((cnt % 4) * 15 || "00")) : "";
+        };
         tr.appendChild(td);
       }
-      tr.append(mk("td", "", "", cls), mk("td", "", "", cls));
+      const wTd = mk("td", "", "", cls); wTd.appendChild(mk("input", "font-size:7px;"));
+      tr.append(wTd, mk("td", "font-weight:bold; font-size:7.5px;", "", cls));
       opTbl.appendChild(tr);
     });
     const opFt = mk("tr", "font-weight:bold; font-size:8px;", "", "c-gry-m");
@@ -640,7 +669,7 @@ document.head.appendChild(srPrintCss);
     botPart.appendChild(mk("div", "border:1px solid #333; border-bottom:none; text-align:center; padding:2px; margin-top:3px; font-size:9.5px;", "ملاحظات REMARKS", "c-blue-h"));
     const remTbl = mk("table");
     const remR1 = mk("tr"); const remTd = mk("td", "height:22px;", "", "c-gry-l");
-    const remInp = mk("input", "text-align:right; padding:0 6px; font-size:8px;"); remInp.id = "srRemarks";
+    const remInp = mk("input", "text-align:right !important; padding:0 6px !important; font-size:8px !important;"); remInp.id = "srRemarks";
     remTd.appendChild(remInp); remR1.appendChild(remTd);
     const remR2 = mk("tr"); remR2.appendChild(mk("td", "height:12px;", "", "c-gry-l"));
     remTbl.append(remR1, remR2);
@@ -650,11 +679,11 @@ document.head.appendChild(srPrintCss);
     sigs.append(mk("div", "", "قائد الآلة   Operator"), mk("div", "", "رئيس القسم   Section Head"), mk("div", "", "رئيس وحدة الطباعة   Printing Unit Manager"));
     botPart.appendChild(sigs);
     paper.appendChild(botPart);
-    scroll.appendChild(paper);
-    box.appendChild(scroll);
+    wrap.appendChild(paper);
+    box.appendChild(wrap);
 
     const lockBox = mk("div", "background:#fef3c7; border:1.5px solid #f59e0b; border-radius:8px; padding:8px; margin-top:8px;");
-    const dSel = mk("select", "width:100%; padding:5px; margin-bottom:6px; border-radius:5px;"); dSel.id = "srTargetDest";
+    const dSel = mk("select", "width:100%; padding:5px; margin-bottom:6px; border-radius:5px; background:#fff; color:#111;"); dSel.id = "srTargetDest";
     const destOpts = [
       { v: "all", t: "📢 الجميع (المسؤول + وحدة التغذية + التقارير اليومية)" },
       { v: "admin", t: "👑 المسؤول فقط" },
@@ -677,9 +706,8 @@ document.head.appendChild(srPrintCss);
     const sIdx = +document.getElementById("srShift").value;
     const machines = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
     const lbl = document.getElementById("offMachLbl"); if (lbl) lbl.textContent = machines[mIdx] || "";
-        const shiftIndices = new Array(0, 1, 2);
-
-    shiftIndices.forEach(i => { const c = document.getElementById("offChk" + i); if (c) c.textContent = i === sIdx ? "✔" : ""; });
+    const shiftsArr = new Array(0, 1, 2);
+    shiftsArr.forEach(i => { const c = document.getElementById("offChk" + i); if (c) c.textContent = i === sIdx ? "✔" : ""; });
 
     let crew = new Array();
     if (typeof getCrewListForMachineShift === "function") {
@@ -709,132 +737,24 @@ document.head.appendChild(srPrintCss);
     const rem = document.getElementById("srRemarks");
     if (rem && crew.length) rem.value = "دوام الطاقم: " + crew.map(w => w.name + " (" + (w.hours || "8 ساعات") + ")").join(" - ");
   };
-})();
-// === 1. تفعيل تلوين مربعات الـ 8 ساعات بالأحمر وحساب المجموع + ملء صفحة A4 + الفتح التلقائي في قائد الآلة ===
-(function enhanceOfficialPaper() {
-  // 1. ضبط ملء صفحة A4 بالكامل بدون هوامش زائدة عند الطباعة
-  const fullA4Style = document.createElement("style");
-  fullA4Style.textContent = `
-    .red-selected { background-color: #dc2626 !important; color: #ffffff !important; }
-    @media print {
-      @page { size: A4 portrait; margin: 0mm !important; }
-      html, body {
-        width: 210mm !important; height: 297mm !important;
-        margin: 0 !important; padding: 0 !important; overflow: hidden !important;
-      }
-      #officialInlinePaper {
-        position: fixed !important; top: 0 !important; left: 0 !important;
-        width: 210mm !important; height: 297mm !important; min-height: 297mm !important;
-        margin: 0 !important; padding: 3mm 4mm !important; border: none !important;
-      }
-    }
-  `;
-  document.head.appendChild(fullA4Style);
 
-  // 2. تفعيل اللمس على مربعات الـ 8 ساعات لتلوينها بالأحمر وحساب المجموع تلقائياً
-  document.addEventListener("click", function (e) {
-    const td = e.target.closest("#officialInlinePaper table:last-of-type tbody td");
-    if (!td) return;
-    const cellIdx = td.cellIndex;
-    // الأعمدة من 2 إلى 25 هي مربعات الربع ساعة (24 مربعاً)
-    if (cellIdx >= 2 && cellIdx <= 25) {
-      td.classList.toggle("red-selected");
-      const tr = td.parentElement;
-      const redCount = tr.querySelectorAll("td.red-selected").length;
-      const sumCell = tr.cells[27]; // عمود المجموع
-      if (sumCell) {
-        if (redCount > 0) {
-          const hrs = Math.floor(redCount / 4);
-          const mins = (redCount % 4) * 15;
-          sumCell.textContent = hrs + ":" + (mins === 0 ? "00" : mins);
-          sumCell.style.fontWeight = "bold";
-        } else {
-          sumCell.textContent = "";
-        }
-      }
-    }
-  });
-  // 3. فتح الورقة الرسمية تلقائياً داخل صفحة قائد الآلة (leaderView) دون إخفائها من الشاشة الرئيسية
+  window.saveAndPrintShiftReport = function () { window.print(); };
+
   setInterval(function () {
     const lv = document.getElementById("leaderView");
     const lc = document.getElementById("leaderContainer");
     const srView = document.getElementById("shiftReportView");
     const srBox = document.getElementById("shiftReportContainer");
 
-    // إذا فتح المستخدم شاشة التقرير الرئيسية، تأكد أن الحاوية بداخلها وتُعرض
     if (srView && srView.style.display !== "none" && srBox) {
       if (!srView.contains(srBox)) srView.appendChild(srBox);
-      if (!srBox.innerHTML.trim() && typeof window.renderShiftReportForm === "function") {
-        window.renderShiftReportForm();
-      }
-    }
-
-    // إذا فتح المستخدم شاشة قائد الآلة، اعرض الورقة الرسمية في أسفلها مباشرة
-    if (lv && lv.style.display !== "none" && lc && srBox) {
+      if (!document.getElementById("officialInlinePaper")) window.renderShiftReportForm(srBox);
+    } else if (lv && lv.style.display !== "none" && lc && srBox) {
       if (!lc.contains(srBox)) {
         lc.appendChild(srBox);
-        if (typeof window.renderShiftReportForm === "function") {
-          window.renderShiftReportForm();
-        }
+        window.renderShiftReportForm(srBox);
       }
     }
   }, 500);
 })();
-
-// === إصلاح اللمس على مربعات الربع ساعة وتفعيل الكتابة في كافة خانات الورقة ===
-(function fixPaperInputsAndGrid() {
-  const fixCss = document.createElement("style");
-  fixCss.textContent = `
-    #officialInlinePaper td.q-cell-active {
-      background-color: #dc2626 !important;
-      background: #dc2626 !important;
-      color: #ffffff !important;
-    }
-    #officialInlinePaper input {
-      pointer-events: auto !important;
-      user-select: text !important;
-      -webkit-user-select: text !important;
-      min-height: 16px !important;
-      cursor: text !important;
-      background: rgba(255,255,255,0.4) !important;
-    }
-  `;
-  document.head.appendChild(fixCss);
-
-  document.addEventListener("click", function (e) {
-    const paper = document.getElementById("officialInlinePaper");
-    if (!paper || !paper.contains(e.target)) return;
-
-    // تفعيل الكتابة عند لمس أي خلية تحتوي على حقل إدخال
-    const tdOrBox = e.target.closest("td, div");
-    if (tdOrBox) {
-      const inp = tdOrBox.querySelector("input");
-      if (inp && e.target !== inp) {
-        inp.focus();
-        return;
-      }
-    }
-
-    // تلوين مربعات الوقت بالأحمر وحساب الساعات
-    const td = e.target.closest("td");
-    if (!td) return;
-    const tr = td.parentElement;
-    if (tr && tr.cells && tr.cells.length === 28) {
-      const idx = td.cellIndex;
-      if (idx >= 2 && idx <= 25) {
-        td.classList.toggle("q-cell-active");
-        let rowQ = 0;
-        for (let c = 2; c <= 25; c++) {
-          if (tr.cells[c].classList.contains("q-cell-active")) rowQ++;
-        }
-        const sumCell = tr.cells[27];
-        if (sumCell) {
-          const h = Math.floor(rowQ / 4);
-          const m = (rowQ % 4) * 15;
-          sumCell.textContent = rowQ > 0 ? (h + ":" + (m === 0 ? "00" : m)) : "";
-          sumCell.style.fontWeight = "bold";
-        }
-      }
-    }
-  });
-})();
+        
