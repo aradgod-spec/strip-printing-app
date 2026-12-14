@@ -1119,6 +1119,28 @@ setInterval(function () {
   `;
   document.head.appendChild(s);
 })();
+// === إيقاف القفز والحركة في قائمة المسؤول عند عدم وجود تقارير جديدة ===
+(function stopAdminFeedJump() {
+  let lastAdminHash = "";
+  const origRenderTargets = window.renderLockedReportsInTargets;
+  window.renderLockedReportsInTargets = function () {
+    const list = (typeof appState !== "undefined" && Array.isArray(appState.lockedLeaderReports))
+      ? appState.lockedLeaderReports
+      : new Array();
+    const currentHash = list.length + "_" + (list[0] ? list[0].id : "0");
+
+    // لا تُعد رسم القائمة إذا لم يضف تقرير جديد وإذا كانت الأزرار موجودة بالفعل
+    const adminHolder = document.getElementById("adminLockedFeed");
+    if (currentHash === lastAdminHash && adminHolder && adminHolder.innerHTML.trim() !== "") {
+      return;
+    }
+    lastAdminHash = currentHash;
+
+    if (typeof origRenderTargets === "function") {
+      origRenderTargets();
+    }
+  };
+})();
 
 
      
