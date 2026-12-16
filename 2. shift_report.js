@@ -86,6 +86,38 @@ window.openShiftReport = function openShiftReport() {
       }
     `;
     document.head.appendChild(styleEl);
+// إضافة تنسيق الشاشة الكاملة للكمبيوتر واللابتوب بأمان دون لمس الأكواد الأصلية
+(function() {
+  const fullScreenStyle = document.createElement("style");
+  fullScreenStyle.textContent = `
+    html, body, #app, .app-container, .container, main {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    @media screen and (min-width: 768px) {
+      #officialA4Container {
+        width: 96% !important;
+        max-width: 1400px !important;
+        margin: 15px auto !important;
+        padding: 20px !important;
+      }
+      #officialA4Container table {
+        width: 100% !important;
+      }
+    }
+    @media print {
+      #officialA4Container {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+    }
+  `;
+  document.head.appendChild(fullScreenStyle);
+})();
+
   }
 
   const machineOpts = machines.map((name, i) => '<option value="' + i + '"' + (i == selectedMachine ? ' selected' : '') + '>' + name + '</option>').join("");
@@ -398,5 +430,8 @@ window.refreshOfficialReportSheet = function refreshOfficialReportSheet() {
 
   container.appendChild(botWrap);
 };
+const fullScreenStyle = document.createElement("style");
+fullScreenStyle.textContent = "html, body, #app, .app-container, .container, main { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; } @media screen and (min-width: 768px) { #officialA4Container { width: 96% !important; max-width: 1400px !important; margin: 15px auto !important; padding: 20px !important; } #officialA4Container table { width: 100% !important; } } @media print { #officialA4Container { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; } }";
+document.head.appendChild(fullScreenStyle);
 
   
