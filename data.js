@@ -168,7 +168,7 @@ function goHome() { document.querySelectorAll(".sub-view").forEach(v => v.classL
 
     try {
       // إضافة رقم عشوائي لمنع المتصفح من عرض نسخة قديمة مخزنة
-      const res = await fetch(`${SB_URL}/rest/v1/print_app_store?id=eq.main_state&t=${Date.now()}`, {
+      const res = await fetch(`${SB_URL}/rest/v1/print_app_store?id=eq.main_state`, {
         headers: {
           "apikey": SB_KEY,
           "Authorization": `Bearer ${SB_KEY}`,
