@@ -171,8 +171,7 @@ function goHome() { document.querySelectorAll(".sub-view").forEach(v => v.classL
       const res = await fetch(`${SB_URL}/rest/v1/print_app_store?id=eq.main_state`, {
         headers: {
           "apikey": SB_KEY,
-          "Authorization": `Bearer ${SB_KEY}`,
-          "Cache-Control": "no-cache"
+          "Authorization": `Bearer ${SB_KEY}
         }
       });
 
