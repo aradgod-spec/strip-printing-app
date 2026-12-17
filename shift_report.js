@@ -1129,6 +1129,51 @@ setInterval(function () {
   `;
   document.head.appendChild(s);
 })();
+// =========================================================
+// ربط وحساب عدادات الورقة الرسمية (#officialInlinePaper) تلقائياً عند الإرسال
+// =========================================================
+(function syncOfficialPaperCounters() {
+  function calculateOfficialPaper() {
+    const paper = document.getElementById("officialInlinePaper");
+    if (!paper) return;
+
+    const startInp = paper.querySelector("#offStart, #srStart, input[data-field='start']") || paper.querySelectorAll("input[type='number'], input[type='text']")[6];
+    const endInp = paper.querySelector("#offEnd, #srEnd, input[data-field='end']") || paper.querySelectorAll("input[type='number'], input[type='text']")[7];
+    const wasteInp = paper.querySelector("#offWaste, #srWaste, input[data-field='waste']") || paper.querySelectorAll("input[type='number'], input[type='text']")[8];
+
+    const startVal = parseFloat(startInp?.value) || 0;
+    const endVal = parseFloat(endInp?.value) || 0;
+    const wasteVal = parseFloat(wasteInp?.value) || 0;
+
+    if (endVal >= startVal && endVal > 0) {
+      const total = endVal - startVal;
+      const good = Math.max(0, total - wasteVal);
+
+      const totalEl = paper.querySelector("#offTotal, #srTotal, [data-field='total']");
+      const goodEl = paper.querySelector("#offGood, #srGood, [data-field='good']");
+      if (totalEl) { if ("value" in totalEl) totalEl.value = total; else totalEl.innerText = total; }
+      if (goodEl) { if ("value" in goodEl) goodEl.value = good; else goodEl.innerText = good; }
+
+      if (document.getElementById("srStart")) document.getElementById("srStart").value = startVal;
+      if (document.getElementById("srEnd")) document.getElementById("srEnd").value = endVal;
+      if (document.getElementById("srWaste")) document.getElementById("srWaste").value = wasteVal;
+    }
+  }
+
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.closest("#officialInlinePaper")) {
+      calculateOfficialPaper();
+    }
+  });
+
+  const prevDispatch = window.dispatchLockedShiftReport;
+  window.dispatchLockedShiftReport = async function() {
+    calculateOfficialPaper();
+    if (typeof prevDispatch === "function") {
+      return await prevDispatch.apply(this, arguments);
+    }
+  };
+})();
 
 
 
