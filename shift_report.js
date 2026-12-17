@@ -1098,14 +1098,12 @@ setInterval(function () {
   });
 }, 500);
 // =========================================================
-// 1. وضوح الورقة الرسمية 100% في الوضع الليلي + عرض كامل على الجوال
+// 1. الحفاظ على تدرجات الأخضر الشفافة وترتيب الخلايا في الوضع الليلي
 // =========================================================
 (function fixOfficialPaperDarkTheme() {
   const style = document.createElement("style");
   style.textContent = `
-    #officialInlinePaper,
-    #officialInlinePaper table,
-    #officialInlinePaper tr {
+    #officialInlinePaper {
       background-color: #ffffff !important;
       color: #111111 !important;
     }
@@ -1123,15 +1121,19 @@ setInterval(function () {
     #officialInlinePaper .c-gry-l  { background-color: #d9dde0 !important; }
     #officialInlinePaper .c-gry-m  { background-color: #bfc5ca !important; }
 
-    /* تفتيح جميع خانات الإدخال والقوائم داخل الورقة في الوضع الليلي */
+    /* جعل خانات الإدخال شفافة ومرتبة داخل خلاياها دون تداخل */
     #officialInlinePaper input,
     #officialInlinePaper select,
     #officialInlinePaper textarea {
-      background-color: #ffffff !important;
-      background: #ffffff !important;
+      background-color: rgba(255, 255, 255, 0.55) !important;
       color: #000000 !important;
       font-weight: 700 !important;
-      border: 1px solid #64748b !important;
+      border: 1px solid rgba(15, 23, 42, 0.25) !important;
+      border-radius: 3px !important;
+      box-sizing: border-box !important;
+      max-width: 100% !important;
+      padding: 1px 4px !important;
+      margin: 0 !important;
     }
 
     #officialInlinePaper th,
@@ -1154,57 +1156,47 @@ setInterval(function () {
 })();
 
 // =========================================================
-// 2. ربط وحساب عدادات الورقة الرسمية (#officialInlinePaper) لجميع الأزرار
+// 2. حساب عدادات الورقة الرسمية (#officialInlinePaper) داخل div و td بدقة 100%
 // =========================================================
 (function syncOfficialPaperCounters() {
-  function getCounterInputs(paper) {
-    const allInputs = Array.from(paper.querySelectorAll("input"));
-    let startInp = null, endInp = null, wasteInp = null;
-
-    allInputs.forEach(inp => {
-      const boxText = (inp.closest("td, div, tr")?.textContent || "");
-      if (boxText.includes("بداية الوردية") || boxText.includes("START SHIFT")) startInp = inp;
-      else if (boxText.includes("نهاية الوردية") || boxText.includes("END SHIFT")) endInp = inp;
-      else if (boxText.includes("التالفة") || boxText.includes("WASTE")) wasteInp = inp;
-    });
-    return { startInp, endInp, wasteInp };
-  }
-
-  function setCellNumber(paper, arabicLabel, englishLabel, val) {
-    const elements = Array.from(paper.querySelectorAll("td, div, span, b, strong"));
-    for (const el of elements) {
-      const txt = el.textContent || "";
-      if ((txt.includes(arabicLabel) || txt.includes(englishLabel)) && el.querySelectorAll("td").length === 0) {
-        const inp = el.querySelector("input");
-        if (inp) { inp.value = val; return; }
-
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-        let node;
-        while ((node = walker.nextNode())) {
-          if (node.nodeValue.includes(arabicLabel)) {
-            node.nodeValue = `${arabicLabel} ${val}`;
-            return;
-          }
-        }
-      }
-    }
-  }
-
-  function calculateOfficialPaper() {
+  function runCounterMath() {
     const paper = document.getElementById("officialInlinePaper");
     if (!paper) return;
 
-    const { startInp, endInp, wasteInp } = getCounterInputs(paper);
-    const startVal = parseFloat(startInp?.value) || 0;
-    const endVal = parseFloat(endInp?.value) || 0;
-    const wasteVal = parseFloat(wasteInp?.value) || 0;
+    let startVal = 0, endVal = 0, wasteVal = 0;
+
+    const boxes = Array.from(paper.querySelectorAll("div, td")).filter(el => el.querySelectorAll("input").length === 1);
+
+    boxes.forEach(box => {
+      const inp = box.querySelector("input");
+      const txt = box.textContent || "";
+      if (txt.includes("بداية الوردية") || txt.includes("START SHIFT")) {
+        startVal = parseFloat(inp.value) || 0;
+      } else if (txt.includes("نهاية الوردية") || txt.includes("END SHIFT")) {
+        endVal = parseFloat(inp.value) || 0;
+      } else if (txt.includes("التالفة") || txt.includes("WASTE")) {
+        wasteVal = parseFloat(inp.value) || 0;
+      }
+    });
 
     if (endVal >= startVal && endVal > 0) {
       const total = endVal - startVal;
       const good = Math.max(0, total - wasteVal);
 
-      setCellNumber(paper, "إجمالي عدد الملازم المطبوعة", "TOTAL PRINTED SIG", total);
-      setCellNumber(paper, "الملازم السليمة", "GOOD SIG", good);
+      const allCards = Array.from(paper.querySelectorAll("div, td")).filter(el => el.children.length <= 3);
+      allCards.forEach(card => {
+        const txt = card.textContent || "";
+        if ((txt.includes("إجمالي عدد الملازم") || txt.includes("TOTAL PRINTED")) && !txt.includes("بداية")) {
+          const inp = card.querySelector("input");
+          if (inp) inp.value = total;
+          else card.innerHTML = `<div style="font-weight:800;font-size:13px;">إجمالي عدد الملازم المطبوعة: ${total}</div><div style="font-size:10px;">TOTAL PRINTED SIG</div>`;
+        }
+        if ((txt.includes("الملازم السليمة") || txt.includes("GOOD SIG")) && !txt.includes("بداية")) {
+          const inp = card.querySelector("input");
+          if (inp) inp.value = good;
+          else card.innerHTML = `<div style="font-weight:800;font-size:13px;color:#15803d;">الملازم السليمة: ${good}</div><div style="font-size:10px;">GOOD SIG</div>`;
+        }
+      });
 
       if (document.getElementById("srStart")) document.getElementById("srStart").value = startVal;
       if (document.getElementById("srEnd")) document.getElementById("srEnd").value = endVal;
@@ -1216,18 +1208,12 @@ setInterval(function () {
 
   document.addEventListener("input", (e) => {
     if (e.target && e.target.closest("#officialInlinePaper")) {
-      calculateOfficialPaper();
+      runCounterMath();
     }
   });
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (btn && (btn.textContent.includes("حفظ وإرسال") || btn.textContent.includes("إرسال التقرير"))) {
-      calculateOfficialPaper();
-    }
-  }, true);
 })();
 
+    
 
 
 
