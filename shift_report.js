@@ -1097,69 +1097,95 @@ setInterval(function () {
     }
   });
 }, 500);
-// === إظهار الألوان الفاتحة للورقة في الوضع الليلي وضبط عرضها الكامل على الجوال ===
-(function forceLightPaperColorsInDarkMode() {
-  const s = document.createElement("style");
-  s.textContent = `
-    #officialInlinePaper .c-wht    { background-color: #ffffff !important; background: #ffffff !important; }
-    #officialInlinePaper .c-blue-h { background-color: #93b0c8 !important; background: #93b0c8 !important; }
-    #officialInlinePaper .c-blue-s { background-color: #6b93b8 !important; background: #6b93b8 !important; }
-    #officialInlinePaper .c-olive  { background-color: #95ad74 !important; background: #95ad74 !important; }
-    #officialInlinePaper .c-grn-l  { background-color: #c2d6a8 !important; background: #c2d6a8 !important; }
-    #officialInlinePaper .c-grn-r  { background-color: #d6e4c3 !important; background: #d6e4c3 !important; }
-    #officialInlinePaper .c-grn-d  { background-color: #9eb77e !important; background: #9eb77e !important; }
-    #officialInlinePaper .c-pnk-l  { background-color: #dfbac8 !important; background: #dfbac8 !important; }
-    #officialInlinePaper .c-pnk-r  { background-color: #e6c6d2 !important; background: #e6c6d2 !important; }
-    #officialInlinePaper .c-blu-r  { background-color: #c2d4e3 !important; background: #c2d4e3 !important; }
-    #officialInlinePaper .c-yel-r  { background-color: #ece6a8 !important; background: #ece6a8 !important; }
-    #officialInlinePaper .c-gry-l  { background-color: #d9dde0 !important; background: #d9dde0 !important; }
-    #officialInlinePaper .c-gry-m  { background-color: #bfc5ca !important; background: #bfc5ca !important; }
+// =========================================================
+// 1. وضوح الورقة الرسمية 100% في الوضع الليلي + عرض كامل على الجوال
+// =========================================================
+(function fixOfficialPaperDarkTheme() {
+  const style = document.createElement("style");
+  style.textContent = `
+    #officialInlinePaper,
+    #officialInlinePaper table,
+    #officialInlinePaper tr {
+      background-color: #ffffff !important;
+      color: #111111 !important;
+    }
+    #officialInlinePaper .c-wht    { background-color: #ffffff !important; }
+    #officialInlinePaper .c-blue-h { background-color: #93b0c8 !important; }
+    #officialInlinePaper .c-blue-s { background-color: #6b93b8 !important; }
+    #officialInlinePaper .c-olive  { background-color: #95ad74 !important; }
+    #officialInlinePaper .c-grn-l  { background-color: #c2d6a8 !important; }
+    #officialInlinePaper .c-grn-r  { background-color: #d6e4c3 !important; }
+    #officialInlinePaper .c-grn-d  { background-color: #9eb77e !important; }
+    #officialInlinePaper .c-pnk-l  { background-color: #dfbac8 !important; }
+    #officialInlinePaper .c-pnk-r  { background-color: #e6c6d2 !important; }
+    #officialInlinePaper .c-blu-r  { background-color: #c2d4e3 !important; }
+    #officialInlinePaper .c-yel-r  { background-color: #ece6a8 !important; }
+    #officialInlinePaper .c-gry-l  { background-color: #d9dde0 !important; }
+    #officialInlinePaper .c-gry-m  { background-color: #bfc5ca !important; }
+
+    /* تفتيح جميع خانات الإدخال والقوائم داخل الورقة في الوضع الليلي */
+    #officialInlinePaper input,
+    #officialInlinePaper select,
+    #officialInlinePaper textarea {
+      background-color: #ffffff !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+      font-weight: 700 !important;
+      border: 1px solid #64748b !important;
+    }
+
     #officialInlinePaper th,
     #officialInlinePaper td,
     #officialInlinePaper span,
-    #officialInlinePaper div {
+    #officialInlinePaper div,
+    #officialInlinePaper b,
+    #officialInlinePaper small {
       color: #111111 !important;
       text-shadow: none !important;
     }
+
     @media screen and (max-width: 820px) {
       #officialInlinePaper {
         zoom: 0.38 !important;
       }
     }
   `;
-  document.head.appendChild(s);
+  document.head.appendChild(style);
 })();
 
 // =========================================================
-// ربط وحساب عدادات الورقة الرسمية (#officialInlinePaper) بالنص العربي بدقة 100%
+// 2. ربط وحساب عدادات الورقة الرسمية (#officialInlinePaper) لجميع الأزرار
 // =========================================================
 (function syncOfficialPaperCounters() {
-  function findInputByText(paper, labelText) {
-    const cells = Array.from(paper.querySelectorAll("td, div, span, p, label"));
-    for (const el of cells) {
-      if (el.textContent && el.textContent.includes(labelText)) {
-        const inp = el.querySelector("input") || el.parentElement?.querySelector("input");
-        if (inp) return inp;
-      }
-    }
-    return null;
+  function getCounterInputs(paper) {
+    const allInputs = Array.from(paper.querySelectorAll("input"));
+    let startInp = null, endInp = null, wasteInp = null;
+
+    allInputs.forEach(inp => {
+      const boxText = (inp.closest("td, div, tr")?.textContent || "");
+      if (boxText.includes("بداية الوردية") || boxText.includes("START SHIFT")) startInp = inp;
+      else if (boxText.includes("نهاية الوردية") || boxText.includes("END SHIFT")) endInp = inp;
+      else if (boxText.includes("التالفة") || boxText.includes("WASTE")) wasteInp = inp;
+    });
+    return { startInp, endInp, wasteInp };
   }
 
-  function updateZeroTextInCell(paper, labelText, newValue) {
-    const cells = Array.from(paper.querySelectorAll("td, div, span, p"));
-    for (const el of cells) {
-      if (el.children.length === 0 && el.textContent && el.textContent.includes(labelText)) {
-        el.textContent = `${labelText} ${newValue}`;
-        return;
-      }
-      if (el.textContent && el.textContent.includes(labelText) && el.querySelectorAll("td").length === 0) {
+  function setCellNumber(paper, arabicLabel, englishLabel, val) {
+    const elements = Array.from(paper.querySelectorAll("td, div, span, b, strong"));
+    for (const el of elements) {
+      const txt = el.textContent || "";
+      if ((txt.includes(arabicLabel) || txt.includes(englishLabel)) && el.querySelectorAll("td").length === 0) {
         const inp = el.querySelector("input");
-        if (inp) { inp.value = newValue; return; }
-        const spans = Array.from(el.querySelectorAll("span, b, strong"));
-        const numSpan = spans.find(s => /^\d+$/.test(s.textContent.trim()));
-        if (numSpan) { numSpan.textContent = newValue; return; }
-        el.innerHTML = el.innerHTML.replace(new RegExp(`(${labelText}\\s*)\\d+`), `$1${newValue}`);
-        return;
+        if (inp) { inp.value = val; return; }
+
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue.includes(arabicLabel)) {
+            node.nodeValue = `${arabicLabel} ${val}`;
+            return;
+          }
+        }
       }
     }
   }
@@ -1168,10 +1194,7 @@ setInterval(function () {
     const paper = document.getElementById("officialInlinePaper");
     if (!paper) return;
 
-    const startInp = findInputByText(paper, "العداد عند بداية الوردية");
-    const endInp = findInputByText(paper, "العداد عند نهاية الوردية");
-    const wasteInp = findInputByText(paper, "الملازم التالفة");
-
+    const { startInp, endInp, wasteInp } = getCounterInputs(paper);
     const startVal = parseFloat(startInp?.value) || 0;
     const endVal = parseFloat(endInp?.value) || 0;
     const wasteVal = parseFloat(wasteInp?.value) || 0;
@@ -1180,8 +1203,8 @@ setInterval(function () {
       const total = endVal - startVal;
       const good = Math.max(0, total - wasteVal);
 
-      updateZeroTextInCell(paper, "إجمالي عدد الملازم المطبوعة", total);
-      updateZeroTextInCell(paper, "الملازم السليمة", good);
+      setCellNumber(paper, "إجمالي عدد الملازم المطبوعة", "TOTAL PRINTED SIG", total);
+      setCellNumber(paper, "الملازم السليمة", "GOOD SIG", good);
 
       if (document.getElementById("srStart")) document.getElementById("srStart").value = startVal;
       if (document.getElementById("srEnd")) document.getElementById("srEnd").value = endVal;
@@ -1197,14 +1220,16 @@ setInterval(function () {
     }
   });
 
-  const prevDispatch = window.dispatchLockedShiftReport;
-  window.dispatchLockedShiftReport = async function() {
-    calculateOfficialPaper();
-    if (typeof prevDispatch === "function") {
-      return await prevDispatch.apply(this, arguments);
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (btn && (btn.textContent.includes("حفظ وإرسال") || btn.textContent.includes("إرسال التقرير"))) {
+      calculateOfficialPaper();
     }
-  };
+  }, true);
 })();
+
+
+
 
 
      
