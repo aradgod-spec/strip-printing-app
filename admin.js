@@ -80,7 +80,7 @@ async function checkServerAdminPin(pinInput) {
     return pinInput === (appState.pin || "1234");
 
   }
-
+}
 async function toggleRole() {
   if (!isAdmin || !adminSessionVerified) {
     const p = prompt("أدخل الرقم السري للمسؤول:");
