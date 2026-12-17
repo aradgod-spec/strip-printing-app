@@ -142,51 +142,35 @@ darkCss.innerHTML = `
     background: #7f1d1d !important;
     color: #fecaca !important;
   }
-  /* تنسيق دائرة الإنتاج بالأخضر الغامق والفاتح */
-  body.dark-theme #productionView table,
-  body.dark-theme .production-table,
-  body.dark-theme table {
+  /* تنسيق الجداول في الوضع الليلي مع استثناء الورقة الرسمية لتبقى بألوانها الواضحة */
+  body.dark-theme table:not(#officialInlinePaper table) {
     background-color: #06281e !important;
     border-color: #10b981 !important;
   }
 
-  body.dark-theme table td,
-  body.dark-theme table td div,
-  body.dark-theme table td span {
+  body.dark-theme table:not(#officialInlinePaper table) td,
+  body.dark-theme table:not(#officialInlinePaper table) td div,
+  body.dark-theme table:not(#officialInlinePaper table) td span {
     background-color: #0b3b2d !important;
     color: #a7f3d0 !important;
     border-color: #047857 !important;
     font-weight: 700 !important;
   }
 
-  body.dark-theme table td:first-child,
-  body.dark-theme table th:first-child {
-    background-color: #064e3b !important;
-    color: #ecfdf5 !important;
-    font-weight: 800 !important;
-  }
-
-  body.dark-theme table th {
+  body.dark-theme table:not(#officialInlinePaper table) th {
     background-color: #047857 !important;
     color: #ffffff !important;
     border-color: #10b981 !important;
   }
 
-  body.dark-theme #productionView div[style*="background"],
-  body.dark-theme .sub-view div[style*="background"] {
+  body.dark-theme #productionView div[style*="background"]:not(#officialInlinePaper *),
+  body.dark-theme .sub-view div[style*="background"]:not(#officialInlinePaper *) {
     background-color: #063729 !important;
     color: #d1fae5 !important;
     border-color: #059669 !important;
   }
-
-   body.dark-theme td[id^="qcell_"][style*="dc2626"],
-  body.dark-theme td[id^="qcell_"][style*="220, 38, 38"] {
-    background-color: #dc2626 !important;
-    color: #ffffff !important;
-    font-weight: 800 !important;
-  } 
-
 `;
+
 document.head.appendChild(darkCss);
 
 function toggleDarkMode() {
