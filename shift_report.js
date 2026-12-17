@@ -182,16 +182,23 @@ function renderShiftReportForm() {
   document.getElementById("srDate").valueAsDate = new Date();
   autoFillCrew();
 }
-
 function dispatchLockedShiftReport() {
   const mIdx = document.getElementById("srMachine").value;
   const sIdx = document.getElementById("srShift").value;
   const mName = machineNames[mIdx];
   const shiftLabels = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
   const dest = document.getElementById("srTargetDest").value;
-  const total = document.getElementById("srTotal").innerText;
-  const good = document.getElementById("srGood").innerText;
-  const waste = document.getElementById("srWaste").value || 0;
+
+  const startVal = parseFloat(document.getElementById("srStart")?.value) || 0;
+  const endVal = parseFloat(document.getElementById("srEnd")?.value) || 0;
+  const wasteVal = parseFloat(document.getElementById("srWaste")?.value) || 0;
+
+  const calcTotal = endVal >= startVal && endVal > 0 ? (endVal - startVal) : (parseFloat(document.getElementById("srTotal")?.innerText) || 0);
+  const calcGood = Math.max(0, calcTotal - wasteVal);
+
+  if (document.getElementById("srTotal")) document.getElementById("srTotal").innerText = calcTotal;
+  if (document.getElementById("srGood")) document.getElementById("srGood").innerText = calcGood;
+
   const hours = document.getElementById("srGrandHours").innerText;
   const remarks = document.getElementById("srRemarks").value.trim() || "لا توجد ملاحظات";
 
@@ -205,9 +212,11 @@ function dispatchLockedShiftReport() {
     machine: mName,
     shift: shiftLabels[sIdx],
     dest,
-    total,
-    good,
-    waste,
+    startCounter: startVal,
+    endCounter: endVal,
+    total: calcTotal,
+    good: calcGood,
+    waste: wasteVal,
     hours,
     stops: activeStops,
     remarks,
@@ -222,16 +231,17 @@ function dispatchLockedShiftReport() {
     if (!appState.reports) appState.reports = [];
     appState.reports.unshift({
       machine: `${mName} (${shiftLabels[sIdx]}) 🔒`,
-      done: `إنتاج سليم: ${good} | إجمالي: ${total} | ساعات: ${hours} | تفاصيل: ${activeStops}`,
-      dropped: `تالف: ${waste} | ملاحظات: ${remarks}`,
+      done: `عداد البداية: ${startVal} | عداد النهاية: ${endVal} | إجمالي المطبوع: ${calcTotal} | السليم: ${calcGood} | ساعات: ${hours} | تفاصيل: ${activeStops}`,
+      dropped: `الملازم التالفة: ${wasteVal} | ملاحظات: ${remarks}`,
       date: record.date
     });
   }
 
   if (typeof applyAllUI === "function") applyAllUI();
   if (typeof saveToCloud === "function") saveToCloud();
-  alert("تم إرسال التقرير بنجاح كنسخة رسمية مقفلة لا يمكن التعديل عليها 🔒✅");
+  alert(`تم إرسال التقرير بنجاح ✅\nإجمالي المطبوع: ${calcTotal} | الملازم السليمة: ${calcGood} | التالفة: ${wasteVal}`);
 }
+
 
 function renderLockedReportsInTargets() {
   const list = appState.lockedLeaderReports || [];
