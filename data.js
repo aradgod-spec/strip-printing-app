@@ -141,4 +141,56 @@ function nextMachine() { currentMachine = (currentMachine + 1) % 3; renderTable(
 function prevMachine() { currentMachine = (currentMachine + 2) % 3; renderTable(); }
 function openView(id) { document.getElementById("homeView").style.display = "none"; document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active")); document.getElementById(id).classList.add("active"); }
 function goHome() { document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active")); document.getElementById("homeView").style.display = "block"; }
+// =========================================================
+// حماية دائمة للبيانات والعمل بدون إنترنت (تُضاف في نهاية الملف)
+// =========================================================
+(function() {
+  const originalSave = window.saveToCloud || saveToCloud;
+  const originalSync = window.syncFromCloud || syncFromCloud;
+
+  function checkHasData(obj) {
+    if (!obj) return false;
+    const hasStaff = Array.isArray(obj.staffPool) && obj.staffPool.length > 0;
+    const hasSched = obj.schedule && Object.keys(obj.schedule).some(k => Array.isArray(obj.schedule[k]) && obj.schedule[k].length > 0);
+    return hasStaff || hasSched;
+  }
+
+  // استرجاع النسخة الاحتياطية فوراً عند فتح التطبيق حتى لو لا يوجد إنترنت
+  const backupData = localStorage.getItem("print_app_backup");
+  if (backupData && !checkHasData(appState)) {
+    try {
+      appState = { ...appState, ...JSON.parse(backupData) };
+      if (typeof applyAllUI === "function") applyAllUI();
+    } catch (e) {}
+  }
+
+  // حماية دالة الحفظ من إرسال بيانات فارغة تمسح الجدول
+  window.saveToCloud = async function() {
+    const syncEl = document.getElementById("syncLabel");
+    if (!checkHasData(appState) && localStorage.getItem("print_app_backup")) {
+      if (syncEl) syncEl.innerText = "تم منع مسح البيانات تلقائياً 🛡️";
+      return;
+    }
+    if (checkHasData(appState)) {
+      localStorage.setItem("print_app_backup", JSON.stringify(appState));
+    }
+    return await originalSave.apply(this, arguments);
+  };
+
+  // المزامنة التلقائية عند عودة الإنترنت دون مسح البيانات المحلية
+  window.syncFromCloud = async function(manual = false) {
+    await originalSync.apply(this, arguments);
+    if (checkHasData(appState)) {
+      localStorage.setItem("print_app_backup", JSON.stringify(appState));
+    }
+  };
+
+  window.addEventListener("online", () => {
+    if (typeof isAdmin !== "undefined" && isAdmin && checkHasData(appState)) {
+      window.saveToCloud();
+    } else {
+      window.syncFromCloud();
+    }
+  });
+})();
 
