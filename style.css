@@ -5,7 +5,7 @@ header { background: var(--primary); color: #fff; padding: 12px 14px; display: f
 header h1 { font-size: 1rem; font-weight: 800; }
 .header-actions { display: flex; gap: 6px; align-items: center; }
 .role-badge { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 5px 9px; border-radius: 18px; font-size: 0.72rem; cursor: pointer; }
-.container { width: 100%; max-width: 480px; margin: 0 auto; padding: 12px; }
+.container { width: 100%; max-width: 100%; margin: 0 auto; padding: 12px; }
 .machine-box, .sub-view { background: var(--card); border-radius: 16px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid var(--border); margin-bottom: 16px; }
 .machine-tabs, .shift-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .machine-tab { background: #f8fafc; border: 1.5px solid var(--border); border-radius: 10px; padding: 7px 3px; font-size: 0.74rem; font-weight: 700; color: var(--muted); cursor: pointer; text-align: center; }
