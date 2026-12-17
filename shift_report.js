@@ -1129,17 +1129,48 @@ setInterval(function () {
   `;
   document.head.appendChild(s);
 })();
+
 // =========================================================
-// ربط وحساب عدادات الورقة الرسمية (#officialInlinePaper) تلقائياً عند الإرسال
+// ربط وحساب عدادات الورقة الرسمية (#officialInlinePaper) بالنص العربي بدقة 100%
 // =========================================================
 (function syncOfficialPaperCounters() {
+  function findInputByText(paper, labelText) {
+    const cells = Array.from(paper.querySelectorAll("td, div, span, p, label"));
+    for (const el of cells) {
+      if (el.textContent && el.textContent.includes(labelText)) {
+        const inp = el.querySelector("input") || el.parentElement?.querySelector("input");
+        if (inp) return inp;
+      }
+    }
+    return null;
+  }
+
+  function updateZeroTextInCell(paper, labelText, newValue) {
+    const cells = Array.from(paper.querySelectorAll("td, div, span, p"));
+    for (const el of cells) {
+      if (el.children.length === 0 && el.textContent && el.textContent.includes(labelText)) {
+        el.textContent = `${labelText} ${newValue}`;
+        return;
+      }
+      if (el.textContent && el.textContent.includes(labelText) && el.querySelectorAll("td").length === 0) {
+        const inp = el.querySelector("input");
+        if (inp) { inp.value = newValue; return; }
+        const spans = Array.from(el.querySelectorAll("span, b, strong"));
+        const numSpan = spans.find(s => /^\d+$/.test(s.textContent.trim()));
+        if (numSpan) { numSpan.textContent = newValue; return; }
+        el.innerHTML = el.innerHTML.replace(new RegExp(`(${labelText}\\s*)\\d+`), `$1${newValue}`);
+        return;
+      }
+    }
+  }
+
   function calculateOfficialPaper() {
     const paper = document.getElementById("officialInlinePaper");
     if (!paper) return;
 
-    const startInp = paper.querySelector("#offStart, #srStart, input[data-field='start']") || paper.querySelectorAll("input[type='number'], input[type='text']")[6];
-    const endInp = paper.querySelector("#offEnd, #srEnd, input[data-field='end']") || paper.querySelectorAll("input[type='number'], input[type='text']")[7];
-    const wasteInp = paper.querySelector("#offWaste, #srWaste, input[data-field='waste']") || paper.querySelectorAll("input[type='number'], input[type='text']")[8];
+    const startInp = findInputByText(paper, "العداد عند بداية الوردية");
+    const endInp = findInputByText(paper, "العداد عند نهاية الوردية");
+    const wasteInp = findInputByText(paper, "الملازم التالفة");
 
     const startVal = parseFloat(startInp?.value) || 0;
     const endVal = parseFloat(endInp?.value) || 0;
@@ -1149,14 +1180,14 @@ setInterval(function () {
       const total = endVal - startVal;
       const good = Math.max(0, total - wasteVal);
 
-      const totalEl = paper.querySelector("#offTotal, #srTotal, [data-field='total']");
-      const goodEl = paper.querySelector("#offGood, #srGood, [data-field='good']");
-      if (totalEl) { if ("value" in totalEl) totalEl.value = total; else totalEl.innerText = total; }
-      if (goodEl) { if ("value" in goodEl) goodEl.value = good; else goodEl.innerText = good; }
+      updateZeroTextInCell(paper, "إجمالي عدد الملازم المطبوعة", total);
+      updateZeroTextInCell(paper, "الملازم السليمة", good);
 
       if (document.getElementById("srStart")) document.getElementById("srStart").value = startVal;
       if (document.getElementById("srEnd")) document.getElementById("srEnd").value = endVal;
       if (document.getElementById("srWaste")) document.getElementById("srWaste").value = wasteVal;
+      if (document.getElementById("srTotal")) document.getElementById("srTotal").innerText = total;
+      if (document.getElementById("srGood")) document.getElementById("srGood").innerText = good;
     }
   }
 
@@ -1174,7 +1205,6 @@ setInterval(function () {
     }
   };
 })();
-
 
 
      
