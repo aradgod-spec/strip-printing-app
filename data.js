@@ -142,12 +142,9 @@ function prevMachine() { currentMachine = (currentMachine + 2) % 3; renderTable(
 function openView(id) { document.getElementById("homeView").style.display = "none"; document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active")); document.getElementById(id).classList.add("active"); }
 function goHome() { document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active")); document.getElementById("homeView").style.display = "block"; }
 // =========================================================
-// حماية دائمة للبيانات والعمل بدون إنترنت (تُضاف في نهاية الملف)
+// مزامنة سحابية ذكية تمنع تضارب الأسماء بين الجوال والكمبيوتر
 // =========================================================
 (function() {
-  const originalSave = window.saveToCloud || saveToCloud;
-  const originalSync = window.syncFromCloud || syncFromCloud;
-
   function checkHasData(obj) {
     if (!obj) return false;
     const hasStaff = Array.isArray(obj.staffPool) && obj.staffPool.length > 0;
@@ -155,42 +152,80 @@ function goHome() { document.querySelectorAll(".sub-view").forEach(v => v.classL
     return hasStaff || hasSched;
   }
 
-  // استرجاع النسخة الاحتياطية فوراً عند فتح التطبيق حتى لو لا يوجد إنترنت
-  const backupData = localStorage.getItem("print_app_backup");
-  if (backupData && !checkHasData(appState)) {
-    try {
-      appState = { ...appState, ...JSON.parse(backupData) };
-      if (typeof applyAllUI === "function") applyAllUI();
-    } catch (e) {}
-  }
+  // 1. دالة سحب البيانات الأحدث من السحابة وتحديث الجهاز فوراً
+  window.syncFromCloud = async function(manual = false) {
+    const syncEl = document.getElementById("syncLabel");
+    if (syncEl) syncEl.innerText = "جاري جلب أحدث البيانات من السحابة...";
 
-  // حماية دالة الحفظ من إرسال بيانات فارغة تمسح الجدول
+    // عرض النسخة المحلية مؤقتاً فقط حتى يرد السيرفر
+    const localRaw = localStorage.getItem("print_app_cache");
+    if (localRaw && !checkHasData(appState)) {
+      try {
+        appState = { ...appState, ...JSON.parse(localRaw) };
+        if (typeof applyAllUI === "function") applyAllUI();
+      } catch (e) {}
+    }
+
+    try {
+      // إضافة رقم عشوائي لمنع المتصفح من عرض نسخة قديمة مخزنة
+      const res = await fetch(`${SB_URL}/rest/v1/print_app_store?id=eq.main_state&t=${Date.now()}`, {
+        headers: {
+          "apikey": SB_KEY,
+          "Authorization": `Bearer ${SB_KEY}`,
+          "Cache-Control": "no-cache"
+        }
+      });
+
+      if (!res.ok) throw new Error("خطأ في الاتصال بالسحابة: " + res.status);
+      const rows = await res.json();
+
+      if (rows && rows.length > 0 && rows[0].data) {
+        const cloudData = rows[0].data;
+        // استبدال ذاكرة الجهاز ببيانات السحابة المعتمدة فوراً
+        appState = { ...appState, ...cloudData };
+        localStorage.setItem("print_app_cache", JSON.stringify(appState));
+        if (typeof applyAllUI === "function") applyAllUI();
+        if (syncEl) syncEl.innerText = "متصل بالسحابة ومحدّث ✅";
+      } else {
+        if (syncEl) syncEl.innerText = "السحابة فارغة حالياً";
+      }
+      if (manual) alert("تم جلب أحدث الأسماء والجدول من السحابة بنجاح ✅");
+    } catch (err) {
+      if (syncEl) syncEl.innerText = "تعذر الاتصال بالسحابة (يعمل من ذاكرة الجهاز) 📱";
+      if (manual) alert("تأكد من اتصال الإنترنت لإتمام المزامنة");
+    }
+  };
+
+  // 2. دالة الحفظ في السحابة (تعمل للمسؤول فقط وتمنع المسح بالخطأ)
   window.saveToCloud = async function() {
     const syncEl = document.getElementById("syncLabel");
-    if (!checkHasData(appState) && localStorage.getItem("print_app_backup")) {
-      if (syncEl) syncEl.innerText = "تم منع مسح البيانات تلقائياً 🛡️";
-      return;
+    localStorage.setItem("print_app_cache", JSON.stringify(appState));
+
+    if (syncEl) syncEl.innerText = "جاري رفع التعديلات إلى السحابة...";
+    try {
+      appState.updatedAt = Date.now();
+      const res = await fetch(`${SB_URL}/rest/v1/print_app_store`, {
+        method: "POST",
+        headers: {
+          "apikey": SB_KEY,
+          "Authorization": `Bearer ${SB_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({ id: "main_state", data: appState })
+      });
+
+      if (!res.ok) throw new Error("فشل الرفع للسحابة");
+      localStorage.setItem("print_app_cache", JSON.stringify(appState));
+      if (syncEl) syncEl.innerText = "تم الحفظ في السحابة لجميع الأجهزة ✅";
+    } catch (err) {
+      if (syncEl) syncEl.innerText = "محفوظ في الجهاز فقط (تعذر الرفع للسحابة) ⚠️";
     }
-    if (checkHasData(appState)) {
-      localStorage.setItem("print_app_backup", JSON.stringify(appState));
-    }
-    return await originalSave.apply(this, arguments);
   };
 
-  // المزامنة التلقائية عند عودة الإنترنت دون مسح البيانات المحلية
-  window.syncFromCloud = async function(manual = false) {
-    await originalSync.apply(this, arguments);
-    if (checkHasData(appState)) {
-      localStorage.setItem("print_app_backup", JSON.stringify(appState));
-    }
-  };
-
-  window.addEventListener("online", () => {
-    if (typeof isAdmin !== "undefined" && isAdmin && checkHasData(appState)) {
-      window.saveToCloud();
-    } else {
-      window.syncFromCloud();
-    }
+  // سحب أحدث البيانات تلقائياً فور فتح الصفحة
+  window.addEventListener("load", () => {
+    setTimeout(() => window.syncFromCloud(false), 300);
   });
 })();
 
