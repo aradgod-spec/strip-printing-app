@@ -1,4 +1,4 @@
-const SB_URL = "https://bqaubiuuhvcofusmjzrw.supabase.co";
+const SB_URL = "https://supabase.co";
 const SB_KEY = "sb_publishable_E7CjuvdvMNf54PjyuolviA_gYVpmB5O";
 
 const machineNames = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
@@ -21,7 +21,6 @@ let appState = {
 let currentMachine = 0, currentShift = 0, isAdmin = false, assignKey = "";
 
 async function syncFromCloud(manual = false) {
-  // 1. تحميل البيانات المحفوظة محلياً فوراً لكي لا تظهر الصفحة فارغة أبداً
   const cached = localStorage.getItem("print_app_cache");
   if (cached) {
     try {
@@ -49,7 +48,6 @@ async function syncFromCloud(manual = false) {
   if (manual) alert("تم تحديث البيانات بنجاح");
 }
 
-
 async function saveToCloud() {
   localStorage.setItem("print_app_cache", JSON.stringify(appState));
   document.getElementById("syncLabel").innerText = "جاري الحفظ في السحابة...";
@@ -62,6 +60,7 @@ async function saveToCloud() {
     document.getElementById("syncLabel").innerText = "تم الحفظ والمزامنة للجميع ✅";
   } catch (e) { document.getElementById("syncLabel").innerText = "تعذر الحفظ السحابي"; }
 }
+
 function renderTable() {
   document.getElementById("currentMachineName").innerText = machineNames[currentMachine];
   document.getElementById("shiftTimeDisplay").innerText = appState.shiftTimes[currentShift];
@@ -76,7 +75,7 @@ function renderTable() {
     { ar: "الصباح", en: "MORNING", time: "06:00 – 14:00" },
     { ar: "المساء", en: "EVENING", time: "14:00 – 22:00" },
     { ar: "الليل", en: "NIGHT", time: "22:00 – 06:00" },
-    { ar: "الإجازات", en: "VACATIONS", time: "" }
+    { ar: "الإجازات", en: "VACATIONS", time: "إجازة" }
   ];
 
   const today = new Intl.DateTimeFormat("ar-SA", {
@@ -85,64 +84,73 @@ function renderTable() {
     day: "2-digit"
   }).format(new Date());
 
-  const cardsHtml = shiftLabels.map((shift, shiftIndex) => {
-    const rolesHtml = roleHeaders.map(role => {
+  const rowsHtml = roleHeaders.map(role => {
+    let roleBgClass = "fp-role-default";
+    if (role.key === "op_first") roleBgClass = "fp-role-green";
+    else if (role.key === "supervisor") roleBgClass = "fp-role-blue";
+
+    const cellsHtml = shiftLabels.map((_, shiftIndex) => {
       const key = `m${currentMachine}_s${shiftIndex}_${role.key}`;
       const list = appState.schedule[key] || [];
-      if (list.length === 0) return "";
-
-      let badgeClass = "sv-role-default";
-      if (role.key === "op_first") badgeClass = "sv-role-green";
-      else if (role.key === "supervisor") badgeClass = "sv-role-blue";
-
-      const employeesHtml = list.map(emp => `
-        <div class="sv-person-row">
-          <span class="sv-person-name">${emp.name}</span>
-          <span class="sv-person-comp">${emp.comp || "—"}</span>
+      if (list.length === 0) {
+        return `<td class="fp-td"><div class="fp-emp fp-empty"><span>—</span><span class="fp-comp">—</span></div></td>`;
+      }
+      const emps = list.map(emp => `
+        <div class="fp-emp">
+          <span class="fp-name">${emp.name}</span>
+          <span class="fp-comp">${emp.comp || "—"}</span>
         </div>`).join("");
-
-      return `
-        <div class="sv-role-group">
-          <div class="sv-role-bar ${badgeClass}">
-            <span>${role.title}</span>
-            <small>${role.en}</small>
-          </div>
-          ${employeesHtml}
-        </div>`;
+      return `<td class="fp-td">${emps}</td>`;
     }).join("");
 
     return `
-      <div class="sv-shift-card">
-        <div class="sv-shift-head">
-          <span class="sv-shift-name">${shift.ar} <small>(${shift.en})</small></span>
-          <span class="sv-shift-time">${shift.time || "إجازة"}</span>
-        </div>
-        <div class="sv-shift-body">
-          ${rolesHtml || '<div class="sv-empty">لا يوجد موظفون مسجلون في هذه الوردية</div>'}
-        </div>
-      </div>`;
+      <tr class="fp-role-row ${roleBgClass}">
+        <td colspan="4" class="fp-role-banner">
+          <div class="fp-role-flex">
+            <span>${role.title}</span>
+            <small>${role.en}</small>
+          </div>
+        </td>
+      </tr>
+      <tr class="fp-data-row">
+        ${cellsHtml}
+      </tr>`;
   }).join("");
 
   document.getElementById("rolesContainer").innerHTML = `
-    <div class="sv-wrapper">
-      <div class="sv-doc-header">
-        <b>مجمع الملك فهد لطباعة المصحف الشريف</b>
-        <span>الدوام الأسبوعي لقسم الطباعة الشريطية • THE WEEKLY SHIFT FOR WEB</span>
-      </div>
-      <div class="sv-meta-bar">
-        <span class="sv-machine-badge">الآلة: ${machineNames[currentMachine]}</span>
-        <span class="sv-date-text">التاريخ: ${today}</span>
-      </div>
-      <div class="sv-grid">
-        ${cardsHtml}
-      </div>
-      <div class="sv-doc-footer">
-        <span>— توقيع: رئيس قسم الطباعة الشريطية</span>
-        <span>WEB Section Manager —</span>
+    <div class="fp-sheet-scroll">
+      <div class="fp-sheet">
+        <div class="fp-header">
+          <b>مجمع الملك فهد لطباعة المصحف الشريف</b>
+          <span>الدوام الأسبوعي لقسم الطباعة الشريطية • THE WEEKLY SHIFT FOR WEB</span>
+        </div>
+        <div class="fp-meta">
+          <span class="fp-machine">الآلة: ${machineNames[currentMachine]}</span>
+          <span class="fp-date">التاريخ: ${today}</span>
+        </div>
+        <table class="fp-table">
+          <thead>
+            <tr>
+              ${shiftLabels.map(s => `
+                <th class="fp-th">
+                  <b>${s.ar}</b>
+                  <small>${s.time}</small>
+                  <small>${s.en}</small>
+                </th>`).join("")}
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+        <div class="fp-footer">
+          <span>— توقيع: رئيس قسم الطباعة الشريطية</span>
+          <span>WEB Section Manager —</span>
+        </div>
       </div>
     </div>`;
 }
- 
+
 function selectMachine(i) { currentMachine = i; renderTable(); }
 function selectShift(i) { currentShift = i; renderTable(); }
 function nextMachine() { currentMachine = (currentMachine + 1) % 3; renderTable(); }
