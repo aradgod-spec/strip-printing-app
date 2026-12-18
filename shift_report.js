@@ -1154,66 +1154,30 @@ setInterval(function () {
   `;
   document.head.appendChild(style);
 })();
-
 // =========================================================
-// 2. حساب عدادات الورقة الرسمية (#officialInlinePaper) داخل div و td بدقة 100%
+// 2. حل تعارض تكرار المعرفات (srStart/srEnd/srTotal/srGood) وحسابها وحفظها 100%
 // =========================================================
-(function syncOfficialPaperCounters() {
-  function runCounterMath() {
-    const paper = document.getElementById("officialInlinePaper");
-    if (!paper) return;
+window.calcShiftSigs = function () {
+  const paper = document.getElementById("officialInlinePaper");
+  const startInp = paper ? paper.querySelector("#srStart") : document.getElementById("srStart");
+  const endInp = paper ? paper.querySelector("#srEnd") : document.getElementById("srEnd");
+  const wasteInp = paper ? paper.querySelector("#srWaste") : document.getElementById("srWaste");
 
-    let startVal = 0, endVal = 0, wasteVal = 0;
+  const startVal = parseFloat(startInp?.value) || 0;
+  const endVal = parseFloat(endInp?.value) || 0;
+  const wasteVal = parseFloat(wasteInp?.value) || 0;
 
-    const boxes = Array.from(paper.querySelectorAll("div, td")).filter(el => el.querySelectorAll("input").length === 1);
+  const total = (endVal >= startVal && endVal > 0) ? (endVal - startVal) : 0;
+  const good = Math.max(0, total - wasteVal);
 
-    boxes.forEach(box => {
-      const inp = box.querySelector("input");
-      const txt = box.textContent || "";
-      if (txt.includes("بداية الوردية") || txt.includes("START SHIFT")) {
-        startVal = parseFloat(inp.value) || 0;
-      } else if (txt.includes("نهاية الوردية") || txt.includes("END SHIFT")) {
-        endVal = parseFloat(inp.value) || 0;
-      } else if (txt.includes("التالفة") || txt.includes("WASTE")) {
-        wasteVal = parseFloat(inp.value) || 0;
-      }
-    });
+  // تحديث جميع النسخ (الظاهرة في الورقة الرسمية والمخفية للإرسال)
+  document.querySelectorAll("#srStart").forEach(el => { if (el !== startInp) el.value = startVal; });
+  document.querySelectorAll("#srEnd").forEach(el => { if (el !== endInp) el.value = endVal; });
+  document.querySelectorAll("#srWaste").forEach(el => { if (el !== wasteInp) el.value = wasteVal; });
+  document.querySelectorAll("#srTotal").forEach(el => { el.innerText = total; });
+  document.querySelectorAll("#srGood").forEach(el => { el.innerText = good; });
+};
 
-    if (endVal >= startVal && endVal > 0) {
-      const total = endVal - startVal;
-      const good = Math.max(0, total - wasteVal);
-
-      const allCards = Array.from(paper.querySelectorAll("div, td")).filter(el => el.children.length <= 3);
-      allCards.forEach(card => {
-        const txt = card.textContent || "";
-        if ((txt.includes("إجمالي عدد الملازم") || txt.includes("TOTAL PRINTED")) && !txt.includes("بداية")) {
-          const inp = card.querySelector("input");
-          if (inp) inp.value = total;
-          else card.innerHTML = `<div style="font-weight:800;font-size:13px;">إجمالي عدد الملازم المطبوعة: ${total}</div><div style="font-size:10px;">TOTAL PRINTED SIG</div>`;
-        }
-        if ((txt.includes("الملازم السليمة") || txt.includes("GOOD SIG")) && !txt.includes("بداية")) {
-          const inp = card.querySelector("input");
-          if (inp) inp.value = good;
-          else card.innerHTML = `<div style="font-weight:800;font-size:13px;color:#15803d;">الملازم السليمة: ${good}</div><div style="font-size:10px;">GOOD SIG</div>`;
-        }
-      });
-
-      if (document.getElementById("srStart")) document.getElementById("srStart").value = startVal;
-      if (document.getElementById("srEnd")) document.getElementById("srEnd").value = endVal;
-      if (document.getElementById("srWaste")) document.getElementById("srWaste").value = wasteVal;
-      if (document.getElementById("srTotal")) document.getElementById("srTotal").innerText = total;
-      if (document.getElementById("srGood")) document.getElementById("srGood").innerText = good;
-    }
-  }
-
-  document.addEventListener("input", (e) => {
-    if (e.target && e.target.closest("#officialInlinePaper")) {
-      runCounterMath();
-    }
-  });
-})();
-
-    
 
 
 
