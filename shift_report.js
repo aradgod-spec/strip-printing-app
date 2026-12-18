@@ -1097,66 +1097,6 @@ setInterval(function () {
     }
   });
 }, 500);
-// =========================================================
-// 1. الحفاظ على تدرجات الأخضر الشفافة وترتيب الخلايا في الوضع الليلي
-// =========================================================
-(function fixOfficialPaperDarkTheme() {
-  const style = document.createElement("style");
-  style.textContent = `
-    #officialInlinePaper {
-      background-color: #ffffff !important;
-      color: #111111 !important;
-    }
-    #officialInlinePaper .c-wht    { background-color: #ffffff !important; }
-    #officialInlinePaper .c-blue-h { background-color: #93b0c8 !important; }
-    #officialInlinePaper .c-blue-s { background-color: #6b93b8 !important; }
-    #officialInlinePaper .c-olive  { background-color: #95ad74 !important; }
-    #officialInlinePaper .c-grn-l  { background-color: #c2d6a8 !important; }
-    #officialInlinePaper .c-grn-r  { background-color: #d6e4c3 !important; }
-    #officialInlinePaper .c-grn-d  { background-color: #9eb77e !important; }
-    #officialInlinePaper .c-pnk-l  { background-color: #dfbac8 !important; }
-    #officialInlinePaper .c-pnk-r  { background-color: #e6c6d2 !important; }
-    #officialInlinePaper .c-blu-r  { background-color: #c2d4e3 !important; }
-    #officialInlinePaper .c-yel-r  { background-color: #ece6a8 !important; }
-    #officialInlinePaper .c-gry-l  { background-color: #d9dde0 !important; }
-    #officialInlinePaper .c-gry-m  { background-color: #bfc5ca !important; }
-
-    /* جعل خانات الإدخال شفافة ومرتبة داخل خلاياها دون تداخل */
-    #officialInlinePaper input,
-    #officialInlinePaper select,
-    #officialInlinePaper textarea {
-      background-color: rgba(255, 255, 255, 0.55) !important;
-      color: #000000 !important;
-      font-weight: 700 !important;
-      border: 1px solid rgba(15, 23, 42, 0.25) !important;
-      border-radius: 3px !important;
-      box-sizing: border-box !important;
-      max-width: 100% !important;
-      padding: 1px 4px !important;
-      margin: 0 !important;
-    }
-
-    #officialInlinePaper th,
-    #officialInlinePaper td,
-    #officialInlinePaper span,
-    #officialInlinePaper div,
-    #officialInlinePaper b,
-    #officialInlinePaper small {
-      color: #111111 !important;
-      text-shadow: none !important;
-    }
-
-    @media screen and (max-width: 820px) {
-      #officialInlinePaper {
-        zoom: 0.38 !important;
-      }
-    }
-  `;
-  document.head.appendChild(style);
-})();
-// =========================================================
-// 2. حل تعارض تكرار المعرفات (srStart/srEnd/srTotal/srGood) وحسابها وحفظها 100%
-// =========================================================
 window.calcShiftSigs = function () {
   const paper = document.getElementById("officialInlinePaper");
   const startInp = paper ? paper.querySelector("#srStart") : document.getElementById("srStart");
@@ -1170,14 +1110,13 @@ window.calcShiftSigs = function () {
   const total = (endVal >= startVal && endVal > 0) ? (endVal - startVal) : 0;
   const good = Math.max(0, total - wasteVal);
 
-  // تحديث جميع النسخ (الظاهرة في الورقة الرسمية والمخفية للإرسال)
   document.querySelectorAll("#srStart").forEach(el => { if (el !== startInp) el.value = startVal; });
   document.querySelectorAll("#srEnd").forEach(el => { if (el !== endInp) el.value = endVal; });
   document.querySelectorAll("#srWaste").forEach(el => { if (el !== wasteInp) el.value = wasteVal; });
   document.querySelectorAll("#srTotal").forEach(el => { el.innerText = total; });
   document.querySelectorAll("#srGood").forEach(el => { el.innerText = good; });
 };
-// حفظ واسترجاع قيم إجمالي الملازم والسليمة في التقارير المرسلة
+
 setInterval(function () {
   const paper = document.getElementById("officialInlinePaper");
   if (!paper) return;
@@ -1192,7 +1131,7 @@ setInterval(function () {
     if (tEl && tEl.innerText !== String(tot)) tEl.innerText = tot;
     if (gEl && gEl.innerText !== String(gd)) gEl.innerText = gd;
   }
-}, 400);
+}, 500);
 
 
 
