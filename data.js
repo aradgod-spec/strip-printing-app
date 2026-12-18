@@ -62,40 +62,48 @@ async function saveToCloud() {
     document.getElementById("syncLabel").innerText = "تم الحفظ والمزامنة للجميع ✅";
   } catch (e) { document.getElementById("syncLabel").innerText = "تعذر الحفظ السحابي"; }
 }
-
 function renderTable() {
   document.getElementById("currentMachineName").innerText = machineNames[currentMachine];
   document.getElementById("shiftTimeDisplay").innerText = appState.shiftTimes[currentShift];
   for (let i = 0; i < 3; i++) {
-    document.getElementById(`tab-${i}`).classList.toggle("active", i === currentMachine);
-    document.getElementById(`shift-${i}`).classList.toggle("active", i === currentShift);
+    const mTab = document.getElementById(`tab-${i}`);
+    const sTab = document.getElementById(`shift-${i}`);
+    if (mTab) mTab.classList.toggle("active", i === currentMachine);
+    if (sTab) sTab.classList.toggle("active", i === currentShift);
   }
+
   const shiftLabels = [
     { ar: "الصباح", en: "MORNING", time: "06:00 – 14:00" },
     { ar: "المساء", en: "EVENING", time: "14:00 – 22:00" },
     { ar: "الليل", en: "NIGHT", time: "22:00 – 06:00" },
     { ar: "الإجازات", en: "VACATIONS", time: "" }
   ];
+
   const today = new Intl.DateTimeFormat("ar-SA", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
   }).format(new Date());
 
-  const columnsHtml = shiftLabels.map((shift, shiftIndex) => {
+  const cardsHtml = shiftLabels.map((shift, shiftIndex) => {
     const rolesHtml = roleHeaders.map(role => {
       const key = `m${currentMachine}_s${shiftIndex}_${role.key}`;
       const list = appState.schedule[key] || [];
-      const employeesHtml = list.length
-        ? list.map(emp => `
-            <div class="compact-person">
-              <span><b>${emp.name}</b></span>
-              <span class="compact-comp">${emp.comp || "—"}</span>
-            </div>`).join("")
-        : `<div class="compact-person compact-empty"><span>—</span><span class="compact-comp">—</span></div>`;
+      if (list.length === 0) return "";
+
+      let badgeClass = "sv-role-default";
+      if (role.key === "op_first") badgeClass = "sv-role-green";
+      else if (role.key === "supervisor") badgeClass = "sv-role-blue";
+
+      const employeesHtml = list.map(emp => `
+        <div class="sv-person-row">
+          <span class="sv-person-name">${emp.name}</span>
+          <span class="sv-person-comp">${emp.comp || "—"}</span>
+        </div>`).join("");
+
       return `
-        <div class="compact-role">
-          <div class="compact-role-title">
+        <div class="sv-role-group">
+          <div class="sv-role-bar ${badgeClass}">
             <span>${role.title}</span>
             <small>${role.en}</small>
           </div>
@@ -104,37 +112,37 @@ function renderTable() {
     }).join("");
 
     return `
-      <section class="compact-shift-column">
-        <header class="compact-shift-header">
-          <b>${shift.ar}</b>
-          ${shift.time ? `<small>${shift.time}</small>` : "<small>VACATIONS</small>"}
-          <small>${shift.en}</small>
-        </header>
-        ${rolesHtml}
-      </section>`;
+      <div class="sv-shift-card">
+        <div class="sv-shift-head">
+          <span class="sv-shift-name">${shift.ar} <small>(${shift.en})</small></span>
+          <span class="sv-shift-time">${shift.time || "إجازة"}</span>
+        </div>
+        <div class="sv-shift-body">
+          ${rolesHtml || '<div class="sv-empty">لا يوجد موظفون مسجلون في هذه الوردية</div>'}
+        </div>
+      </div>`;
   }).join("");
 
   document.getElementById("rolesContainer").innerHTML = `
-    <div class="compact-schedule" aria-label="جدول الورديات للقراءة فقط">
-      <div class="compact-schedule-title">
+    <div class="sv-wrapper">
+      <div class="sv-doc-header">
         <b>مجمع الملك فهد لطباعة المصحف الشريف</b>
-        <span>الدوام الأسبوعي لقسم الطباعة الشريطية</span>
-        <span>THE WEEKLY SHIFT FOR WEB</span>
+        <span>الدوام الأسبوعي لقسم الطباعة الشريطية • THE WEEKLY SHIFT FOR WEB</span>
       </div>
-      <div class="compact-schedule-meta">
-        <span>التاريخ: ${today}</span>
-        <b>الآلة: ${machineNames[currentMachine]}</b>
-        <span>جدول للقراءة فقط</span>
+      <div class="sv-meta-bar">
+        <span class="sv-machine-badge">الآلة: ${machineNames[currentMachine]}</span>
+        <span class="sv-date-text">التاريخ: ${today}</span>
       </div>
-      <div class="compact-schedule-grid">${columnsHtml}</div>
-      <div class="compact-schedule-footer">
-        <span>— توقيع:</span>
-        <span>رئيس قسم الطباعة الشريطية</span>
+      <div class="sv-grid">
+        ${cardsHtml}
+      </div>
+      <div class="sv-doc-footer">
+        <span>— توقيع: رئيس قسم الطباعة الشريطية</span>
         <span>WEB Section Manager —</span>
       </div>
     </div>`;
 }
-
+ 
 function selectMachine(i) { currentMachine = i; renderTable(); }
 function selectShift(i) { currentShift = i; renderTable(); }
 function nextMachine() { currentMachine = (currentMachine + 1) % 3; renderTable(); }
