@@ -94,3 +94,113 @@ body.dark .compact-person { background: #111827; border-color: #1e293b; color: #
 body.dark .compact-comp { background: #1e3a8a; color: #93c5fd; border: 1px solid #3b82f6; }
 body.dark .compact-empty { color: #64748b; }
 body.dark .compact-schedule-footer { background: #1e293b; border-color: #475569; color: #cbd5e1; }
+/* === تنسيق الجداول والبطاقات المضافة من المشروع الأول === */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  overflow-x: auto;
+}
+
+.label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.field:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.15);
+}
+
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  direction: rtl;
+}
+
+.tbl th {
+  border: 1px solid var(--green);
+  background: var(--green-bg);
+  color: var(--green);
+  padding: 8px 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.tbl td {
+  border: 1px solid var(--border);
+  padding: 3px;
+  text-align: center;
+}
+
+.cell {
+  width: 100%;
+  min-width: 55px;
+  background: transparent;
+  color: var(--text);
+  padding: 5px 4px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.cell:focus {
+  background: rgba(100, 116, 139, 0.1);
+}
+
+/* تناسق الألوان في الوضع الليلي */
+body.dark .label {
+  color: #6ee7b7;
+}
+
+body.dark .tbl th {
+  background: #064e3b;
+  color: #6ee7b7;
+  border-color: #047857;
+}
+
+body.dark .cell:focus {
+  background: #1e293b;
+}
+
+/* تنسيق الطباعة الورقية النظيفة */
+@media print {
+  .panel {
+    background: #ffffff !important;
+    border: 1px solid #4b5563 !important;
+    box-shadow: none !important;
+    padding: 8px !important;
+  }
+  .tbl th {
+    background: #f1f5f9 !important;
+    color: #000000 !important;
+    border-color: #4b5563 !important;
+  }
+  .tbl td, .cell {
+    color: #000000 !important;
+    border-color: #4b5563 !important;
+    background: transparent !important;
+  }
+}
