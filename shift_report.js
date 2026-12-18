@@ -1177,6 +1177,22 @@ window.calcShiftSigs = function () {
   document.querySelectorAll("#srTotal").forEach(el => { el.innerText = total; });
   document.querySelectorAll("#srGood").forEach(el => { el.innerText = good; });
 };
+// حفظ واسترجاع قيم إجمالي الملازم والسليمة في التقارير المرسلة
+setInterval(function () {
+  const paper = document.getElementById("officialInlinePaper");
+  if (!paper) return;
+  const s = parseFloat(paper.querySelector("#srStart")?.value) || 0;
+  const e = parseFloat(paper.querySelector("#srEnd")?.value) || 0;
+  const w = parseFloat(paper.querySelector("#srWaste")?.value) || 0;
+  if (e >= s && e > 0) {
+    const tot = e - s;
+    const gd = Math.max(0, tot - w);
+    const tEl = paper.querySelector("#srTotal");
+    const gEl = paper.querySelector("#srGood");
+    if (tEl && tEl.innerText !== String(tot)) tEl.innerText = tot;
+    if (gEl && gEl.innerText !== String(gd)) gEl.innerText = gd;
+  }
+}, 400);
 
 
 
