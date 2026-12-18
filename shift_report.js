@@ -1132,6 +1132,18 @@ setInterval(function () {
     if (gEl && gEl.innerText !== String(gd)) gEl.innerText = gd;
   }
 }, 500);
+// تلوين نصوص وأرقام مربعات العدادات باللون الأحمر الغامق الواضح في الوضع الليلي
+const counterRedStyle = document.createElement("style");
+counterRedStyle.textContent = `
+  body.dark-theme #officialInlinePaper .c-grn-l span,
+  body.dark-theme #officialInlinePaper .c-pnk-l span,
+  body.dark-theme #officialInlinePaper .c-grn-l input,
+  body.dark-theme #officialInlinePaper .c-pnk-l input {
+    color: #991b1b !important;
+    font-weight: 900 !important;
+  }
+`;
+document.head.appendChild(counterRedStyle);
 
 
 
