@@ -1144,6 +1144,29 @@ counterRedStyle.textContent = `
   }
 `;
 document.head.appendChild(counterRedStyle);
+// 1. إيقاف تضارب الزرين الأزرق والأخضر وتثبيت زر واحد فقط
+const stopBlinkCss = document.createElement("style");
+stopBlinkCss.textContent = `
+  .item-card button + button.full-sheet-open-btn,
+  .full-sheet-open-btn { display: none !important; }
+`;
+document.head.appendChild(stopBlinkCss);
+
+// 2. منع تضخم حجم السحابة بسبب تراكم اللقطات القديمة (الاحتفاظ بآخر 8 تقارير فقط)
+const origSaveToCloud = window.saveToCloud;
+if (typeof origSaveToCloud === "function") {
+  window.saveToCloud = async function () {
+    if (typeof appState !== "undefined") {
+      if (Array.isArray(appState.lockedLeaderReports) && appState.lockedLeaderReports.length > 8) {
+        appState.lockedLeaderReports = appState.lockedLeaderReports.slice(0, 8);
+      }
+      if (Array.isArray(appState.reports) && appState.reports.length > 15) {
+        appState.reports = appState.reports.slice(0, 15);
+      }
+    }
+    return await origSaveToCloud.apply(this, arguments);
+  };
+}
 
 
 
