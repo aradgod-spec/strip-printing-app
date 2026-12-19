@@ -295,7 +295,7 @@ function openLeaderExitPermit() {
         </label>
       </div>
       <div style="display:flex;gap:8px;">
-        <button type="button" onclick="printLeaderExitPermit()" style="flex:1;background:#1e3a8a;color:#fff;border:none;padding:9px;border-radius:7px;font-weight:bold;">🖨️ طباعة / حفظ PDF</button>
+        <button type="button" onclick="printLeaderExitPermit()" style="flex:1;background:#1e3a8a;color:#fff;border:none;padding:9px;border-radius:7px;font-weight:bold;">📤 إرسال للمسؤول وطباعة / PDF</button>
         <button type="button" onclick="document.getElementById('leaderExitPermitPanel').style.display='none'" style="background:#e2e8f0;color:#0f172a;border:none;padding:9px;border-radius:7px;font-weight:bold;">إغلاق</button>
       </div>
       <div id="leaderExitPermitPreview"></div>
@@ -362,17 +362,22 @@ function updateLeaderExitPermitPreview() {
   `;
 }
 
-function printLeaderExitPermit() {
+async function printLeaderExitPermit() {
   updateLeaderExitPermitPreview();
   const data = getLeaderExitPermitData();
   if (!data.employee) return alert("يرجى اختيار موظف قبل طباعة إذن الخروج");
 
   if (!Array.isArray(appState.exitPermits)) appState.exitPermits = [];
-  appState.exitPermits.unshift({
+  const record = {
+    id: Date.now(),
     ...data,
-    createdAt: new Date().toLocaleString("ar-SA")
-  });
-  if (typeof saveToCloud === "function") saveToCloud();
+    createdAt: new Date().toLocaleString("ar-SA"),
+    sentToAdmin: true
+  };
+  appState.exitPermits.unshift(record);
+  if (typeof saveToCloud === "function") await saveToCloud();
+  if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
+  alert("✅ تم إرسال إذن الخروج إلى المسؤول بنجاح.");
 
   const styleId = "exit-permit-print-style";
   let style = document.getElementById(styleId);
@@ -392,6 +397,74 @@ function printLeaderExitPermit() {
   window.print();
 }
 
+function renderExitPermitsInAdmin() {
+  const summaryBox = document.getElementById("adminSummaryBox");
+  if (!summaryBox) return;
+
+  let holder = document.getElementById("adminExitPermits");
+  if (!holder) {
+    holder = document.createElement("div");
+    holder.id = "adminExitPermits";
+    holder.style.marginBottom = "10px";
+    summaryBox.parentNode.insertBefore(holder, summaryBox.nextSibling);
+  }
+
+  const permits = Array.isArray(appState.exitPermits) ? appState.exitPermits : [];
+  if (!permits.length) {
+    holder.innerHTML = "";
+    return;
+  }
+
+  holder.innerHTML = `
+    <div style="font-weight:800;font-size:.78rem;margin:8px 0;">🚪 أذونات الخروج الواردة:</div>
+    ${permits.map(p => `
+      <div class="item-card" style="border-right:4px solid #b45309;background:#fffbeb;color:#0f172a;">
+        <div style="display:flex;justify-content:space-between;gap:6px;">
+          <strong>إذن خروج رقم ${p.number || "—"}</strong>
+          <span style="background:#dcfce7;color:#166534;border-radius:5px;padding:2px 6px;font-size:.68rem;font-weight:bold;">تم الإرسال ✅</span>
+        </div>
+        <div style="margin-top:5px;">الموظف: <b>${p.employee}</b> | الكمبيوتر: <b>${p.computer}</b></div>
+        <div>الآلة: ${p.machine} | الوردية: ${p.shift}</div>
+        <div>المغادرة: ${p.departure || "—"} | العودة: ${p.returnTime || "—"}</div>
+        <small style="color:#64748b;">${p.createdAt || ""}</small>
+        <button type="button" onclick="openSavedExitPermit(${p.id})" style="margin-top:6px;width:100%;background:#1e3a8a;color:#fff;border:none;padding:7px;border-radius:6px;font-weight:bold;">📄 عرض إذن الخروج</button>
+      </div>
+    `).join("")}
+  `;
+}
+
+function openSavedExitPermit(id) {
+  const permit = (appState.exitPermits || []).find(p => String(p.id) === String(id));
+  if (!permit) return alert("تعذر العثور على إذن الخروج.");
+
+  const oldPanel = document.getElementById("savedExitPermitModal");
+  if (oldPanel) oldPanel.remove();
+  const modal = document.createElement("div");
+  modal.id = "savedExitPermitModal";
+  modal.style.cssText = "position:fixed;z-index:3000;inset:0;background:rgba(15,23,42,.75);overflow:auto;padding:12px;";
+  modal.innerHTML = `
+    <div style="width:max-content;max-width:100%;margin:0 auto;background:#fff;padding:8px;">
+      <button type="button" onclick="this.closest('#savedExitPermitModal').remove()" style="display:block;margin:0 0 8px auto;background:#dc2626;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold;">إغلاق</button>
+      <div id="exitPermitPrintSheet" style="width:202mm;min-height:280mm;margin:0 auto;padding:14mm;border:1.5px solid #111;background:#fff;color:#111;text-align:right;direction:rtl;">
+        <h2 style="text-align:center;font-size:24px;margin:0 0 18px;">إذن خروج</h2>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:18px;"><tr><td style="padding:8px;width:50%;">الرقم: ${permit.number}</td><td style="padding:8px;">التاريخ: ${permit.date}</td></tr></table>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+          <tr><td style="border-top:1px solid #000;border-bottom:1px solid #000;padding:12px;">اسم الموظف: ${permit.employee}</td></tr>
+          <tr><td style="border-bottom:1px solid #000;padding:12px;">رقم الكمبيوتر: ${permit.computer}</td></tr>
+          <tr><td style="border-bottom:1px solid #000;padding:12px;">الآلة: ${permit.machine} &nbsp;&nbsp; قسم الطباعة الشريطية</td></tr>
+          <tr><td style="border-bottom:1px solid #000;padding:12px;">الوردية: ${permit.shift}</td></tr>
+          <tr><td style="border-bottom:1px solid #000;padding:12px;">وقت المغادرة: ${permit.departure} &nbsp;&nbsp; وقت العودة المتوقع: ${permit.returnTime}</td></tr>
+        </table>
+        <table style="width:100%;border-collapse:collapse;margin-top:155px;">
+          <tr><th style="border:1px solid #000;padding:8px;">توقيع الموظف</th><th style="border:1px solid #000;padding:8px;">توقيع قائد الآلة</th><th style="border:1px solid #000;padding:8px;">توقيع المسؤول</th></tr>
+          <tr><td style="border:1px solid #000;height:50px;"></td><td style="border:1px solid #000;height:50px;"></td><td style="border:1px solid #000;height:50px;"></td></tr>
+        </table>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
 setInterval(function () {
   const lv = document.getElementById("leaderView");
   const lc = document.getElementById("leaderContainer");
@@ -399,3 +472,5 @@ setInterval(function () {
     renderLeader();
   }
 }, 500);
+
+if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();

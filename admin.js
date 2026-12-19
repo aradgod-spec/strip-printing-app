@@ -65,6 +65,7 @@ function applyAllUI() {
   if (typeof renderDecisions === "function") renderDecisions();
   if (typeof renderCustomIcons === "function") renderCustomIcons();
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
+  if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
 }
 
 async function checkServerAdminPin(pinInput) {
@@ -227,6 +228,7 @@ async function openAdminPanel() {
   if (summaryBox) summaryBox.innerHTML = `<strong>ملخص القسم:</strong><br>👥 الموظفين المسجلين: ${appState.staffPool.length}<br>📝 التقارير اليومية: ${appState.reports.length}<br>📢 القرارات المنشورة: ${appState.decisions.length}`;
   openView("adminPanelView");
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
+  if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
 }
 
 function openScheduleEditor() { if (requireAdminGuard()) { openView("scheduleEditorView"); renderAdminEditor(); } }
