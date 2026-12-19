@@ -1144,18 +1144,7 @@ counterRedStyle.textContent = `
   }
 `;
 document.head.appendChild(counterRedStyle);
-// 1. تثبيت ارتفاع بطاقة التقرير ومنع حركة الزر الأزرق نهائياً
-const fixCardJumpCss = document.createElement("style");
-fixCardJumpCss.textContent = `
-  .full-sheet-open-btn {
-    position: absolute !important;
-    visibility: hidden !important;
-    pointer-events: none !important;
-    height: 0 !important;
-    overflow: hidden !important;
-  }
-`;
-document.head.appendChild(fixCardJumpCss);
+
 // الإبقاء على زر فتح الورقة الرسمية الكاملة ثابتاً للمسؤول دون وميض أو ثقل في السحابة
 const keepOneCleanBtnCss = document.createElement("style");
 keepOneCleanBtnCss.textContent = `
