@@ -1156,29 +1156,26 @@ fixCardJumpCss.textContent = `
   }
 `;
 document.head.appendChild(fixCardJumpCss);
-
-// 2. تنظيف اللقطات الضخمة من الذاكرة فوراً لإنجاح الحفظ والمزامنة السحابية 100%
-function cleanHeavySnapshots() {
-  if (typeof appState === "undefined") return;
-  if (Array.isArray(appState.lockedLeaderReports)) {
-    appState.lockedLeaderReports = appState.lockedLeaderReports.slice(0, 10).map(r => {
-      const copy = Object.assign({}, r);
-      delete copy.paperSnapshot;
-      return copy;
-    });
+// الإبقاء على زر فتح الورقة الرسمية الكاملة ثابتاً للمسؤول دون وميض أو ثقل في السحابة
+const keepOneCleanBtnCss = document.createElement("style");
+keepOneCleanBtnCss.textContent = `
+  .full-sheet-open-btn {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+    position: static !important;
+    visibility: visible !important;
   }
-  if (Array.isArray(appState.reports) && appState.reports.length > 20) {
-    appState.reports = appState.reports.slice(0, 20);
-  }
-}
+`;
+document.head.appendChild(keepOneCleanBtnCss);
 
-cleanHeavySnapshots();
-
-const origSaveCloudClean = window.saveToCloud;
-if (typeof origSaveCloudClean === "function") {
+const origSaveCloudTrim = window.saveToCloud;
+if (typeof origSaveCloudTrim === "function") {
   window.saveToCloud = async function () {
-    cleanHeavySnapshots();
-    return await origSaveCloudClean.apply(this, arguments);
+    if (typeof appState !== "undefined" && Array.isArray(appState.lockedLeaderReports)) {
+      appState.lockedLeaderReports = appState.lockedLeaderReports.slice(0, 6);
+    }
+    return await origSaveCloudTrim.apply(this, arguments);
   };
 }
 
