@@ -1144,27 +1144,41 @@ counterRedStyle.textContent = `
   }
 `;
 document.head.appendChild(counterRedStyle);
-// 1. إيقاف تضارب الزرين الأزرق والأخضر وتثبيت زر واحد فقط
-const stopBlinkCss = document.createElement("style");
-stopBlinkCss.textContent = `
-  .item-card button + button.full-sheet-open-btn,
-  .full-sheet-open-btn { display: none !important; }
+// 1. تثبيت ارتفاع بطاقة التقرير ومنع حركة الزر الأزرق نهائياً
+const fixCardJumpCss = document.createElement("style");
+fixCardJumpCss.textContent = `
+  .full-sheet-open-btn {
+    position: absolute !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
 `;
-document.head.appendChild(stopBlinkCss);
+document.head.appendChild(fixCardJumpCss);
 
-// 2. منع تضخم حجم السحابة بسبب تراكم اللقطات القديمة (الاحتفاظ بآخر 8 تقارير فقط)
-const origSaveToCloud = window.saveToCloud;
-if (typeof origSaveToCloud === "function") {
+// 2. تنظيف اللقطات الضخمة من الذاكرة فوراً لإنجاح الحفظ والمزامنة السحابية 100%
+function cleanHeavySnapshots() {
+  if (typeof appState === "undefined") return;
+  if (Array.isArray(appState.lockedLeaderReports)) {
+    appState.lockedLeaderReports = appState.lockedLeaderReports.slice(0, 10).map(r => {
+      const copy = Object.assign({}, r);
+      delete copy.paperSnapshot;
+      return copy;
+    });
+  }
+  if (Array.isArray(appState.reports) && appState.reports.length > 20) {
+    appState.reports = appState.reports.slice(0, 20);
+  }
+}
+
+cleanHeavySnapshots();
+
+const origSaveCloudClean = window.saveToCloud;
+if (typeof origSaveCloudClean === "function") {
   window.saveToCloud = async function () {
-    if (typeof appState !== "undefined") {
-      if (Array.isArray(appState.lockedLeaderReports) && appState.lockedLeaderReports.length > 8) {
-        appState.lockedLeaderReports = appState.lockedLeaderReports.slice(0, 8);
-      }
-      if (Array.isArray(appState.reports) && appState.reports.length > 15) {
-        appState.reports = appState.reports.slice(0, 15);
-      }
-    }
-    return await origSaveToCloud.apply(this, arguments);
+    cleanHeavySnapshots();
+    return await origSaveCloudClean.apply(this, arguments);
   };
 }
 
