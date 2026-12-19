@@ -262,6 +262,9 @@ function openLeaderExitPermit() {
     : `<option value="">لا يوجد موظفون حاضرين</option>`;
   const now = new Date();
   const timeNow = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const returnNow = new Date(now.getTime() + 60 * 60 * 1000);
+  const timeReturn = `${String(returnNow.getHours()).padStart(2, "0")}:${String(returnNow.getMinutes()).padStart(2, "0")}`;
+  const dateNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const permitNumber = String((appState.exitPermits || []).length + 1).padStart(3, "0");
   const machineOptions = machines.map((name, idx) => `<option value="${idx}" ${idx === m ? "selected" : ""}>${name}</option>`).join("");
   const shiftOptions = shiftNames.map((name, idx) => `<option value="${idx}" ${idx === s ? "selected" : ""}>${name}</option>`).join("");
@@ -275,13 +278,13 @@ function openLeaderExitPermit() {
           <select id="exitEmployee" onchange="updateLeaderExitEmployee()">${employeeOptions}</select>
         </label>
         <label style="font-size:.76rem;font-weight:bold;">رقم الكمبيوتر
-          <input id="exitComputer" type="text" readonly>
+          <input id="exitComputer" type="text" inputmode="numeric" oninput="updateLeaderExitComputer()" placeholder="أدخل رقم الكمبيوتر">
         </label>
         <label style="font-size:.76rem;font-weight:bold;">رقم الإذن
           <input id="exitNumber" type="text" value="${permitNumber}" oninput="updateLeaderExitPermitPreview()">
         </label>
         <label style="font-size:.76rem;font-weight:bold;">التاريخ
-          <input id="exitDate" type="date" value="${now.toISOString().slice(0, 10)}" onchange="updateLeaderExitPermitPreview()">
+          <input id="exitDate" type="date" value="${dateNow}" onchange="updateLeaderExitPermitPreview()">
         </label>
         <label style="font-size:.76rem;font-weight:bold;">الآلة
           <select id="exitMachine" onchange="updateLeaderExitContext()">${machineOptions}</select>
@@ -290,10 +293,13 @@ function openLeaderExitPermit() {
           <select id="exitShift" onchange="updateLeaderExitContext()">${shiftOptions}</select>
         </label>
         <label style="font-size:.76rem;font-weight:bold;">وقت المغادرة
-          <input id="exitDeparture" type="time" value="${timeNow}" onchange="updateLeaderExitPermitPreview()">
+          <input id="exitDeparture" type="time" value="${timeNow}" oninput="updateLeaderExitDeparture()" onchange="updateLeaderExitDeparture()">
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">عدد ساعات الخروج
+          <input id="exitDuration" type="number" min="0" step="0.25" value="1" oninput="updateLeaderExitDuration()" onchange="updateLeaderExitDuration()" inputmode="decimal">
         </label>
         <label style="font-size:.76rem;font-weight:bold;">وقت العودة المتوقع
-          <input id="exitReturn" type="time" onchange="updateLeaderExitPermitPreview()">
+          <input id="exitReturn" type="time" value="${timeReturn}" readonly aria-live="polite">
         </label>
       </div>
       <div style="display:flex;gap:8px;">
@@ -330,6 +336,52 @@ function updateLeaderExitEmployee() {
   updateLeaderExitPermitPreview();
 }
 
+function updateLeaderExitComputer() {
+  const select = document.getElementById("exitEmployee");
+  const computer = document.getElementById("exitComputer");
+  if (!select || !computer) return;
+
+  const entered = computer.value.trim();
+  if (!entered) return;
+
+  for (let i = 0; i < select.options.length; i++) {
+    const option = select.options[i];
+    if ((option.dataset.comp || "").trim() === entered) {
+      select.selectedIndex = i;
+      updateLeaderExitPermitPreview();
+      return;
+    }
+  }
+
+  updateLeaderExitPermitPreview();
+}
+
+function updateLeaderExitDeparture() {
+  updateLeaderExitReturn();
+}
+
+function updateLeaderExitDuration() {
+  updateLeaderExitReturn();
+}
+
+function updateLeaderExitReturn() {
+  const departure = document.getElementById("exitDeparture");
+  const returnTime = document.getElementById("exitReturn");
+  const duration = document.getElementById("exitDuration");
+  if (!departure || !returnTime || !duration) return;
+
+  const hoursToExit = Number(duration.value);
+  if (!duration.value || !Number.isFinite(hoursToExit) || hoursToExit < 0) {
+    returnTime.value = "";
+  } else if (/^([01]\d|2[0-3]):[0-5]\d$/.test(departure.value)) {
+    const [hours, minutes] = departure.value.split(":").map(Number);
+    const totalMinutes = (hours * 60 + minutes + Math.round(hoursToExit * 60)) % (24 * 60);
+    returnTime.value = `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
+  }
+
+  updateLeaderExitPermitPreview();
+}
+
 function getLeaderExitPermitData() {
   const select = document.getElementById("exitEmployee");
   const selected = select ? select.options[select.selectedIndex] : null;
@@ -351,6 +403,7 @@ function getLeaderExitPermitData() {
     employee: selected ? (selected.dataset.name || "") : "",
     computer: document.getElementById("exitComputer")?.value || "",
     departure: document.getElementById("exitDeparture")?.value || "",
+    duration: document.getElementById("exitDuration")?.value || "",
     returnTime: document.getElementById("exitReturn")?.value || ""
   };
 }
@@ -370,7 +423,7 @@ function updateLeaderExitPermitPreview() {
         <tr><td style="border-bottom:1px solid #000;padding:12px;">رقم الكمبيوتر: ${data.computer}</td></tr>
         <tr><td style="border-bottom:1px solid #000;padding:12px;">الآلة: ${data.machine} &nbsp;&nbsp; قسم الطباعة الشريطية</td></tr>
         <tr><td style="border-bottom:1px solid #000;padding:12px;">الوردية: ${data.shift}</td></tr>
-        <tr><td style="border-bottom:1px solid #000;padding:12px;">وقت المغادرة: ${data.departure} &nbsp;&nbsp; وقت العودة المتوقع: ${data.returnTime}</td></tr>
+        <tr><td style="border-bottom:1px solid #000;padding:12px;">وقت المغادرة: ${data.departure} &nbsp;&nbsp; مدة الخروج: ${data.duration} ساعة &nbsp;&nbsp; وقت العودة المتوقع: ${data.returnTime}</td></tr>
       </table>
       <table style="width:100%;border-collapse:collapse;margin-top:155px;">
         <tr>
@@ -447,7 +500,7 @@ function renderExitPermitsInAdmin() {
         </div>
         <div style="margin-top:5px;">الموظف: <b>${p.employee}</b> | الكمبيوتر: <b>${p.computer}</b></div>
         <div>الآلة: ${p.machine} | الوردية: ${p.shift}</div>
-        <div>المغادرة: ${p.departure || "—"} | العودة: ${p.returnTime || "—"}</div>
+        <div>المغادرة: ${p.departure || "—"} | المدة: ${p.duration ? `${p.duration} ساعة` : "—"} | العودة: ${p.returnTime || "—"}</div>
         <small style="color:#64748b;">${p.createdAt || ""}</small>
         <button type="button" onclick="openSavedExitPermit(${p.id})" style="margin-top:6px;width:100%;background:#1e3a8a;color:#fff;border:none;padding:7px;border-radius:6px;font-weight:bold;">📄 عرض إذن الخروج</button>
       </div>
@@ -478,7 +531,7 @@ function openSavedExitPermit(id) {
           <tr><td style="border-bottom:1px solid #000;padding:12px;">رقم الكمبيوتر: ${permit.computer}</td></tr>
           <tr><td style="border-bottom:1px solid #000;padding:12px;">الآلة: ${permit.machine} &nbsp;&nbsp; قسم الطباعة الشريطية</td></tr>
           <tr><td style="border-bottom:1px solid #000;padding:12px;">الوردية: ${permit.shift}</td></tr>
-          <tr><td style="border-bottom:1px solid #000;padding:12px;">وقت المغادرة: ${permit.departure} &nbsp;&nbsp; وقت العودة المتوقع: ${permit.returnTime}</td></tr>
+          <tr><td style="border-bottom:1px solid #000;padding:12px;">وقت المغادرة: ${permit.departure} &nbsp;&nbsp; مدة الخروج: ${permit.duration || "—"} ساعة &nbsp;&nbsp; وقت العودة المتوقع: ${permit.returnTime}</td></tr>
         </table>
         <table style="width:100%;border-collapse:collapse;margin-top:155px;">
           <tr><th style="border:1px solid #000;padding:8px;">توقيع الموظف</th><th style="border:1px solid #000;padding:8px;">توقيع قائد الآلة</th><th style="border:1px solid #000;padding:8px;">توقيع المسؤول</th></tr>
