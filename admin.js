@@ -263,7 +263,6 @@ async function publishScheduleToHome() {
 // نظام "إثبات حالة" المتكامل: إرسال للموظف + إشعار علوي + (موافق أو رافض) + طباعة A4
 // =========================================================
 (function initIncidentProofWorkflow() {
-  // 1. حقن زر "إثبات حالة" داخل لوحة المسؤول وفحص الإشعارات للموظف
   setInterval(() => {
     const adminPanel = document.getElementById("adminPanelView");
     if (adminPanel && !document.getElementById("btnOpenIncidentProof")) {
@@ -290,7 +289,6 @@ async function publishScheduleToHome() {
       return;
     }
 
-    // البحث عن محضر موجه لهذا الموظف ولم يرد عليه بعد
     const pending = appState.incidentProofs.find(p => !p.responded && p.empName === emp.name);
 
     if (pending) {
@@ -313,7 +311,6 @@ async function publishScheduleToHome() {
     }
   }
 
-  // 2. بناء واجهة المسؤول لإنشاء وإرسال "إثبات حالة"
   function ensureAdminIncidentView() {
     if (document.getElementById("incidentProofView")) return;
     const container = document.querySelector(".container") || document.body;
@@ -408,7 +405,7 @@ async function publishScheduleToHome() {
       errorDesc: desc,
       adminNote: box2,
       empReply: "",
-      decision: "", // "موافق" أو "رافض"
+      decision: "",
       responded: false,
       respondedAt: ""
     });
@@ -418,7 +415,6 @@ async function publishScheduleToHome() {
     alert(`✅ تم إرسال "إثبات حالة" إلى الموظف (${staffObj.name})؛ سيظهر له إشعار علوي للاطلاع والاختيار بين (موافق أو رافض).`);
   };
 
-  // 3. نافذة الموظف للاطلاع والكتابة واختيار (موافق أو رافض)
   window.openEmployeeSignModal = function (proofId) {
     const item = (appState.incidentProofs || []).find(p => p.id === proofId);
     if (!item) return;
@@ -445,3 +441,7 @@ async function publishScheduleToHome() {
         </div>
 
         <div style="margin-bottom:8px;">
+          <strong style="font-size:0.85rem; color:#991b1b;">1. وصف الحالة / تفاصيل الخطأ المسجل:</strong>
+          <div style="background:#fef2f2; border:1px solid #fca5a5; padding:8px; border-radius:6px; margin-top:4px; font-size:0.88rem; line-height:1.5; white-space:pre-line;">${item.errorDesc}</div>
+        </div>
+
