@@ -503,9 +503,27 @@ function renderExitPermitsInAdmin() {
         <div>المغادرة: ${p.departure || "—"} | المدة: ${p.duration ? `${p.duration} ساعة` : "—"} | العودة: ${p.returnTime || "—"}</div>
         <small style="color:#64748b;">${p.createdAt || ""}</small>
         <button type="button" onclick="openSavedExitPermit(${p.id})" style="margin-top:6px;width:100%;background:#1e3a8a;color:#fff;border:none;padding:7px;border-radius:6px;font-weight:bold;">📄 عرض إذن الخروج</button>
+        ${isAdmin && adminSessionVerified ? `<button type="button" onclick="deleteExitPermit(${Number(p.id)})" style="margin-top:6px;width:100%;background:#dc2626;color:#fff;border:none;padding:7px;border-radius:6px;font-weight:bold;">🗑️ حذف إذن الخروج</button>` : ""}
       </div>
     `).join("")}
   `;
+}
+
+async function deleteExitPermit(id) {
+  if (!requireAdminGuard()) return;
+
+  const permits = Array.isArray(appState.exitPermits) ? appState.exitPermits : [];
+  const permitIndex = permits.findIndex(permit => String(permit.id) === String(id));
+  if (permitIndex === -1) return alert("تعذر العثور على إذن الخروج.");
+
+  const permitNumber = permits[permitIndex].number || "—";
+  if (!confirm(`هل تريد حذف إذن الخروج رقم ${permitNumber}؟`)) return;
+
+  permits.splice(permitIndex, 1);
+  appState.exitPermits = permits;
+  await saveToCloud();
+  renderExitPermitsInAdmin();
+  alert("✅ تم حذف إذن الخروج.");
 }
 
 function openSavedExitPermit(id) {
