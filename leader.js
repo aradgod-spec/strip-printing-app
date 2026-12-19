@@ -67,6 +67,8 @@ function renderLeader() {
         <button type="button" onclick="saveLeaderProductionReport()" style="flex:1; background:#15803d; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">💾 حفظ وإرسال للتقرير الرسمي</button>
         <button type="button" onclick="if(typeof openShiftReport==='function') openShiftReport();" style="background:#1e3a8a; color:#fff; border:none; padding:10px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 معاينة التقرير</button>
       </div>
+      <button type="button" onclick="openLeaderExitPermit()" style="width:100%; background:#b45309; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🚪 إذن خروج الموظف</button>
+      <div id="leaderExitPermitPanel" style="display:none;"></div>
     </div>
   `;
   loadLeaderCrew();
@@ -240,6 +242,154 @@ async function saveLeaderProductionReport() {
   if (typeof renderReports === "function") renderReports();
   if (typeof saveToCloud === "function") await saveToCloud();
   alert("✅ تم حفظ التقرير وتعبئة بيانات العمال وساعات دوامهم في التقرير الرسمي بنجاح!");
+}
+
+function openLeaderExitPermit() {
+  const panel = document.getElementById("leaderExitPermitPanel");
+  const mEl = document.getElementById("ldMachine");
+  const sEl = document.getElementById("ldShift");
+  if (!panel || !mEl || !sEl) return;
+
+  const m = Number(mEl.value);
+  const s = Number(sEl.value);
+  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
+    ? machineNames
+    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const shiftNames = ["الصباح", "المساء", "الليل"];
+  const crew = getCrewListForMachineShift(m, s).filter(emp => emp.present);
+  const employeeOptions = crew.length
+    ? crew.map((emp, idx) => `<option value="${idx}" data-name="${emp.name}" data-comp="${emp.comp}">${emp.name} — ${emp.comp}</option>`).join("")
+    : `<option value="">لا يوجد موظفون حاضرين</option>`;
+  const now = new Date();
+  const timeNow = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const permitNumber = String((appState.exitPermits || []).length + 1).padStart(3, "0");
+
+  panel.style.display = "block";
+  panel.innerHTML = `
+    <div style="margin-top:10px;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
+      <strong style="display:block;color:#1e3a8a;margin-bottom:8px;">🚪 تعبئة إذن الخروج تلقائياً</strong>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <label style="font-size:.76rem;font-weight:bold;">الموظف
+          <select id="exitEmployee" onchange="updateLeaderExitEmployee()">${employeeOptions}</select>
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">رقم الكمبيوتر
+          <input id="exitComputer" type="text" readonly>
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">رقم الإذن
+          <input id="exitNumber" type="text" value="${permitNumber}" oninput="updateLeaderExitPermitPreview()">
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">التاريخ
+          <input id="exitDate" type="date" value="${now.toISOString().slice(0, 10)}" onchange="updateLeaderExitPermitPreview()">
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">الآلة
+          <input id="exitMachine" type="text" value="${machines[m]}" readonly>
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">الوردية
+          <input id="exitShift" type="text" value="${shiftNames[s]}" readonly>
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">وقت المغادرة
+          <input id="exitDeparture" type="time" value="${timeNow}" onchange="updateLeaderExitPermitPreview()">
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">وقت العودة المتوقع
+          <input id="exitReturn" type="time" onchange="updateLeaderExitPermitPreview()">
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="printLeaderExitPermit()" style="flex:1;background:#1e3a8a;color:#fff;border:none;padding:9px;border-radius:7px;font-weight:bold;">🖨️ طباعة / حفظ PDF</button>
+        <button type="button" onclick="document.getElementById('leaderExitPermitPanel').style.display='none'" style="background:#e2e8f0;color:#0f172a;border:none;padding:9px;border-radius:7px;font-weight:bold;">إغلاق</button>
+      </div>
+      <div id="leaderExitPermitPreview"></div>
+    </div>
+  `;
+  updateLeaderExitEmployee();
+  updateLeaderExitPermitPreview();
+}
+
+function updateLeaderExitEmployee() {
+  const select = document.getElementById("exitEmployee");
+  const computer = document.getElementById("exitComputer");
+  if (!select || !computer) return;
+  const selected = select.options[select.selectedIndex];
+  computer.value = selected ? (selected.dataset.comp || "") : "";
+  updateLeaderExitPermitPreview();
+}
+
+function getLeaderExitPermitData() {
+  const select = document.getElementById("exitEmployee");
+  const selected = select ? select.options[select.selectedIndex] : null;
+  const dateInput = document.getElementById("exitDate");
+  const date = dateInput && dateInput.value
+    ? new Date(dateInput.value + "T12:00:00").toLocaleDateString("ar-SA")
+    : "";
+  return {
+    number: document.getElementById("exitNumber")?.value || "",
+    date,
+    machine: document.getElementById("exitMachine")?.value || "",
+    shift: document.getElementById("exitShift")?.value || "",
+    employee: selected ? (selected.dataset.name || "") : "",
+    computer: document.getElementById("exitComputer")?.value || "",
+    departure: document.getElementById("exitDeparture")?.value || "",
+    returnTime: document.getElementById("exitReturn")?.value || ""
+  };
+}
+
+function updateLeaderExitPermitPreview() {
+  const preview = document.getElementById("leaderExitPermitPreview");
+  if (!preview) return;
+  const data = getLeaderExitPermitData();
+  preview.innerHTML = `
+    <div id="exitPermitPrintSheet" style="width:202mm;min-height:280mm;margin:10px auto;padding:14mm;border:1.5px solid #111;background:#fff;color:#111;text-align:right;direction:rtl;">
+      <h2 style="text-align:center;font-size:24px;margin:0 0 18px;">إذن خروج</h2>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
+        <tr><td style="padding:8px;width:50%;">الرقم: ${data.number}</td><td style="padding:8px;">التاريخ: ${data.date}</td></tr>
+      </table>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+        <tr><td style="border-top:1px solid #000;border-bottom:1px solid #000;padding:12px;">اسم الموظف: ${data.employee}</td></tr>
+        <tr><td style="border-bottom:1px solid #000;padding:12px;">رقم الكمبيوتر: ${data.computer}</td></tr>
+        <tr><td style="border-bottom:1px solid #000;padding:12px;">الآلة: ${data.machine} &nbsp;&nbsp; قسم الطباعة الشريطية</td></tr>
+        <tr><td style="border-bottom:1px solid #000;padding:12px;">الوردية: ${data.shift}</td></tr>
+        <tr><td style="border-bottom:1px solid #000;padding:12px;">وقت المغادرة: ${data.departure} &nbsp;&nbsp; وقت العودة المتوقع: ${data.returnTime}</td></tr>
+      </table>
+      <table style="width:100%;border-collapse:collapse;margin-top:155px;">
+        <tr>
+          <th style="border:1px solid #000;padding:8px;">توقيع الموظف</th>
+          <th style="border:1px solid #000;padding:8px;">توقيع قائد الآلة</th>
+          <th style="border:1px solid #000;padding:8px;">توقيع المسؤول</th>
+        </tr>
+        <tr><td style="border:1px solid #000;height:50px;"></td><td style="border:1px solid #000;height:50px;"></td><td style="border:1px solid #000;height:50px;"></td></tr>
+      </table>
+    </div>
+  `;
+}
+
+function printLeaderExitPermit() {
+  updateLeaderExitPermitPreview();
+  const data = getLeaderExitPermitData();
+  if (!data.employee) return alert("يرجى اختيار موظف قبل طباعة إذن الخروج");
+
+  if (!Array.isArray(appState.exitPermits)) appState.exitPermits = [];
+  appState.exitPermits.unshift({
+    ...data,
+    createdAt: new Date().toLocaleString("ar-SA")
+  });
+  if (typeof saveToCloud === "function") saveToCloud();
+
+  const styleId = "exit-permit-print-style";
+  let style = document.getElementById(styleId);
+  if (!style) {
+    style = document.createElement("style");
+    style.id = styleId;
+    style.textContent = `
+      @page { size:A4 portrait; margin:4mm; }
+      @media print {
+        body * { visibility:hidden !important; }
+        #exitPermitPrintSheet, #exitPermitPrintSheet * { visibility:visible !important; }
+        #exitPermitPrintSheet { position:fixed !important; inset:0 !important; width:202mm !important; min-height:289mm !important; margin:0 !important; padding:14mm !important; border:1.5px solid #000 !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  window.print();
 }
 
 setInterval(function () {
