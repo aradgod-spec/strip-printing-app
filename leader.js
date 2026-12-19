@@ -338,7 +338,7 @@ function updateLeaderExitPermitPreview() {
   if (!preview) return;
   const data = getLeaderExitPermitData();
   preview.innerHTML = `
-    <div id="exitPermitPrintSheet" style="width:202mm;min-height:280mm;margin:10px auto;padding:14mm;border:1.5px solid #111;background:#fff;color:#111;text-align:right;direction:rtl;">
+    <div id="exitPermitPrintSheet" class="leader-exit-permit-sheet" style="width:min(202mm,100%);min-height:280mm;margin:10px auto;padding:14mm;border:1.5px solid #111;background:#fff;color:#111;text-align:right;direction:rtl;box-sizing:border-box;">
       <h2 style="text-align:center;font-size:24px;margin:0 0 18px;">إذن خروج</h2>
       <table style="width:100%;border-collapse:collapse;margin-bottom:18px;">
         <tr><td style="padding:8px;width:50%;">الرقم: ${data.number}</td><td style="padding:8px;">التاريخ: ${data.date}</td></tr>
@@ -443,9 +443,12 @@ function openSavedExitPermit(id) {
   modal.id = "savedExitPermitModal";
   modal.style.cssText = "position:fixed;z-index:3000;inset:0;background:rgba(15,23,42,.75);overflow:auto;padding:12px;";
   modal.innerHTML = `
-    <div style="width:max-content;max-width:100%;margin:0 auto;background:#fff;padding:8px;">
-      <button type="button" onclick="this.closest('#savedExitPermitModal').remove()" style="display:block;margin:0 0 8px auto;background:#dc2626;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold;">إغلاق</button>
-      <div id="exitPermitPrintSheet" style="width:202mm;min-height:280mm;margin:0 auto;padding:14mm;border:1.5px solid #111;background:#fff;color:#111;text-align:right;direction:rtl;">
+    <div style="width:100%;max-width:760px;margin:0 auto;background:#fff;padding:8px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px;">
+        <button type="button" onclick="printSavedExitPermit(${permit.id})" style="background:#1e3a8a;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold;">🖨️ طباعة / PDF</button>
+        <button type="button" onclick="this.closest('#savedExitPermitModal').remove()" style="background:#dc2626;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold;">إغلاق</button>
+      </div>
+      <div id="savedExitPermitPrintSheet" class="leader-exit-permit-sheet" style="width:min(202mm,100%);min-height:280mm;margin:0 auto;padding:14mm;border:1.5px solid #111;background:#fff;color:#111;text-align:right;direction:rtl;box-sizing:border-box;">
         <h2 style="text-align:center;font-size:24px;margin:0 0 18px;">إذن خروج</h2>
         <table style="width:100%;border-collapse:collapse;margin-bottom:18px;"><tr><td style="padding:8px;width:50%;">الرقم: ${permit.number}</td><td style="padding:8px;">التاريخ: ${permit.date}</td></tr></table>
         <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
@@ -463,6 +466,28 @@ function openSavedExitPermit(id) {
     </div>
   `;
   document.body.appendChild(modal);
+}
+
+function printSavedExitPermit(id) {
+  const sheet = document.getElementById("savedExitPermitPrintSheet");
+  if (!sheet) return;
+
+  const styleId = "saved-exit-permit-print-style";
+  let style = document.getElementById(styleId);
+  if (!style) {
+    style = document.createElement("style");
+    style.id = styleId;
+    style.textContent = `
+      @page { size:A4 portrait; margin:4mm; }
+      @media print {
+        body * { visibility:hidden !important; }
+        #savedExitPermitPrintSheet, #savedExitPermitPrintSheet * { visibility:visible !important; }
+        #savedExitPermitPrintSheet { position:fixed !important; inset:0 !important; width:202mm !important; min-height:289mm !important; margin:0 !important; padding:14mm !important; border:1.5px solid #000 !important; background:#fff !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+  window.print();
 }
 
 setInterval(function () {
