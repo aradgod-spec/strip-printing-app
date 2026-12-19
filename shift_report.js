@@ -255,6 +255,7 @@ function renderLockedReportsInTargets() {
       <div style="font-size:0.73rem;">📋 الأوقات: ${r.stops}</div>
       <div style="font-size:0.73rem;">💬 ملاحظات: ${r.remarks}</div>
       <small style="color:#64748b;">${r.date} — نسخة رسمية غير قابلة للتعديل</small>
+      ${r.paperSnapshot ? `<button type="button" class="open-paper-btn" data-open-report-id="${r.id}" style="margin-top:6px;width:100%;background:#1e3a8a;color:#fff;border:none;padding:8px;border-radius:6px;font-weight:bold;cursor:pointer;font-size:0.75rem;">📄 فتح الورقة الرسمية (إكمال الخانات الفارغة / طباعة PDF)</button>` : ""}
     </div>`).join("");
 
   const adminBox = document.getElementById("adminSummaryBox");
@@ -267,7 +268,11 @@ function renderLockedReportsInTargets() {
       adminBox.parentNode.insertBefore(holder, adminBox.nextSibling);
     }
     const adminItems = list.filter(r => r.dest === "admin" || r.dest === "all");
-    holder.innerHTML = adminItems.length ? `<div style="font-weight:800;font-size:0.78rem;margin:6px 0;">📩 تقارير قادة الآلات الواردة (مقفلة 🔒):</div>` + makeHtml(adminItems) : "";
+    const adminHtml = adminItems.length ? `<div style="font-weight:800;font-size:0.78rem;margin:6px 0;">📩 تقارير قادة الآلات الواردة (مقفلة 🔒):</div>` + makeHtml(adminItems) : "";
+    if (holder.dataset.renderedHtml !== adminHtml) {
+      holder.innerHTML = adminHtml;
+      holder.dataset.renderedHtml = adminHtml;
+    }
   }
 
   const feederBox = document.getElementById("feederContainer");
@@ -280,11 +285,13 @@ function renderLockedReportsInTargets() {
       feederBox.parentNode.appendChild(fHolder);
     }
     const feederItems = list.filter(r => r.dest === "feeder" || r.dest === "all");
-    fHolder.innerHTML = feederItems.length ? `<div style="font-weight:800;font-size:0.78rem;margin:6px 0;">📩 تقارير قادة الآلات الواردة (للقراءة فقط 🔒):</div>` + makeHtml(feederItems) : "";
+    const feederHtml = feederItems.length ? `<div style="font-weight:800;font-size:0.78rem;margin:6px 0;">📩 تقارير قادة الآلات الواردة (للقراءة فقط 🔒):</div>` + makeHtml(feederItems) : "";
+    if (fHolder.dataset.renderedHtml !== feederHtml) {
+      fHolder.innerHTML = feederHtml;
+      fHolder.dataset.renderedHtml = feederHtml;
+    }
   }
 }
-
-setInterval(renderLockedReportsInTargets, 1200);
 
 function getSelectedCrew() {
   const mIdx = document.getElementById("srMachine").value;
@@ -859,23 +866,7 @@ document.head.appendChild(srPrintCss);
     }, 150);
   };
 
-  // 3. إضافة زر "عرض وإكمال الورقة الرسمية" داخل بطاقات المسؤول ووحدة التغذية
-  setInterval(function () {
-    const cards = document.querySelectorAll("#adminLockedFeed .item-card, #feederLockedFeed .item-card");
-    const list = (typeof appState !== "undefined" && appState.lockedLeaderReports) ? appState.lockedLeaderReports : new Array();
-    cards.forEach((card, i) => {
-      if (!card.querySelector(".open-paper-btn") && list[i] && list[i].paperSnapshot) {
-        const btn = document.createElement("button");
-        btn.className = "open-paper-btn";
-        btn.type = "button";
-        btn.textContent = "📄 فتح الورقة الرسمية (إكمال الخانات الفارغة / طباعة PDF)";
-        btn.style.cssText = "margin-top:6px; width:100%; background:#1e3a8a; color:#fff; border:none; padding:6px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:0.75rem;";
-        const repId = list[i].id;
-        btn.onclick = () => window.openSentOfficialPaper(repId);
-        card.appendChild(btn);
-      }
-    });
-  }, 1000);
+  // 3. زر إكمال الورقة جزء ثابت من البطاقة ويتم تحديثه فقط عند تغيير البيانات
 })();
 // === تفعيل زر الحفظ والإرسال الفوري في الأعلى والأسفل ===
 (function fixSaveAndSendButtons() {
@@ -1046,49 +1037,6 @@ document.head.appendChild(srPrintCss);
     }
   }, 500);
 })();
-// === فتح الورقة الرسمية الكاملة عند الضغط على أي تقرير في التقارير اليومية أو المسؤول أو التغذية ===
-(function linkFullPaperToAllCards() {
-  // 1. ربط رقم التقرير الفريد مع التقارير اليومية أيضاً
-  const prevExec = window.dispatchLockedShiftReport;
-  setInterval(function () {
-    if (typeof appState === "undefined") return;
-    const lockedList = Array.isArray(appState.lockedLeaderReports) ? appState.lockedLeaderReports : new Array();
-    const dailyList = Array.isArray(appState.reports) ? appState.reports : new Array();
-
-    // ربط كل تقرير يومي مقفل باللقطة الكاملة للورقة
-    dailyList.forEach(dRep => {
-      if (dRep.machine && dRep.machine.includes("🔒") && !dRep.linkedPaperId) {
-        const match = lockedList.find(l => l.date === dRep.date);
-        if (match && match.paperSnapshot) {
-          dRep.linkedPaperId = match.id;
-        }
-      }
-    });
-
-    // إضافة زر "عرض الورقة الرسمية الكاملة" لكل بطاقة في التقارير اليومية والمسؤول والتغذية
-    const allCards = Array.from(document.querySelectorAll("#reportsList .item-card, #reportsContainer .item-card, #adminLockedFeed .item-card, #feederLockedFeed .item-card, .item-card"));
-    allCards.forEach(card => {
-      if (!card.textContent.includes("🔒") || card.querySelector(".full-sheet-open-btn")) return;
-
-      // البحث عن التقرير المطابق بالتاريخ والوقت المكتوب داخل البطاقة
-      const foundRep = lockedList.find(l => l.date && card.textContent.includes(l.date) && l.paperSnapshot);
-      if (foundRep) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "full-sheet-open-btn";
-        btn.textContent = "📄 فتح الورقة الرسمية الكاملة (تعديل الفارغ / PDF)";
-        btn.style.cssText = "margin-top:8px; width:100%; background:#15803d; color:#fff; border:none; padding:8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:0.8rem; display:block;";
-        btn.onclick = function (e) {
-          e.stopPropagation();
-          if (typeof window.openSentOfficialPaper === "function") {
-            window.openSentOfficialPaper(foundRep.id);
-          }
-        };
-        card.appendChild(btn);
-      }
-    });
-  }, 800);
-})();
 // === تغيير نص زر "معاينة التقرير" في شاشة قائد الآلة إلى "تقرير الوردية" ===
 setInterval(function () {
   document.querySelectorAll("button").forEach(btn => {
@@ -1169,9 +1117,15 @@ document.addEventListener("click", (e) => {
       if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
     }, 120);
   }
+  if (btn && btn.dataset.openReportId) {
+    e.stopPropagation();
+    if (typeof window.openSentOfficialPaper === "function") {
+      window.openSentOfficialPaper(Number(btn.dataset.openReportId));
+    }
+  }
 });
 
-
-
-
+if (typeof renderLockedReportsInTargets === "function") {
+  renderLockedReportsInTargets();
+}
      
