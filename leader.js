@@ -263,6 +263,8 @@ function openLeaderExitPermit() {
   const now = new Date();
   const timeNow = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const permitNumber = String((appState.exitPermits || []).length + 1).padStart(3, "0");
+  const machineOptions = machines.map((name, idx) => `<option value="${idx}" ${idx === m ? "selected" : ""}>${name}</option>`).join("");
+  const shiftOptions = shiftNames.map((name, idx) => `<option value="${idx}" ${idx === s ? "selected" : ""}>${name}</option>`).join("");
 
   panel.style.display = "block";
   panel.innerHTML = `
@@ -282,10 +284,10 @@ function openLeaderExitPermit() {
           <input id="exitDate" type="date" value="${now.toISOString().slice(0, 10)}" onchange="updateLeaderExitPermitPreview()">
         </label>
         <label style="font-size:.76rem;font-weight:bold;">الآلة
-          <input id="exitMachine" type="text" value="${machines[m]}" readonly>
+          <select id="exitMachine" onchange="updateLeaderExitContext()">${machineOptions}</select>
         </label>
         <label style="font-size:.76rem;font-weight:bold;">الوردية
-          <input id="exitShift" type="text" value="${shiftNames[s]}" readonly>
+          <select id="exitShift" onchange="updateLeaderExitContext()">${shiftOptions}</select>
         </label>
         <label style="font-size:.76rem;font-weight:bold;">وقت المغادرة
           <input id="exitDeparture" type="time" value="${timeNow}" onchange="updateLeaderExitPermitPreview()">
@@ -301,8 +303,22 @@ function openLeaderExitPermit() {
       <div id="leaderExitPermitPreview"></div>
     </div>
   `;
+  updateLeaderExitContext();
+}
+
+function updateLeaderExitContext() {
+  const machineSelect = document.getElementById("exitMachine");
+  const shiftSelect = document.getElementById("exitShift");
+  const employeeSelect = document.getElementById("exitEmployee");
+  if (!machineSelect || !shiftSelect || !employeeSelect) return;
+
+  const m = Number(machineSelect.value);
+  const s = Number(shiftSelect.value);
+  const crew = getCrewListForMachineShift(m, s).filter(emp => emp.present);
+  employeeSelect.innerHTML = crew.length
+    ? crew.map((emp, idx) => `<option value="${idx}" data-name="${emp.name}" data-comp="${emp.comp}">${emp.name} — ${emp.comp}</option>`).join("")
+    : `<option value="">لا يوجد موظفون حاضرين</option>`;
   updateLeaderExitEmployee();
-  updateLeaderExitPermitPreview();
 }
 
 function updateLeaderExitEmployee() {
@@ -317,6 +333,12 @@ function updateLeaderExitEmployee() {
 function getLeaderExitPermitData() {
   const select = document.getElementById("exitEmployee");
   const selected = select ? select.options[select.selectedIndex] : null;
+  const machineSelect = document.getElementById("exitMachine");
+  const shiftSelect = document.getElementById("exitShift");
+  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
+    ? machineNames
+    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const shiftNames = ["الصباح", "المساء", "الليل"];
   const dateInput = document.getElementById("exitDate");
   const date = dateInput && dateInput.value
     ? new Date(dateInput.value + "T12:00:00").toLocaleDateString("ar-SA")
@@ -324,8 +346,8 @@ function getLeaderExitPermitData() {
   return {
     number: document.getElementById("exitNumber")?.value || "",
     date,
-    machine: document.getElementById("exitMachine")?.value || "",
-    shift: document.getElementById("exitShift")?.value || "",
+    machine: machineSelect ? (machines[Number(machineSelect.value)] || "") : "",
+    shift: shiftSelect ? (shiftNames[Number(shiftSelect.value)] || "") : "",
     employee: selected ? (selected.dataset.name || "") : "",
     computer: document.getElementById("exitComputer")?.value || "",
     departure: document.getElementById("exitDeparture")?.value || "",
