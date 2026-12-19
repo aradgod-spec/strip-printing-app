@@ -1146,15 +1146,9 @@ counterRedStyle.textContent = `
 document.head.appendChild(counterRedStyle);
 
 // الإبقاء على زر فتح الورقة الرسمية الكاملة ثابتاً للمسؤول دون وميض أو ثقل في السحابة
-const keepOneCleanBtnCss = document.createElement("style");
+const keepOneCleanBtnCss = document.createElement("style")
 keepOneCleanBtnCss.textContent = `
-  .full-sheet-open-btn {
-    display: block !important;
-    width: 100% !important;
-    margin-top: 8px !important;
-    position: static !important;
-    visibility: visible !important;
-  }
+  .full-sheet-open-btn { display: none !important; }
 `;
 document.head.appendChild(keepOneCleanBtnCss);
 
@@ -1168,6 +1162,14 @@ if (typeof origSaveCloudTrim === "function") {
   };
 }
 
+document.addEventListener("click", (e) => {
+  const btn = e.target && e.target.closest("button");
+  if (btn && btn.textContent && btn.textContent.includes("المسؤول")) {
+    setTimeout(() => {
+      if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
+    }, 120);
+  }
+});
 
 
 
