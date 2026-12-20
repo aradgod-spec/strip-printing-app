@@ -143,6 +143,28 @@
   <script src="pro_report.js"></script>
   <script src="fit_a4.js"></script>
   <script src="ai_analyst.js"></script>
+  <script src="evaluations.js"></script>
+  <script>
+    document.getElementById('adminPanelView')?.insertAdjacentHTML('beforeend', '<button class="submit-btn" style="background:#b45309;margin-top:8px" onclick="openManagerEvaluations()">📊 التقييمات الشهرية والسنوية</button>');
+    document.getElementById('quickTopNavBar')?.insertAdjacentHTML('beforeend', '<button type="button" class="qnav-chip" onclick="navJump(this, () => openMyPersonalEvaluation())">⭐ تقييمي</button>');
+
+    function openMyPersonalEvaluation() {
+      const empName = (document.getElementById('loginUserName')?.value || '').trim();
+      const empPin = (document.getElementById('loginUserPin')?.value || '').trim();
+      if (!empName) {
+        alert('⚠️ يرجى تسجيل الدخول باسمك ورقمك السري أولاً.');
+        return;
+      }
+      initEvaluationsState();
+      const allEmps = getAllUniqueEmployees();
+      const emp = allEmps.find(e => String(e.name).trim() === empName && String(e.pin || '1234').trim() === empPin);
+      if (!emp) {
+        alert('❌ لم يتم العثور على سجل مطابق لبيانات دخولك.');
+        return;
+      }
+      renderEvaluationsModal('employee', emp);
+    }
+  </script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(reg => reg.unregister()));
     const fixIconsMap = { 'قائد الآلة':'image_67d9ad72.jpg', 'الصيانة':'image_25b367dc.jpg', 'التقارير':'image_2ce6755e.jpg', 'القرارات':'image_8acc8072.jpg' };
