@@ -486,3 +486,19 @@ function closeEvalModal() {
 window.addEventListener("load", function () {
   setTimeout(initEvaluationsState, 1200);
 });
+// ربط زر "⭐ تقييمي" بقوة وتجاوز أي دالة قديمة
+function forceBindMyEvalButton() {
+  const chips = document.querySelectorAll("#quickTopNavBar .qnav-chip");
+  chips.forEach(function (btn) {
+    if (btn.textContent.indexOf("تقييمي") !== -1) {
+      btn.onclick = function (e) {
+        if (e) e.stopPropagation();
+        openMyPersonalEvaluation();
+      };
+    }
+  });
+}
+
+window.addEventListener("load", function () {
+  setTimeout(forceBindMyEvalButton, 1500);
+});
