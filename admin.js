@@ -62,6 +62,7 @@ function applyAllUI() {
   if (typeof renderTable === "function") renderTable();
   if (typeof renderPool === "function") renderPool();
   if (typeof renderReports === "function") renderReports();
+  if (typeof renderAdminReports === "function") renderAdminReports();
   if (typeof renderDecisions === "function") renderDecisions();
   if (typeof renderCustomIcons === "function") renderCustomIcons();
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
@@ -199,9 +200,53 @@ function addReport() {
   const machine = document.getElementById("repMachine").value, done = document.getElementById("repDone").value.trim(), dropped = document.getElementById("repDropped").value.trim();
   if (!done && !dropped) return alert("اكتب تفاصيل التقرير");
   appState.reports.unshift({ machine, done: done || "—", dropped: dropped || "—", date: new Date().toLocaleString("ar-SA") });
-  document.getElementById("repDone").value = ""; document.getElementById("repDropped").value = ""; renderReports(); saveToCloud();
+  document.getElementById("repDone").value = ""; document.getElementById("repDropped").value = ""; renderReports(); renderAdminReports(); saveToCloud();
 }
 function renderReports() { document.getElementById("reportsList").innerHTML = appState.reports.map(r => `<div class="item-card"><strong>${r.machine}</strong> (${r.date})<br>✅ المنجز: ${r.done}<br>⛔ المستغنى عنه: ${r.dropped}</div>`).join(""); }
+
+function renderAdminReports() {
+  const box = document.getElementById("adminReportsArchive");
+  if (!box) return;
+
+  const reports = Array.isArray(appState.reports) ? appState.reports : [];
+  box.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.className = "item-card";
+  heading.textContent = `📝 التقارير المرسلة سابقاً (${reports.length})`;
+  box.appendChild(heading);
+
+  if (reports.length === 0) {
+    const emptyMessage = document.createElement("div");
+    emptyMessage.className = "item-card";
+    emptyMessage.textContent = "لا توجد تقارير مرسلة حالياً.";
+    box.appendChild(emptyMessage);
+    return;
+  }
+
+  reports.forEach(report => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+
+    const title = document.createElement("strong");
+    title.textContent = String(report.machine || "تقرير");
+    card.appendChild(title);
+
+    const date = document.createElement("small");
+    date.textContent = ` (${report.date || "بدون تاريخ"})`;
+    card.appendChild(date);
+
+    const done = document.createElement("div");
+    done.textContent = `✅ المنجز: ${report.done || "—"}`;
+    card.appendChild(done);
+
+    const dropped = document.createElement("div");
+    dropped.textContent = `⛔ المستغنى عنه: ${report.dropped || "—"}`;
+    card.appendChild(dropped);
+
+    box.appendChild(card);
+  });
+}
 
 function addDecision() {
   if (!requireAdminGuard()) return;
@@ -226,6 +271,7 @@ async function openAdminPanel() {
   }
   const summaryBox = document.getElementById("adminSummaryBox");
   if (summaryBox) summaryBox.innerHTML = `<strong>ملخص القسم:</strong><br>👥 الموظفين المسجلين: ${appState.staffPool.length}<br>📝 التقارير اليومية: ${appState.reports.length}<br>📢 القرارات المنشورة: ${appState.decisions.length}`;
+  renderAdminReports();
   openView("adminPanelView");
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
   if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();

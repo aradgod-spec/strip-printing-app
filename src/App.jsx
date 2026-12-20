@@ -46,12 +46,28 @@ function writeStorage(key, value) {
 function loadStoredSchedules() {
   try {
     const stored = JSON.parse(readStorage(STORAGE_KEY) || '{}');
+    const published = isRecord(stored?.published) ? stored.published : {};
+    const reports = Array.isArray(stored?.reports)
+      ? stored.reports.filter((report) => isRecord(report) && Array.isArray(report.employees))
+      : Object.entries(published)
+        .filter(([schedule, employees]) => /^m\d+_s\d+$/.test(schedule) && Array.isArray(employees))
+        .map(([schedule, employees]) => {
+          const [, machine, shift] = schedule.match(/^m(\d+)_s(\d+)$/);
+          return {
+            id: `legacy-${schedule}`,
+            machineIndex: Number(machine),
+            shiftIndex: Number(shift),
+            employees,
+            sentAt: null,
+          };
+        });
     return {
       draft: isRecord(stored?.draft) ? stored.draft : {},
-      published: isRecord(stored?.published) ? stored.published : {},
+      published,
+      reports,
     };
   } catch {
-    return { draft: {}, published: {} };
+    return { draft: {}, published: {}, reports: [] };
   }
 }
 
@@ -167,13 +183,21 @@ export default function App() {
 
   function publishSchedule() {
     if (!canEdit) return;
-    setSchedules((current) => ({
-      ...current,
-      published: {
-        ...current.published,
-        [key]: [...(Array.isArray(current.draft[key]) ? current.draft[key] : [])],
-      },
-    }));
+    setSchedules((current) => {
+      const employees = [...(Array.isArray(current.draft[key]) ? current.draft[key] : [])];
+      const report = {
+        id: createId(),
+        machineIndex,
+        shiftIndex,
+        employees,
+        sentAt: new Date().toISOString(),
+      };
+      return {
+        ...current,
+        published: { ...current.published, [key]: employees },
+        reports: [report, ...(Array.isArray(current.reports) ? current.reports : [])],
+      };
+    });
     setStatusMessage(`تم نشر جدول ${shifts[shiftIndex]} — ${machines[machineIndex]} في الصفحة الرئيسية.`);
   }
 
@@ -281,6 +305,44 @@ export default function App() {
           {machines[machineIndex]} — وردية {shifts[shiftIndex]}
           {mode !== 'admin' && <span className="mr-2 text-sm font-normal text-blue-100">(عرض فقط)</span>}
         </h2>
+
+        {mode === 'admin' && (
+          <section className="mb-6 space-y-3" aria-labelledby="sent-reports-title">
+            <h2 id="sent-reports-title" className="rounded-lg bg-blue-900 p-3 text-lg font-bold">
+              سجل التقارير المرسلة
+            </h2>
+            {schedules.reports.length === 0 ? (
+              <p className="rounded-lg bg-white p-4 text-gray-700">لا توجد تقارير مرسلة سابقاً.</p>
+            ) : (
+              schedules.reports.map((report) => {
+                const sentAt = report.sentAt && Number.isFinite(Date.parse(report.sentAt))
+                  ? new Date(report.sentAt).toLocaleString('ar-SA')
+                  : 'تقرير سابق';
+                return (
+                  <article key={report.id} className="rounded-lg bg-white p-4 text-gray-900">
+                    <h3 className="font-bold">
+                      {machines[report.machineIndex] || machines[0]} — وردية {shifts[report.shiftIndex] || shifts[0]}
+                    </h3>
+                    <p className="mb-2 text-sm text-gray-600">{sentAt}</p>
+                    {report.employees.length === 0 ? (
+                      <p className="text-gray-600">لا يوجد موظفون مسجلون في هذا التقرير.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {report.employees.map((employee) => (
+                          <li key={employee.id}>
+                            <strong>{employee.name}</strong>
+                            {employee.role && <span> — {employee.role}</span>}
+                            {employee.computer && <span className="text-gray-600"> — رقم الكمبيوتر: {employee.computer}</span>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </section>
+        )}
 
         <section className="mb-7 rounded-lg border-2 border-blue-950 bg-blue-600 p-3 sm:p-4" aria-labelledby="production-schedule-title">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
