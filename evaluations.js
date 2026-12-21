@@ -74,11 +74,7 @@ function updateEvalNotificationBadge() {
   myEvalBtn.style.position = "relative";
   myEvalBtn.style.overflow = "visible";
 
-  const empName = (document.getElementById("loginUserName") ? document.getElementById("loginUserName").value : "").trim();
-  const allEmps = getAllUniqueEmployees();
-  const emp = allEmps.find(function (e) {
-    return String(e.name || "").trim() === empName || String(e.comp || "").trim() === empName;
-  });
+  const emp = resolveCurrentEvaluationEmployee();
 
   let hasUnread = false;
   if (emp) {
@@ -117,16 +113,7 @@ function openManagerEvaluations() {
 // 2. فتح نافذة التقييم للموظف (يرى تقييمه الخاص فقط)
 function openMyPersonalEvaluation() {
   initEvaluationsState();
-  const allEmps = getAllUniqueEmployees();
-
-  let empName = (document.getElementById("loginUserName") ? document.getElementById("loginUserName").value : "").trim();
-  let empPin = (document.getElementById("loginUserPin") ? document.getElementById("loginUserPin").value : "").trim();
-
-  let emp = allEmps.find(function (e) {
-    const matchName = String(e.name || "").trim() === empName || String(e.comp || "").trim() === empName;
-    const matchPin = String(e.pin || "1234").trim() === empPin;
-    return matchName && matchPin;
-  });
+  let emp = resolveCurrentEvaluationEmployee();
 
   if (!emp) {
     const inputName = prompt("أدخل اسم الموظف أو رقمه الوظيفي:");
@@ -134,9 +121,9 @@ function openMyPersonalEvaluation() {
     const inputPin = prompt("أدخل الرقم السري الخاص بالموظف:");
     if (!inputPin) return;
 
-    emp = allEmps.find(function (e) {
+    emp = getAllUniqueEmployees().find(function (e) {
       const matchName = String(e.name || "").trim() === inputName.trim() || String(e.comp || "").trim() === inputName.trim();
-      const matchPin = String(e.pin || "1234").trim() === inputPin.trim();
+      const matchPin = String(e.pin || "1111").trim() === inputPin.trim();
       return matchName && matchPin;
     });
   }
@@ -156,6 +143,32 @@ function openMyPersonalEvaluation() {
   }
 
   renderEvaluationsModal("employee", emp);
+}
+
+// استخدام جلسة الدخول الحالية هو المصدر الأساسي، حتى بعد تغيير الرقم السري.
+function resolveCurrentEvaluationEmployee() {
+  const allEmps = getAllUniqueEmployees();
+  const authenticated = window.currentEmployee || null;
+
+  if (authenticated) {
+    return allEmps.find(function (e) {
+      if (authenticated.id && e.id) return String(e.id) === String(authenticated.id);
+      if (authenticated.comp && e.comp) return String(e.comp).trim() === String(authenticated.comp).trim();
+      return String(e.name || "").trim() === String(authenticated.name || "").trim();
+    }) || authenticated;
+  }
+
+  const nameInput = document.getElementById("loginUserName");
+  const pinInput = document.getElementById("loginUserPin");
+  const empName = nameInput ? nameInput.value.trim() : "";
+  const empPin = pinInput ? pinInput.value.trim() : "";
+  if (!empName || !empPin) return null;
+
+  return allEmps.find(function (e) {
+    const matchName = String(e.name || "").trim() === empName || String(e.comp || "").trim() === empName;
+    const matchPin = String(e.pin || "1111").trim() === empPin;
+    return matchName && matchPin;
+  }) || null;
 }
 
 // جلب قائمة الموظفين بدون تكرار

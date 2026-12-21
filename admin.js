@@ -26,7 +26,10 @@ async function verifyEmployeeLogin() {
   }
 
   // 2. دخول الموظف المسجل في السجل الدائم
-  const emp = (appState.staffPool || []).find(s => s.name.trim() === nameInput && String(s.pin || "1111") === pinInput);
+  const emp = (appState.staffPool || []).find(s =>
+    (String(s.name || "").trim() === nameInput || String(s.comp || "").trim() === nameInput) &&
+    String(s.pin || "1111") === pinInput
+  );
   if (emp) {
     window.currentEmployee = emp;
     document.getElementById("employeeLoginOverlay").style.display = "none";
