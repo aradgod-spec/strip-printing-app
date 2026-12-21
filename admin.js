@@ -70,6 +70,7 @@ function applyAllUI() {
   if (typeof renderCustomIcons === "function") renderCustomIcons();
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
   if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
+  if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
 }
 
 async function checkServerAdminPin(pinInput) {
@@ -278,6 +279,7 @@ async function openAdminPanel() {
   openView("adminPanelView");
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
   if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
+  if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
 }
 
 function openScheduleEditor() { if (requireAdminGuard()) { openView("scheduleEditorView"); renderAdminEditor(); } }

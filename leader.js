@@ -68,7 +68,9 @@ function renderLeader() {
         <button type="button" onclick="if(typeof openShiftReport==='function') openShiftReport();" style="background:#1e3a8a; color:#fff; border:none; padding:10px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 معاينة التقرير</button>
       </div>
       <button type="button" onclick="openLeaderExitPermit()" style="width:100%; background:#b45309; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🚪 إذن خروج الموظف</button>
+      <button type="button" onclick="openLeaderMaintenanceJob()" style="width:100%; background:#7c2d12; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🛠️ طلب صيانة الآلة (نموذج A4)</button>
       <div id="leaderExitPermitPanel" style="display:none;"></div>
+      <div id="leaderMaintenanceJobPanel" style="display:none;"></div>
     </div>
   `;
   loadLeaderCrew();
@@ -581,6 +583,286 @@ function printSavedExitPermit(id) {
     document.head.appendChild(style);
   }
   window.print();
+}
+
+function escapeMaintenanceJobText(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function openLeaderMaintenanceJob() {
+  const panel = document.getElementById("leaderMaintenanceJobPanel");
+  if (!panel) return;
+  const mEl = document.getElementById("ldMachine");
+  const sEl = document.getElementById("ldShift");
+  const m = mEl ? Number(mEl.value) : 0;
+  const s = sEl ? Number(sEl.value) : 0;
+  const machines = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const shiftNames = ["الصباح", "المساء", "الليل"];
+  const now = new Date();
+  const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const number = String((appState.maintenanceJobSheets || []).length + 1).padStart(3, "0");
+
+  panel.style.display = "block";
+  panel.innerHTML = `
+    <div style="margin-top:10px;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;">
+      <strong style="display:block;color:#7c2d12;margin-bottom:8px;">🛠️ تعبئة نموذج طلب صيانة الآلة</strong>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <label style="font-size:.76rem;font-weight:bold;">رقم الطلب<input id="mjsNumber" value="${number}"></label>
+        <label style="font-size:.76rem;font-weight:bold;">التاريخ<input id="mjsDate" type="date" value="${date}" onchange="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">القسم<input id="mjsSection" value="الطباعة الشريطية" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">رمز الآلة<input id="mjsMachineCode" value="" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">الآلة
+          <select id="mjsMachine" onchange="updateLeaderMaintenancePreview()">${machines.map((name, i) => `<option value="${i}" ${i === m ? "selected" : ""}>${name}</option>`).join("")}</select>
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">الوردية
+          <select id="mjsShift" onchange="updateLeaderMaintenancePreview()">${shiftNames.map((name, i) => `<option value="${i}" ${i === s ? "selected" : ""}>${name}</option>`).join("")}</select>
+        </label>
+        <label style="font-size:.76rem;font-weight:bold;">وقت بداية العطل<input id="mjsFrom" type="time" value="${time}" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">وقت نهاية العطل<input id="mjsTo" type="time" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">الإنتاج المفقود<input id="mjsLoss" type="number" min="0" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">عدد تقنيي الصيانة<input id="mjsTechs" type="number" min="0" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">رقم MRM<input id="mjsMrm" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">المسؤول عن التشغيل<input id="mjsResponsible" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">وقت المسؤل عن التشغيل<input id="mjsResponsibleTime" type="time" oninput="updateLeaderMaintenancePreview()"></label>
+        <label style="font-size:.76rem;font-weight:bold;">وقت توقف العامل<input id="mjsOperatorTime" type="time" oninput="updateLeaderMaintenancePreview()"></label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0;font-size:.76rem;">
+        ${["التوقف","التشابك","التشخيص","التصحيح","التنظيف","ملاحظات"].map((label, i) => `<label><input type="checkbox" id="mjsCheck${i}" onchange="updateLeaderMaintenancePreview()" style="width:auto;margin:0 3px;">${label}</label>`).join("")}
+      </div>
+      <label style="font-size:.76rem;font-weight:bold;">وصف العطل<textarea id="mjsDescription" rows="3" oninput="updateLeaderMaintenancePreview()"></textarea></label>
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="sendLeaderMaintenanceJob()" style="flex:1;background:#15803d;color:#fff;border:none;padding:9px;border-radius:7px;font-weight:bold;">📤 إرسال للصيانة والمسؤول</button>
+        <button type="button" onclick="document.getElementById('leaderMaintenanceJobPanel').style.display='none'" style="background:#e2e8f0;color:#0f172a;border:none;padding:9px;border-radius:7px;font-weight:bold;">إغلاق</button>
+      </div>
+      <div id="leaderMaintenancePreview"></div>
+    </div>
+  `;
+  updateLeaderMaintenancePreview();
+}
+
+function getLeaderMaintenanceJobData() {
+  const machine = document.getElementById("mjsMachine");
+  const shift = document.getElementById("mjsShift");
+  const checks = [];
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById(`mjsCheck${i}`);
+    if (el && el.checked) checks.push(["التوقف","التشابك","التشخيص","التصحيح","التنظيف","ملاحظات"][i]);
+  }
+  return {
+    number: document.getElementById("mjsNumber")?.value.trim() || "",
+    date: document.getElementById("mjsDate")?.value || "",
+    section: document.getElementById("mjsSection")?.value.trim() || "",
+    machineCode: document.getElementById("mjsMachineCode")?.value.trim() || "",
+    machineIdx: machine ? Number(machine.value) : 0,
+    machine: machine ? machineNames[Number(machine.value)] : "",
+    shiftIdx: shift ? Number(shift.value) : 0,
+    shift: shift ? ["الصباح","المساء","الليل"][Number(shift.value)] : "",
+    from: document.getElementById("mjsFrom")?.value || "",
+    to: document.getElementById("mjsTo")?.value || "",
+    loss: document.getElementById("mjsLoss")?.value || "",
+    techs: document.getElementById("mjsTechs")?.value || "",
+    mrm: document.getElementById("mjsMrm")?.value.trim() || "",
+    responsible: document.getElementById("mjsResponsible")?.value.trim() || "",
+    responsibleTime: document.getElementById("mjsResponsibleTime")?.value || "",
+    operatorTime: document.getElementById("mjsOperatorTime")?.value || "",
+    checks,
+    description: document.getElementById("mjsDescription")?.value.trim() || ""
+  };
+}
+
+function maintenanceSheetHtml(sheet) {
+  const d = sheet.leader || {};
+  const checks = Array.isArray(d.checks) ? d.checks : [];
+  const checkText = ["التوقف","التشابك","التشخيص","التصحيح","التنظيف","ملاحظات"].map(label => `${checks.includes(label) ? "☑" : "☐"} ${label}`).join(" &nbsp; ");
+  return `
+    <div class="maintenance-job-sheet" id="maintenanceJobPrintSheet-${sheet.id}">
+      <div class="mjs-header">
+        <div class="mjs-logo">ختم القسم</div>
+        <div class="mjs-title">Machine Maintenance Job Sheet Request<br><small>طلب عمل صيانة الآلة</small></div>
+        <div style="text-align:left;font-weight:bold;">UNIT: ${escapeMaintenanceJobText(d.section || "المعالجة")}<br>DEPT: Maintenance</div>
+      </div>
+      <div class="mjs-meta">
+        <div class="mjs-line"><strong>القسم / Section:</strong> ${escapeMaintenanceJobText(d.section)}</div>
+        <div class="mjs-line"><strong>رمز الآلة / Machine Code:</strong> ${escapeMaintenanceJobText(d.machineCode)}</div>
+        <div class="mjs-line"><strong>رقم الطلب:</strong> ${escapeMaintenanceJobText(d.number)}</div>
+        <div class="mjs-line"><strong>التاريخ / Date:</strong> ${escapeMaintenanceJobText(d.date)}</div>
+      </div>
+      <div class="mjs-grid">
+        <div class="mjs-grid-cell"><strong>الآلة:</strong> ${escapeMaintenanceJobText(d.machine)}</div>
+        <div class="mjs-grid-cell"><strong>الوردية:</strong> ${escapeMaintenanceJobText(d.shift)}</div>
+        <div class="mjs-grid-cell"><strong>وقت العطل من:</strong> ${escapeMaintenanceJobText(d.from)}</div>
+        <div class="mjs-grid-cell"><strong>إلى:</strong> ${escapeMaintenanceJobText(d.to)}</div>
+        <div class="mjs-grid-cell"><strong>الإنتاج المفقود:</strong> ${escapeMaintenanceJobText(d.loss)}</div>
+        <div class="mjs-grid-cell"><strong>عدد تقنيي الصيانة:</strong> ${escapeMaintenanceJobText(d.techs)}</div>
+        <div class="mjs-grid-cell"><strong>MRMI / MRM رقم:</strong> ${escapeMaintenanceJobText(d.mrm)}</div>
+        <div class="mjs-grid-cell"><strong>المسؤول عن التشغيل:</strong> ${escapeMaintenanceJobText(d.responsible)}</div>
+        <div class="mjs-grid-cell"><strong>وقت المسؤول:</strong> ${escapeMaintenanceJobText(d.responsibleTime)}</div>
+        <div class="mjs-grid-cell"><strong>وقت توقف العامل:</strong> ${escapeMaintenanceJobText(d.operatorTime)}</div>
+      </div>
+      <div class="mjs-checks">${["التوقف","التشابك","التشخيص","التصحيح","التنظيف","ملاحظات"].map(label => `<div class="mjs-check">${checks.includes(label) ? "☑" : "☐"}<br>${label}</div>`).join("")}</div>
+      <div class="mjs-box">
+        <div class="mjs-box-label">وصف العطل / Maintenance Repair Description</div>
+        ${escapeMaintenanceJobText(d.description || "—")}
+      </div>
+      <div class="mjs-box" style="min-height:34mm;">
+        <div class="mjs-box-label">ما قام به قسم الصيانة / Maintenance Work</div>
+        ${escapeMaintenanceJobText(sheet.maintenance && sheet.maintenance.work ? sheet.maintenance.work : "—")}
+      </div>
+      <div class="mjs-signatures">
+        <div><strong>قائد الآلة</strong><br>${escapeMaintenanceJobText(d.responsible || "")}</div>
+        <div><strong>قسم الصيانة</strong><br>${escapeMaintenanceJobText(sheet.maintenance && sheet.maintenance.technician ? sheet.maintenance.technician : "")}</div>
+        <div><strong>المسؤول</strong><br>${escapeMaintenanceJobText(sheet.admin && sheet.admin.responsible ? sheet.admin.responsible : "")}</div>
+      </div>
+    </div>
+  `;
+}
+
+function updateLeaderMaintenancePreview() {
+  const preview = document.getElementById("leaderMaintenancePreview");
+  if (!preview) return;
+  preview.innerHTML = maintenanceSheetHtml({ id: "preview", leader: getLeaderMaintenanceJobData(), maintenance: {}, admin: {} });
+}
+
+async function sendLeaderMaintenanceJob() {
+  const leader = getLeaderMaintenanceJobData();
+  if (!leader.description) return alert("يرجى كتابة وصف العطل قبل الإرسال.");
+  if (!Array.isArray(appState.maintenanceJobSheets)) appState.maintenanceJobSheets = [];
+  const sheet = {
+    id: Date.now(),
+    leader,
+    maintenance: { work: "", technician: "", time: "", status: "قيد الصيانة" },
+    admin: { responsible: "", time: "", notes: "" },
+    createdAt: new Date().toLocaleString("ar-SA")
+  };
+  appState.maintenanceJobSheets.unshift(sheet);
+  await saveToCloud();
+  if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
+  if (typeof renderMaint === "function") renderMaint();
+  alert("✅ تم إرسال نموذج الصيانة إلى قسم الصيانة والمسؤول وحفظه.");
+  openMaintenanceJobModal(sheet.id);
+}
+
+function renderMaintenanceJobCard(sheet, mode) {
+  const d = sheet.leader || {};
+  const locked = mode !== "admin" && mode !== "maint";
+  const maintFields = mode === "maint" ? `
+    <textarea id="mjs-maint-work-${sheet.id}" rows="3" placeholder="عمل الصيانة..." style="margin-top:6px;">${escapeMaintenanceJobText(sheet.maintenance?.work || "")}</textarea>
+    <input id="mjs-maint-tech-${sheet.id}" placeholder="اسم فني الصيانة" value="${escapeMaintenanceJobText(sheet.maintenance?.technician || "")}">
+    <input id="mjs-maint-time-${sheet.id}" type="time" value="${escapeMaintenanceJobText(sheet.maintenance?.time || "")}">
+    <button type="button" onclick="saveMaintenanceJobRepair(${sheet.id})" class="submit-btn" style="background:#15803d;">✅ حفظ إدخال الصيانة</button>
+  ` : "";
+  return `
+    <div class="item-card" style="border-right:4px solid #b45309;background:#fffbeb;">
+      <div style="display:flex;justify-content:space-between;gap:6px;"><strong>طلب صيانة ${escapeMaintenanceJobText(d.number || "—")}</strong><small>${escapeMaintenanceJobText(sheet.createdAt || "")}</small></div>
+      <div>الآلة: ${escapeMaintenanceJobText(d.machine)} | الوردية: ${escapeMaintenanceJobText(d.shift)}</div>
+      <div>العطل: ${escapeMaintenanceJobText(d.description || "—")}</div>
+      ${maintFields}
+      <button type="button" onclick="openMaintenanceJobModal(${sheet.id})" class="submit-btn" style="background:#1e3a8a;">📄 عرض النموذج A4 كاملاً</button>
+    </div>
+  `;
+}
+
+async function saveMaintenanceJobRepair(id) {
+  const sheet = (appState.maintenanceJobSheets || []).find(item => String(item.id) === String(id));
+  if (!sheet) return;
+  sheet.maintenance = {
+    work: document.getElementById(`mjs-maint-work-${id}`)?.value.trim() || "",
+    technician: document.getElementById(`mjs-maint-tech-${id}`)?.value.trim() || "",
+    time: document.getElementById(`mjs-maint-time-${id}`)?.value || "",
+    status: "تمت المعالجة"
+  };
+  await saveToCloud();
+  if (typeof renderMaint === "function") renderMaint();
+  if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
+  alert("✅ تم حفظ إدخال قسم الصيانة.");
+}
+
+async function saveMaintenanceJobAdmin(id) {
+  if (!isAdmin || !adminSessionVerified) return alert("يجب تسجيل دخول المسؤول.");
+  const sheet = (appState.maintenanceJobSheets || []).find(item => String(item.id) === String(id));
+  if (!sheet) return;
+  sheet.admin = {
+    responsible: document.getElementById(`mjs-admin-name-${id}`)?.value.trim() || "",
+    time: document.getElementById(`mjs-admin-time-${id}`)?.value || "",
+    notes: document.getElementById(`mjs-admin-notes-${id}`)?.value.trim() || ""
+  };
+  await saveToCloud();
+  renderMaintenanceJobsInAdmin();
+  alert("✅ تم حفظ إدخال المسؤول.");
+}
+
+function openMaintenanceJobModal(id) {
+  const sheet = (appState.maintenanceJobSheets || []).find(item => String(item.id) === String(id));
+  if (!sheet) return;
+  const old = document.getElementById("maintenanceJobModal");
+  if (old) old.remove();
+  const modal = document.createElement("div");
+  modal.id = "maintenanceJobModal";
+  modal.style.cssText = "position:fixed;z-index:3000;inset:0;background:rgba(15,23,42,.75);overflow:auto;padding:12px;";
+  modal.innerHTML = `
+    <div style="width:100%;max-width:760px;margin:0 auto;background:#fff;padding:8px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px;">
+        <button type="button" onclick="printMaintenanceJob(${sheet.id})" style="background:#1e3a8a;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold;">🖨️ طباعة / PDF A4</button>
+        <button type="button" onclick="this.closest('#maintenanceJobModal').remove()" style="background:#dc2626;color:#fff;border:none;padding:7px 10px;border-radius:6px;font-weight:bold;">إغلاق</button>
+      </div>
+      ${maintenanceSheetHtml(sheet)}
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function printMaintenanceJob(id) {
+  const sheet = document.getElementById(`maintenanceJobPrintSheet-${id}`);
+  if (!sheet) return;
+  window.print();
+}
+
+function renderMaintenanceJobsInAdmin() {
+  const summaryBox = document.getElementById("adminSummaryBox");
+  if (!summaryBox) return;
+  let holder = document.getElementById("adminMaintenanceJobSheets");
+  if (!holder) {
+    holder = document.createElement("div");
+    holder.id = "adminMaintenanceJobSheets";
+    summaryBox.parentNode.insertBefore(holder, summaryBox.nextSibling);
+  }
+  const sheets = Array.isArray(appState.maintenanceJobSheets) ? appState.maintenanceJobSheets : [];
+  if (!sheets.length) { holder.innerHTML = ""; return; }
+  holder.innerHTML = `
+    <div style="font-weight:800;font-size:.78rem;margin:8px 0;">🛠️ نماذج صيانة الآلة الواردة:</div>
+    ${sheets.map(sheet => {
+      const d = sheet.leader || {};
+      const adminAllowed = isAdmin && adminSessionVerified;
+      return `
+        <div class="item-card" style="border-right:4px solid #7c2d12;">
+          <strong>طلب صيانة ${escapeMaintenanceJobText(d.number || "—")}</strong>
+          <div>الآلة: ${escapeMaintenanceJobText(d.machine)} | الوردية: ${escapeMaintenanceJobText(d.shift)} | الحالة: ${escapeMaintenanceJobText(sheet.maintenance?.status || "قيد الصيانة")}</div>
+          ${adminAllowed ? `
+            <input id="mjs-admin-name-${sheet.id}" placeholder="اسم المسؤول" value="${escapeMaintenanceJobText(sheet.admin?.responsible || "")}">
+            <input id="mjs-admin-time-${sheet.id}" type="time" value="${escapeMaintenanceJobText(sheet.admin?.time || "")}">
+            <textarea id="mjs-admin-notes-${sheet.id}" rows="2" placeholder="ملاحظات المسؤول">${escapeMaintenanceJobText(sheet.admin?.notes || "")}</textarea>
+            <button type="button" onclick="saveMaintenanceJobAdmin(${sheet.id})" class="submit-btn" style="background:#15803d;">✅ حفظ إدخال المسؤول</button>
+          ` : ""}
+          <button type="button" onclick="openMaintenanceJobModal(${sheet.id})" class="submit-btn" style="background:#1e3a8a;">📄 عرض النموذج A4</button>
+          ${adminAllowed ? `<button type="button" onclick="deleteMaintenanceJob(${sheet.id})" class="submit-btn" style="background:#dc2626;">🗑️ حذف النموذج</button>` : ""}
+        </div>
+      `;
+    }).join("")}
+  `;
+}
+
+async function deleteMaintenanceJob(id) {
+  if (!isAdmin || !adminSessionVerified) return;
+  if (!confirm("هل تريد حذف نموذج الصيانة؟")) return;
+  appState.maintenanceJobSheets = (appState.maintenanceJobSheets || []).filter(sheet => String(sheet.id) !== String(id));
+  await saveToCloud();
+  renderMaintenanceJobsInAdmin();
+  if (typeof renderMaint === "function") renderMaint();
 }
 
 setInterval(function () {

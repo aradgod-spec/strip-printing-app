@@ -109,6 +109,129 @@ body.dark .fp-role-default .fp-role-banner { background: #1e293b; color: #e2e8f0
     width: 100%;
   }
 
+  /* === نموذج طلب صيانة الآلة A4 === */
+  .maintenance-job-sheet {
+    width: min(210mm, 100%);
+    min-height: 297mm;
+    margin: 10px auto;
+    padding: 9mm 10mm 7mm;
+    background: #fff;
+    color: #111;
+    direction: rtl;
+    border: 1.5px solid #111;
+    box-sizing: border-box;
+    font-family: Arial, Tahoma, sans-serif;
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .maintenance-job-sheet .mjs-header {
+    display: grid;
+    grid-template-columns: 24mm 1fr 34mm;
+    align-items: center;
+    min-height: 24mm;
+    border-bottom: 1.5px solid #111;
+    margin-bottom: 3mm;
+  }
+  .maintenance-job-sheet .mjs-logo {
+    width: 19mm;
+    height: 19mm;
+    border: 1px solid #111;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: bold;
+    font-size: 10px;
+  }
+  .maintenance-job-sheet .mjs-title {
+    text-align: center;
+    font-weight: bold;
+    font-size: 18px;
+  }
+  .maintenance-job-sheet .mjs-meta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5mm;
+    margin-bottom: 2mm;
+  }
+  .maintenance-job-sheet .mjs-line,
+  .maintenance-job-sheet .mjs-grid-cell {
+    border: 1px solid #111;
+    min-height: 9mm;
+    padding: 1.5mm;
+  }
+  .maintenance-job-sheet .mjs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid #111;
+    margin-bottom: 2mm;
+  }
+  .maintenance-job-sheet .mjs-grid-cell { border-width: 0 0 1px 1px; }
+  .maintenance-job-sheet .mjs-grid-cell:nth-last-child(-n+2) { border-bottom: 0; }
+  .maintenance-job-sheet .mjs-checks {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border: 1px solid #111;
+    margin-bottom: 2mm;
+  }
+  .maintenance-job-sheet .mjs-check {
+    min-height: 9mm;
+    border-left: 1px solid #111;
+    padding: 1.5mm;
+    text-align: center;
+  }
+  .maintenance-job-sheet .mjs-check:last-child { border-left: 0; }
+  .maintenance-job-sheet .mjs-box {
+    border: 1px solid #111;
+    min-height: 48mm;
+    margin-bottom: 2mm;
+    padding: 2mm;
+  }
+  .maintenance-job-sheet .mjs-box-label {
+    font-weight: bold;
+    border-bottom: 1px dashed #777;
+    margin-bottom: 2mm;
+    padding-bottom: 1mm;
+  }
+  .maintenance-job-sheet .mjs-signatures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid #111;
+    margin-top: 3mm;
+  }
+  .maintenance-job-sheet .mjs-signatures div {
+    min-height: 18mm;
+    border-left: 1px solid #111;
+    padding: 1.5mm;
+    text-align: center;
+  }
+  .maintenance-job-sheet .mjs-signatures div:last-child { border-left: 0; }
+
+  @media (max-width: 600px) {
+    .maintenance-job-sheet { min-height: 0; padding: 10px; font-size: 11px; }
+    .maintenance-job-sheet .mjs-header { grid-template-columns: 48px 1fr 82px; }
+    .maintenance-job-sheet .mjs-title { font-size: 14px; }
+    .maintenance-job-sheet .mjs-checks { grid-template-columns: repeat(3, 1fr); }
+    .maintenance-job-sheet .mjs-box { min-height: 90px; }
+  }
+
+  @media print {
+    @page { size: A4 portrait; margin: 4mm; }
+    body * { visibility: hidden !important; }
+    .maintenance-job-sheet,
+    .maintenance-job-sheet * { visibility: visible !important; }
+    .maintenance-job-sheet {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 202mm !important;
+      min-height: 289mm !important;
+      margin: 0 !important;
+      border: 1.5px solid #000 !important;
+    }
+  }
+
   .leader-exit-permit-sheet {
     width: 100% !important;
     max-width: 100% !important;

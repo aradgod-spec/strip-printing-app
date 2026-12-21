@@ -2,6 +2,7 @@ function renderMaint() {
   const box = document.getElementById("maintContainer");
   if (!box) return;
   const list = appState.maint || [];
+  const sheets = Array.isArray(appState.maintenanceJobSheets) ? appState.maintenanceJobSheets : [];
   box.innerHTML = `
     <select id="maintMachine">
       <option value="آلة كومباكتا 1">آلة كومباكتا 1</option>
@@ -10,6 +11,10 @@ function renderMaint() {
     </select>
     <textarea id="maintIssue" rows="2" placeholder="اكتب وصف العطل أو الصيانة المطلوبة..."></textarea>
     <button class="submit-btn" style="background:#dc2626;" onclick="addMaint()">🛠️ إرسال بلاغ الصيانة</button>
+    <div style="margin-top:12px;border-top:2px solid var(--border);padding-top:10px;">
+      <strong style="display:block;margin-bottom:8px;">🛠️ نماذج طلب صيانة الآلة الواردة</strong>
+      ${sheets.map(sheet => renderMaintenanceJobCard(sheet, "maint")).join("") || `<div class="item-card">لا توجد نماذج صيانة واردة.</div>`}
+    </div>
     ${list.map((m, i) => `
       <div class="item-card" style="border-right:4px solid ${m.fixed ? '#15803d' : '#dc2626'};">
         <div style="display:flex;justify-content:space-between;"><strong>${m.machine}</strong><small>${m.fixed ? 'تم الإصلاح ✅' : 'قيد الصيانة ⏳'}</small></div>

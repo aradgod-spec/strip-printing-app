@@ -16,7 +16,7 @@ let appState = {
   pin: "1234",
   color: "#1e3a8a",
   shiftTimes: ["06:00 إلى 14:00 (8 ساعات)", "14:00 إلى 22:00 (8 ساعات)", "22:00 إلى 06:00 (8 ساعات)", "الإجازات"],
-  schedule: {}, staffPool: [], reports: [], decisions: [], customIcons: []
+  schedule: {}, staffPool: [], reports: [], decisions: [], customIcons: [], maintenanceJobSheets: []
 };
 
 let currentMachine = 0, currentShift = 0, isAdmin = false, assignKey = "";
