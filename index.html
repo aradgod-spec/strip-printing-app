@@ -154,7 +154,7 @@
     document.getElementById('quickTopNavBar')?.insertAdjacentHTML('beforeend', '<button type="button" class="qnav-chip" onclick="navJump(this, () => openMyPersonalEvaluation())">⭐ تقييمي</button>');
   </script>
   <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(reg => reg.unregister()));
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
     const fixIconsMap = { 'قائد الآلة':'image_67d9ad72.jpg', 'الصيانة':'image_25b367dc.jpg', 'التقارير':'image_2ce6755e.jpg', 'القرارات':'image_8acc8072.jpg' };
     document.querySelectorAll('.circle-btn img').forEach(img => { if (fixIconsMap[img.alt]) img.src = fixIconsMap[img.alt]; });
       
