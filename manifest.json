@@ -1,23 +1,23 @@
 {
-  "id": "./?v=7",
+  "id": "/?v=13",
   "name": "قسم الطباعة الشريطية",
   "short_name": "الطباعة الشريطية",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0d4a44",
   "theme_color": "#0d4a44",
   "icons": [
     {
-      "src": "icon512png.jpg",
+      "src": "/mosquepng.jpg",
       "sizes": "192x192",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon512png.jpg",
+      "src": "/mosquepng.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]
