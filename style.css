@@ -258,3 +258,105 @@ body.dark .fp-role-default .fp-role-banner { background: #1e293b; color: #e2e8f0
     margin-top: 70px !important;
   }
 }
+/* === تنسيق ورقة وحدة التغذية (بكرات الورق المستعملة في الملزمة) === */
+.feeder-paper-sheet {
+  --paper-bg: #eef6fc;
+  --paper-head: #dcebf7;
+  --paper-line: #334155;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  background-color: var(--paper-bg);
+  color: #0f172a;
+  border: 2px solid var(--paper-line);
+  border-radius: 6px;
+  direction: rtl;
+  overflow: hidden;
+}
+
+.feeder-top-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background-color: var(--paper-head);
+  border-bottom: 2px solid var(--paper-line);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.feeder-top-bar div {
+  padding: 7px 6px;
+  border-left: 1.5px solid var(--paper-line);
+  text-align: center;
+}
+.feeder-top-bar div:last-child { border-left: none; }
+
+.feeder-title-box {
+  text-align: center;
+  padding: 8px 6px;
+  background-color: var(--paper-head);
+  border-bottom: 2px solid var(--paper-line);
+}
+.feeder-title-box h3 { font-size: 1.05rem; font-weight: 900; margin: 0; color: #0f172a; }
+.feeder-title-box span { font-size: 0.75rem; font-weight: 800; color: #1e293b; }
+
+.feeder-meta-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr 1.1fr 1.2fr;
+  border-bottom: 2px solid var(--paper-line);
+}
+
+.feeder-lbl, .feeder-val {
+  border-left: 1.5px solid var(--paper-line);
+  border-bottom: 1.5px solid var(--paper-line);
+  padding: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.feeder-lbl {
+  background-color: rgba(255, 255, 255, 0.35);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-align: center;
+}
+.feeder-lbl small { font-size: 0.63rem; color: #334155; }
+
+.feeder-val input, .feeder-val select {
+  width: 100%;
+  margin: 0;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.feeder-table-scroll { width: 100%; overflow-x: auto; }
+.feeder-table { width: 100%; min-width: 780px; border-collapse: collapse; table-layout: fixed; }
+.feeder-table th, .feeder-table td { border: 1.5px solid var(--paper-line); text-align: center; padding: 3px 2px; font-size: 0.74rem; }
+.feeder-table th { background-color: var(--paper-head); font-weight: 800; }
+.feeder-table th small { display: block; font-size: 0.62rem; color: #334155; }
+.feeder-table td.row-no { width: 36px; font-weight: 800; background-color: rgba(255, 255, 255, 0.35); }
+.feeder-table td input { width: 100%; margin: 0; padding: 4px 2px; border: none; background: transparent; color: #0f172a; text-align: center; font-size: 0.8rem; font-weight: 700; outline: none; }
+
+.feeder-add-bar { padding: 8px; text-align: center; background-color: rgba(255, 255, 255, 0.25); border-bottom: 2px solid var(--paper-line); }
+.feeder-add-btn { background: #0284c7; color: #fff; border: none; padding: 7px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
+
+.feeder-sign-grid { display: grid; grid-template-columns: repeat(4, 1fr); background-color: var(--paper-head); font-size: 0.75rem; font-weight: 800; }
+.feeder-sign-box { padding: 8px 6px; border-left: 1.5px solid var(--paper-line); text-align: center; }
+.feeder-sign-box:last-child { border-left: none; }
+.feeder-sign-box input { width: 92%; margin: 4px 0 0; padding: 2px; border: none; border-bottom: 1px dashed var(--paper-line); background: transparent; color: #0f172a; text-align: center; }
+
+.feeder-theme-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; font-size: 0.78rem; font-weight: 800; }
+.feeder-swatch-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); color: var(--text); font-size: 0.74rem; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 768px) {
+  .feeder-top-bar { grid-template-columns: repeat(2, 1fr); }
+  .feeder-meta-grid { grid-template-columns: 1fr 1fr; }
+  .feeder-sign-grid { grid-template-columns: repeat(2, 1fr); }
+  .feeder-sign-box { border-bottom: 1.5px solid var(--paper-line); }
+}
