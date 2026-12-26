@@ -1,135 +1,94 @@
-let feederReelsRows = Array.from({ length: 18 }, () => ({
-  bobiner: "", secCode: "", reelNo: "", wtReel: "",
-  wasteReel: "", usedWt: "", remainWt: "", remarks: ""
-}));
+// === حالة الورقتين مع الحفظ التلقائي للمسودة (Auto-Draft) ===
+let activeFeederTab = "reels"; // "reels" = جميع الورديات | "shiftMat" = الوردية الواحدة
 
-function addFeederRow(silent) {
-  feederReelsRows.push({
-    bobiner: "", secCode: "", reelNo: "", wtReel: "",
-    wasteReel: "", usedWt: "", remainWt: "", remarks: ""
-  });
-  if (!silent) renderFeederRowsOnly();
+function createEmptyReelsDraft() {
+  return {
+    date: new Date().toISOString().slice(0, 10),
+    qtySig: "", edition: "", soundWt: "", itemNo: "",
+    usedReelsWt: "", machine: "Rotoman", wastePaperWt: "",
+    gramage: "36Gram", wastePct: "0%", width: "94 Cm",
+    sigNo: "", sigWtGm: "21.32", wasteRecorder: "",
+    secHead: "سعود الحربي", printMgr: "طلال الحازمي",
+    rows: Array.from({ length: 18 }, () => ({
+      bobiner: "", secCode: "", reelNo: "", wtReel: "",
+      wasteReel: "", usedWt: "", remainWt: "", remarks: ""
+    }))
+  };
 }
 
-function handleFeederCellInput(idx, field, val) {
-  if (!feederReelsRows.at(idx)) return;
-  feederReelsRows.at(idx)[field] = val;
-  if (field === "wtReel" || field === "wasteReel") calcFeederTotals();
-  if (idx === feederReelsRows.length - 1 && String(val).trim() !== "") {
-    addFeederRow(false);
-  }
+function createEmptyShiftMatDraft() {
+  return {
+    id: null,
+    date: new Date().toISOString().slice(0, 10),
+    machines: { c1: false, c2: false, rotoman: false },
+    shifts: { morning: false, evening: false, night: false },
+    edition: "", sigNo: "", sigPages: "", sigWeight: "",
+    wasteBeforePrint: "", firstReelWt: "", wrapperWt: "",
+    reels: Array.from({ length: 14 }, () => ({
+      secCode: "", reelNo: "", totalWt: "", usedWt: "", remainWt: "", wasteWt: ""
+    })),
+    wastePct: "", damagedSigs: "", soundSigs: "", printedPaperWt: "", totalReelsWt: "",
+    retouch: [
+      { label: "رتوش أولية", checked: false, from: "", to: "", worker: "", notes: "" },
+      { label: "إعادة رتوش", checked: false, from: "", to: "", worker: "", notes: "" },
+      { label: "رتوش بلاكات", checked: false, from: "", to: "", worker: "", notes: "" }
+    ],
+    badRolls: Array.from({ length: 4 }, () => ({ secCode: "", reelNo: "", reason: "", notes: "" })),
+    inkWashFrom: "", inkWashTo: "", fountainFrom: "", fountainTo: "",
+    matChanges: Array.from({ length: 4 }, () => ({ machine: "", worker: "", changeTime: "", counter: "", notes: "" })),
+    asst1Name: "", asst1Comp: "", asst2Name: "", asst2Comp: "", machineLeader: ""
+  };
 }
 
-function getAssistantTechNames() {
-  const namesSet = new Set();
+let reelsDraft = loadSavedDraft("feederReelsDraft_v2", createEmptyReelsDraft);
+let shiftMatDraft = loadSavedDraft("feederShiftMatDraft_v2", createEmptyShiftMatDraft);
+let draftCloudTimer = null;
+
+function loadSavedDraft(key, fallbackFn) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+  } catch (e) {}
+  return fallbackFn();
+}
+
+function persistDraftsNow() {
+  try {
+    localStorage.setItem("feederReelsDraft_v2", JSON.stringify(reelsDraft));
+    localStorage.setItem("feederShiftMatDraft_v2", JSON.stringify(shiftMatDraft));
+  } catch (e) {}
+
   if (typeof appState !== "undefined") {
-    if (appState.schedule) {
-      Object.keys(appState.schedule).forEach(key => {
-        if (key.endsWith("_asst") && Array.isArray(appState.schedule[key])) {
-          appState.schedule[key].forEach(emp => {
-            if (emp && emp.name) namesSet.add(emp.name.trim());
-          });
-        }
-      });
-    }
-    if (Array.isArray(appState.staffPool)) {
-      appState.staffPool.forEach(st => {
-        if (st && st.role === "مساعد فني" && st.name) namesSet.add(st.name.trim());
-      });
-    }
+    appState.feederDrafts = {
+      reels: JSON.parse(JSON.stringify(reelsDraft)),
+      shiftMat: JSON.parse(JSON.stringify(shiftMatDraft)),
+      updatedAt: Date.now()
+    };
+    clearTimeout(draftCloudTimer);
+    draftCloudTimer = setTimeout(() => {
+      if (typeof saveToCloud === "function") saveToCloud();
+    }, 1500);
   }
-  return Array.from(namesSet);
 }
 
-function renderFeederRowsOnly() {
-  const tbody = document.getElementById("feederReelsTbody");
-  if (!tbody) return;
-  tbody.innerHTML = "";
-  const asstNames = getAssistantTechNames();
-
-  feederReelsRows.forEach((row, idx) => {
-    const tr = document.createElement("tr");
-
-    const tdNo = document.createElement("td");
-    tdNo.className = "row-no";
-    tdNo.textContent = idx + 1;
-    tr.appendChild(tdNo);
-
-    const tdBob = document.createElement("td");
-    const sel = document.createElement("select");
-    sel.style.cssText = "margin:0; padding:4px 2px; font-size:0.78rem; border:none; background:transparent; width:100%; font-weight:700; color:#0f172a; text-align:center;";
-    const defOpt = document.createElement("option");
-    defOpt.value = "";
-    defOpt.textContent = "-- اختر --";
-    sel.appendChild(defOpt);
-    asstNames.forEach(n => {
-      const opt = document.createElement("option");
-      opt.value = n;
-      opt.textContent = n;
-      if (row.bobiner === n) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    sel.onchange = () => handleFeederCellInput(idx, "bobiner", sel.value);
-    tdBob.appendChild(sel);
-    tr.appendChild(tdBob);
-
-    const fields = [
-      { k: "secCode", t: "text" },
-      { k: "reelNo", t: "text" },
-      { k: "wtReel", t: "number" },
-      { k: "wasteReel", t: "number" },
-      { k: "usedWt", t: "number" },
-      { k: "remainWt", t: "number" },
-      { k: "remarks", t: "text" }
-    ];
-
-    fields.forEach(f => {
-      const td = document.createElement("td");
-      const inp = document.createElement("input");
-      inp.type = f.t;
-      if (f.t === "number") inp.step = "any";
-      inp.value = row[f.k] || "";
-      inp.oninput = () => handleFeederCellInput(idx, f.k, inp.value);
-      td.appendChild(inp);
-      tr.appendChild(td);
-    });
-
-    tbody.appendChild(tr);
-  });
-}
-
-function setFeederPaperColor(bg, headBg) {
-  const sheet = document.getElementById("feederPaperSheet");
-  if (sheet) {
-    sheet.style.setProperty("--paper-bg", bg);
-    sheet.style.setProperty("--paper-head", headBg);
+function syncDraftsFromCloudIfNewer() {
+  if (typeof appState === "undefined" || !appState.feederDrafts) return;
+  const localTs = +(localStorage.getItem("feederDraftsTs") || 0);
+  const cloudTs = +(appState.feederDrafts.updatedAt || 0);
+  if (cloudTs > localTs) {
+    if (appState.feederDrafts.reels) {
+      reelsDraft = appState.feederDrafts.reels;
+      localStorage.setItem("feederReelsDraft_v2", JSON.stringify(reelsDraft));
+    }
+    if (appState.feederDrafts.shiftMat) {
+      shiftMatDraft = appState.feederDrafts.shiftMat;
+      localStorage.setItem("feederShiftMatDraft_v2", JSON.stringify(shiftMatDraft));
+    }
+    localStorage.setItem("feederDraftsTs", String(cloudTs));
   }
-  localStorage.setItem("feederPaperBg", bg);
-  localStorage.setItem("feederPaperHead", headBg);
-}
-
-function applySavedFeederPaperColor() {
-  const bg = localStorage.getItem("feederPaperBg");
-  const headBg = localStorage.getItem("feederPaperHead");
-  if (bg && headBg) setFeederPaperColor(bg, headBg);
-}
-
-function calcFeederTotals() {
-  let sumReelWt = 0, sumWasteReel = 0;
-  feederReelsRows.forEach(r => {
-    sumReelWt += (+r.wtReel || 0);
-    sumWasteReel += (+r.wasteReel || 0);
-  });
-  const usedEl = document.getElementById("fdUsedReelsWt");
-  if (usedEl && sumReelWt > 0) usedEl.value = sumReelWt;
-  const wasteEl = document.getElementById("fdWastePaperWt");
-  if (wasteEl && sumWasteReel > 0) wasteEl.value = sumWasteReel;
-
-  const soundWt = +document.getElementById("fdSoundWt")?.value || 0;
-  const wasteWt = +document.getElementById("fdWastePaperWt")?.value || 0;
-  const totalPaper = soundWt + wasteWt;
-  const pctEl = document.getElementById("fdWastePct");
-  if (pctEl) pctEl.value = totalPaper > 0 ? ((wasteWt / totalPaper) * 100).toFixed(2) + "%" : "0%";
 }
 
 function el(tag, props, children) {
@@ -152,149 +111,146 @@ function el(tag, props, children) {
   return node;
 }
 
+function getAssistantTechNames() {
+  const namesSet = new Set();
+  if (typeof appState !== "undefined") {
+    if (appState.schedule) {
+      Object.keys(appState.schedule).forEach(key => {
+        if (key.endsWith("_asst") && Array.isArray(appState.schedule[key])) {
+          appState.schedule[key].forEach(emp => {
+            if (emp && emp.name) namesSet.add(emp.name.trim());
+          });
+        }
+      });
+    }
+    if (Array.isArray(appState.staffPool)) {
+      appState.staffPool.forEach(st => {
+        if (st && st.role === "مساعد فني" && st.name) namesSet.add(st.name.trim());
+      });
+    }
+  }
+  return Array.from(namesSet);
+}
+function setFeederPaperColor(bgColor, headColor) {
+  const sheet = document.querySelector(".feeder-paper-sheet");
+  if (sheet) {
+    sheet.style.setProperty("--paper-bg", bgColor);
+    sheet.style.setProperty("--paper-head", headColor);
+  }
+  try {
+    localStorage.setItem("feederPaperColor", JSON.stringify({ bg: bgColor, head: headColor }));
+  } catch (e) {}
+}
+
+function applySavedFeederPaperColor() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("feederPaperColor") || "null");
+    if (saved && saved.bg) setFeederPaperColor(saved.bg, saved.head || saved.bg);
+  } catch (e) {}
+}
+
 function renderFeeder() {
-  const box = document.getElementById("feederContainer");
-  if (!box) return;
-  box.innerHTML = "";
+  syncDraftsFromCloudIfNewer();
+  const container = document.getElementById("feederContainer");
+  if (!container) return;
+  container.innerHTML = "";
 
-  const orders = (typeof appState !== "undefined" && Array.isArray(appState.feederOrders)) ? appState.feederOrders : new Array();
+  const orders = (typeof appState !== "undefined" && Array.isArray(appState.feederOrders))
+    ? appState.feederOrders
+    : new Array();
 
-  const sheet = el("div", { className: "feeder-paper-sheet", id: "feederPaperSheet" }, [
-    el("div", { className: "feeder-top-bar" }, [
-      el("div", { text: "الدائرة : الإنتاج" }),
-      el("div", { text: "الوحدة : الطباعة" }),
-      el("div", { text: "القسم : الطباعة الشريطية" }),
-      el("div", { text: "صفحة : 1 / 1" })
-    ]),
-    el("div", { className: "feeder-title-box" }, [
-      el("h3", { text: "بكرات الورق المستعملة في الملزمة" }),
-      el("span", { text: "LIST OF USED REELS / SIG" })
-    ])
-  ]);
-
-  const metaGrid = el("div", { className: "feeder-meta-grid" });
-  const machineSel = el("select", {
-    id: "fdMachine",
-    style: "margin:0; padding:4px; border:none; background:transparent; text-align:center; font-weight:800; color:#0f172a;"
+  // شريط التبديل بين الورقتين + زر مسح المسودة اليدوي
+  const navBar = el("div", {
+    style: "display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; align-items:center;"
   }, [
-    el("option", { value: "Rotoman", text: "Rotoman" }),
-    el("option", { value: "Compacta 1", text: "Compacta 1" }),
-    el("option", { value: "Compacta 2", text: "Compacta 2" })
-  ]);
-
-  const metaRows = [
-    ["التاريخ", "DATE", el("input", { type: "text", id: "fdDate", value: new Date().toISOString().slice(0, 10) }), "كمية الملزمة", "QUANTITY OF SIG", el("input", { type: "number", id: "fdQtySig", oninput: calcFeederTotals })],
-    ["الإصدار ورقم الطبعة", "EDITION ISSUE", el("input", { type: "text", id: "fdEdition" }), "وزن الورق السليم", "WEIGH OF SOUND PAPER", el("input", { type: "number", step: "any", id: "fdSoundWt", oninput: calcFeederTotals })],
-    ["رقم الورق المستعمل", "ITEM NUMBER", el("input", { type: "text", id: "fdItemNo" }), "وزن البكرات المستخدمة", "USED REELS WEIGHT", el("input", { type: "number", step: "any", id: "fdUsedReelsWt" })],
-    ["الآلة", "MACHINE", machineSel, "وزن الورق التالف", "WEIGH OF WASTE PAPER", el("input", { type: "number", step: "any", id: "fdWastePaperWt", oninput: calcFeederTotals })],
-    ["الوزن النوعي للورق بالجرام", "GRAMAGE", el("input", { type: "text", id: "fdGramage", value: "36Gram" }), "نسبة التلف", "PERCENTAGE", el("input", { type: "text", id: "fdWastePct", readonly: "true", value: "0%", style: "color:#b91c1c; font-weight:900;" })],
-    ["عرض الورق (سم)", "WIDTH OF PAPER", el("input", { type: "text", id: "fdWidth", value: "94 Cm" }), "رقم الملزمة", "SIG NO", el("input", { type: "text", id: "fdSigNo" })],
-    ["وزن الملزمة بالجرام", "WEIGHT PER SIG (gm)", el("input", { type: "text", id: "fdSigWtGm", value: "21.32" }), "اسم مسجل نسبة التلف", "NAME OF WASTE", el("input", { type: "text", id: "fdWasteRecorder" })]
-  ];
-
-  metaRows.forEach(r => {
-    metaGrid.appendChild(el("div", { className: "feeder-lbl" }, [r.at(0) + " ", el("small", { text: r.at(1) })]));
-    metaGrid.appendChild(el("div", { className: "feeder-val" }, [r.at(2)]));
-    metaGrid.appendChild(el("div", { className: "feeder-lbl" }, [r.at(3) + " ", el("small", { text: r.at(4) })]));
-    metaGrid.appendChild(el("div", { className: "feeder-val" }, [r.at(5)]));
-  });
-  sheet.appendChild(metaGrid);
-
-  const thead = el("thead", null, [
-    el("tr", null, [
-      el("th", { rowspan: "2", style: "width:36px;" }, ["م", el("small", { text: "NO" })]),
-      el("th", { rowspan: "2", style: "width:125px;" }, ["منظم الورق", el("small", { text: "NAME OF BOBINER" })]),
-      el("th", { rowspan: "2", style: "width:70px;" }, ["رقم البكرة في القسم", el("small", { text: "SEC.CODE" })]),
-      el("th", { rowspan: "2", style: "width:110px;" }, ["رقم البكرة من الشركة", el("small", { text: "REEL NO." })]),
-      el("th", { rowspan: "2", style: "width:75px;" }, ["وزن البكرة", el("small", { text: "WT. REEL" })]),
-      el("th", { rowspan: "2", style: "width:75px;" }, ["تالف البكرة (كجم)", el("small", { text: "WASTE PER REEL" })]),
-      el("th", { colspan: "2", style: "width:140px;", text: "وزن البكرة عند نهاية الملزمة" }),
-      el("th", { rowspan: "2", style: "width:120px;" }, ["ملاحظات", el("small", { text: "REMARKS" })])
-    ]),
-    el("tr", null, [
-      el("th", null, ["المستعمل", el("small", { text: "USED" })]),
-      el("th", null, ["المتبقي", el("small", { text: "REMAIN" })])
-    ])
-  ]);
-
-  const table = el("table", { className: "feeder-table" }, [thead, el("tbody", { id: "feederReelsTbody" })]);
-  sheet.appendChild(el("div", { className: "feeder-table-scroll" }, [table]));
-
-  sheet.appendChild(el("div", { className: "feeder-add-bar" }, [
     el("button", {
       type: "button",
-      className: "feeder-add-btn",
-      text: "➕ إضافة صف جديد للجدول (بعد 18 عند زيادة الإنتاج)",
-      onclick: () => addFeederRow(false)
+      className: "submit-btn",
+      style: "flex:1; min-width:140px; margin:0; font-size:0.8rem; background:" + (activeFeederTab === "reels" ? "#1e3a8a" : "#475569") + ";",
+      text: "📄 بكرات الملزمة (جميع الورديات)",
+      onclick: () => { activeFeederTab = "reels"; renderFeeder(); }
+    }),
+    el("button", {
+      type: "button",
+      className: "submit-btn",
+      style: "flex:1; min-width:140px; margin:0; font-size:0.8rem; background:" + (activeFeederTab === "shiftMat" ? "#15803d" : "#475569") + ";",
+      text: "📋 المواد المستعملة (الوردية الواحدة)",
+      onclick: () => { activeFeederTab = "shiftMat"; renderFeeder(); }
+    }),
+    el("button", {
+      type: "button",
+      className: "sm-btn",
+      style: "background:#b91c1c; padding:8px 10px; font-size:0.76rem;",
+      text: "🗑️ مسح / ورقة جديدة",
+      onclick: () => {
+        if (!confirm("هل تريد مسح الكتابات الحالية وبدء ورقة جديدة فارغة؟")) return;
+        if (activeFeederTab === "reels") reelsDraft = createEmptyReelsDraft();
+        else shiftMatDraft = createEmptyShiftMatDraft();
+        persistDraftsNow();
+        renderFeeder();
+      }
     })
-  ]));
-  sheet.appendChild(el("div", { className: "feeder-sign-grid" }, [
-    el("div", { className: "feeder-sign-box" }, ["رئيس القسم / Section head", el("input", { type: "text", id: "fdSecHead", value: "سعود الحربي" })]),
-    el("div", { className: "feeder-sign-box" }, ["التوقيع / SIGNATURE", el("input", { type: "text", readonly: "true", placeholder: "...................." })]),
-    el("div", { className: "feeder-sign-box" }, ["مدير الطباعة / Printing Manager", el("input", { type: "text", id: "fdPrintMgr", value: "طلال الحازمي" })]),
-    el("div", { className: "feeder-sign-box" }, ["التوقيع / SIGNATURE", el("input", { type: "text", readonly: "true", placeholder: "...................." })])
-  ]));
-
-  box.appendChild(sheet);
-  const customColorInput = el("input", {
-    type: "color",
-    value: "#eef6fc",
-    style: "width:22px; height:18px; padding:0; margin:0; border:none; background:none; cursor:pointer;",
-    onchange: function () { setFeederPaperColor(this.value, this.value); }
-  });
-
-  const themeBar = el("div", { className: "feeder-theme-bar" }, [
-    el("span", { text: "🎨 لون خلفية الورقة:" }),
-    el("button", { type: "button", className: "feeder-swatch-btn", onclick: () => setFeederPaperColor("#eef6fc", "#dcebf7") }, [
-      el("span", { style: "width:14px; height:14px; border-radius:50%; background:#eef6fc; border:1px solid #334155;" }), " أزرق فاتح"
-    ]),
-    el("button", { type: "button", className: "feeder-swatch-btn", onclick: () => setFeederPaperColor("#eefaf2", "#d7f3e1") }, [
-      el("span", { style: "width:14px; height:14px; border-radius:50%; background:#eefaf2; border:1px solid #334155;" }), " أخضر فاتح"
-    ]),
-    el("button", { type: "button", className: "feeder-swatch-btn", onclick: () => setFeederPaperColor("#ffffff", "#e2e8f0") }, [
-      el("span", { style: "width:14px; height:14px; border-radius:50%; background:#ffffff; border:1px solid #334155;" }), " أبيض"
-    ]),
-    el("label", { className: "feeder-swatch-btn" }, [el("span", { text: "لون مخصص" }), customColorInput])
   ]);
-  box.appendChild(themeBar);
+  container.appendChild(navBar);
 
-  function makeTargetCheckbox(id, labelText) {
-    const cb = el("input", { type: "checkbox", id: id, checked: "true", style: "width:18px; height:18px; margin:0;" });
+  if (activeFeederTab === "reels") {
+    renderReelsSheetSection(container);
+  } else {
+    renderShiftMatSheetSection(container, false);
+  }
+
+  // مربعات اختيار جهات الإرسال
+  function makeTargetCb(id, title) {
+    const cb = el("input", { type: "checkbox", id: id, style: "width:18px; height:18px; margin:0;" });
     cb.checked = true;
     return el("label", {
       style: "display:flex; align-items:center; gap:6px; background:var(--bg); padding:8px; border-radius:8px; border:1px solid var(--border); cursor:pointer; font-weight:700;"
-    }, [cb, el("span", { text: labelText })]);
+    }, [cb, el("span", { text: title })]);
   }
 
-  const targetsCard = el("div", { className: "item-card", style: "border-right:4px solid #15803d; margin-bottom:10px;" }, [
-    el("strong", { style: "display:block; margin-bottom:8px; color:#15803d;", text: "📤 حدد الجهات التي تريد إرسال البطاقة إليها عند الحفظ:" }),
+  container.appendChild(el("div", {
+    className: "item-card",
+    style: "border-right:4px solid #15803d; margin-bottom:10px;"
+  }, [
+    el("strong", {
+      style: "display:block; margin-bottom:8px; color:#15803d;",
+      text: "📤 حدد الجهات التي تريد إرسال البطاقة إليها عند الحفظ:"
+    }),
     el("div", { style: "display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;" }, [
-      makeTargetCheckbox("sendToProdDept", "📊 دائرة الإنتاج"),
-      makeTargetCheckbox("sendToLeader", "🎛️ قائد الآلة"),
-      makeTargetCheckbox("sendToAdmin", "👑 المسؤول"),
-      makeTargetCheckbox("sendToReports", "📝 التقارير")
+      makeTargetCb("sendToLeader", "🎛️ قائد الآلة"),
+      makeTargetCb("sendToProdDept", "📊 دائرة الإنتاج"),
+      makeTargetCb("sendToAdmin", "👑 المسؤول"),
+      makeTargetCb("sendToReports", "📝 التقارير")
     ])
-  ]);
-  box.appendChild(targetsCard);
+  ]));
 
-  box.appendChild(el("button", {
+  container.appendChild(el("button", {
     type: "button",
     className: "submit-btn",
     style: "background:#15803d; font-size:0.9rem; padding:11px;",
     text: "💾 حفظ البطاقة وإرسالها للجهات المحددة",
-    onclick: saveAndSendFeederCard
+    onclick: () => saveAndSendActiveFeederSheet(false)
   }));
 
-  box.appendChild(el("button", {
-    type: "button",
-    className: "submit-btn",
-    style: "background:#1e3a8a; margin-top:6px;",
-    text: "🖨️ طباعة / حفظ البطاقة A4 كما هي بالضبط",
-    onclick: () => printFeederCardA4()
-  }));
+  if (activeFeederTab === "reels") {
+    container.appendChild(el("button", {
+      type: "button",
+      className: "submit-btn",
+      style: "background:#1e3a8a; margin-top:6px;",
+      text: "🖨️ طباعة / حفظ البطاقة A4 كما هي بالضبط",
+      onclick: () => printFeederCardA4()
+    }));
+  }
 
-  const ordersBox = el("div", { className: "item-card", style: "border-right:4px solid #0284c7; margin-top:12px;" }, [
-    el("strong", { style: "color:#0284c7;", text: "📥 الطلبات الواردة من قائد الآلة (" + orders.length + "):" })
+  // قسم الطلبات الواردة من قائد الآلة
+  const ordersBox = el("div", {
+    className: "item-card",
+    style: "border-right:4px solid #0284c7; margin-top:12px;"
+  }, [
+    el("strong", {
+      style: "color:#0284c7;",
+      text: "📥 الطلبات الواردة من قائد الآلة (" + orders.length + "):"
+    })
   ]);
 
   if (orders.length === 0) {
@@ -328,226 +284,389 @@ function renderFeeder() {
       ordersBox.appendChild(card);
     });
   }
-  box.appendChild(ordersBox);
-
-  applySavedFeederPaperColor();
-  renderFeederRowsOnly();
+  container.appendChild(ordersBox);
 }
-function collectFeederCardData() {
-  return {
-    date: document.getElementById("fdDate")?.value || "",
-    qtySig: document.getElementById("fdQtySig")?.value || "",
-    edition: document.getElementById("fdEdition")?.value || "",
-    soundWt: document.getElementById("fdSoundWt")?.value || "",
-    itemNo: document.getElementById("fdItemNo")?.value || "",
-    usedReelsWt: document.getElementById("fdUsedReelsWt")?.value || "",
-    machine: document.getElementById("fdMachine")?.value || "",
-    wastePaperWt: document.getElementById("fdWastePaperWt")?.value || "",
-    gramage: document.getElementById("fdGramage")?.value || "",
-    wastePct: document.getElementById("fdWastePct")?.value || "",
-    width: document.getElementById("fdWidth")?.value || "",
-    sigNo: document.getElementById("fdSigNo")?.value || "",
-    sigWtGm: document.getElementById("fdSigWtGm")?.value || "",
-    wasteRecorder: document.getElementById("fdWasteRecorder")?.value || "",
-    secHead: document.getElementById("fdSecHead")?.value || "",
-    printMgr: document.getElementById("fdPrintMgr")?.value || "",
-    rows: JSON.parse(JSON.stringify(feederReelsRows))
-  };
-}
-
-async function saveAndSendFeederCard() {
-  const data = collectFeederCardData();
-  if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
-
-  const toProdDept = document.getElementById("sendToProdDept")?.checked;
-  const toLeader = document.getElementById("sendToLeader")?.checked;
-  const toAdmin = document.getElementById("sendToAdmin")?.checked;
-  const toReports = document.getElementById("sendToReports")?.checked;
-
-  if (!toProdDept && !toLeader && !toAdmin && !toReports) {
-    return alert("⚠️ يرجى تحديد جهة واحدة على الأقل لإرسال البطاقة إليها.");
+function calcReelsSheetTotals() {
+  let sumWt = 0, sumWaste = 0;
+  reelsDraft.rows.forEach(r => {
+    sumWt += (+r.wtReel || 0);
+    sumWaste += (+r.wasteReel || 0);
+  });
+  if (sumWt > 0) {
+    reelsDraft.usedReelsWt = String(sumWt);
+    const uEl = document.getElementById("fdUsedReelsWt");
+    if (uEl) uEl.value = sumWt;
   }
-
-  const sentTargets = new Array();
-  const activeReels = data.rows.filter(r => r.reelNo || r.bobiner).length;
-  const cardRecord = {
-    id: Date.now(),
-    timestamp: new Date().toLocaleString("ar-SA"),
-    lockedReadOnly: true,
-    sentTo: { prodDept: !!toProdDept, leader: !!toLeader, admin: !!toAdmin, reports: !!toReports },
-    cardData: data
-  };
-
-  if (!Array.isArray(appState.feederCards)) appState.feederCards = new Array();
-  appState.feederCards.unshift(cardRecord);
-  if (toAdmin) sentTargets.push("المسؤول");
-
-  if (toReports) {
-    if (!Array.isArray(appState.reports)) appState.reports = new Array();
-    appState.reports.unshift({
-      machine: "🎞️ بطاقة بكرات الورق (وحدة التغذية): " + data.machine + " - ملزمة " + (data.sigNo || "—"),
-      date: data.date + " (" + new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }) + ")",
-      done: "الإصدار: " + (data.edition || "—") + " | كمية الملزمة: " + (data.qtySig || "0") + " | عدد البكرات: " + activeReels,
-      dropped: "الورق السليم: " + (data.soundWt || "0") + " | التالف: " + (data.wastePaperWt || "0") + " (" + (data.wastePct || "0%") + ")",
-      feederCardData: data
-    });
-    if (typeof renderReports === "function") renderReports();
-    sentTargets.push("التقارير");
+  if (sumWaste > 0) {
+    reelsDraft.wastePaperWt = String(sumWaste);
+    const wEl = document.getElementById("fdWastePaperWt");
+    if (wEl) wEl.value = sumWaste;
   }
-
-  if (toLeader) {
-    if (!Array.isArray(appState.leaderInbox)) appState.leaderInbox = new Array();
-    appState.leaderInbox.unshift(cardRecord);
-    if (typeof renderLeader === "function") renderLeader();
-    sentTargets.push("قائد الآلة");
-  }
-
-  if (toProdDept) {
-    if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = new Array();
-    appState.productionDeptCards.unshift(cardRecord);
-    if (typeof renderShiftReport === "function") renderShiftReport();
-    sentTargets.push("دائرة الإنتاج");
-  }
-
-  if (typeof applyAllUI === "function") applyAllUI();
-  if (typeof saveToCloud === "function") {
-    await saveToCloud();
-    alert("✅ تم حفظ البطاقة بنجاح وإرسالها إلى:\n• " + sentTargets.join("\n• "));
-  }
+  const sWt = +reelsDraft.soundWt || 0;
+  const wWt = +reelsDraft.wastePaperWt || 0;
+  const tot = sWt + wWt;
+  reelsDraft.wastePct = tot > 0 ? ((wWt / tot) * 100).toFixed(2) + "%" : "0%";
+  const pEl = document.getElementById("fdWastePct");
+  if (pEl) pEl.value = reelsDraft.wastePct;
 }
 
-function printFeederCardA4(customData) {
-  const d = customData || collectFeederCardData();
-  let fStyle = document.getElementById("feederA4PrintStyle");
-  if (!fStyle) {
-    fStyle = document.createElement("style");
-    fStyle.id = "feederA4PrintStyle";
-    document.head.appendChild(fStyle);
-  }
-  fStyle.textContent = "@page { size: A4 portrait; margin: 4mm; } @media print { html, body { width: 202mm !important; height: 289mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; } body * { visibility: hidden !important; } #a4PrintSheet, #a4PrintSheet * { visibility: visible !important; } #a4PrintSheet { display: block !important; position: fixed !important; top: 0 !important; left: 0 !important; width: 202mm !important; padding: 2mm !important; background: #fff !important; color: #000 !important; box-sizing: border-box !important; } #a4PrintSheet table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; } #a4PrintSheet th, #a4PrintSheet td { border: 1px solid #000 !important; padding: 2px 3px !important; font-size: 7.5pt !important; color: #000 !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }";
+function renderReelsSheetSection(parent) {
+  const d = reelsDraft;
+  const asstNames = getAssistantTechNames();
 
-  let area = document.getElementById("a4PrintSheet");
-  if (!area) {
-    area = document.createElement("div");
-    area.id = "a4PrintSheet";
-    document.body.appendChild(area);
-  }
-  area.innerHTML = "";
-
-  const totalPrintRows = Math.max(18, (d.rows && d.rows.length) ? d.rows.length : 18);
-  const pDiv = el("div", { style: "border:1.5px solid #000; padding:4px; font-family:Tahoma,sans-serif; direction:rtl; background:#fff; color:#000;" }, [
-    el("div", { style: "text-align:center; font-weight:bold; font-size:13pt; margin-bottom:3px;", text: "مجمع الملك فهد لطباعة المصحف الشريف" })
-  ]);
-
-  const tMeta = el("table", { style: "text-align:center; font-weight:bold; margin-bottom:2px; background:#d9d9d9 !important;" }, [
-    el("tr", null, [
-      el("td", { style: "width:25%;", text: "الدائرة : الإنتاج" }),
-      el("td", { style: "width:25%;", text: "الوحدة : الطباعة" }),
-      el("td", { style: "width:30%;", text: "القسم : الطباعة الشريطية" }),
-      el("td", { style: "width:20%;", text: "صفحة : 1 / 1" })
+  const sheet = el("div", { className: "feeder-paper-sheet", id: "feederPaperSheet" }, [
+    el("div", { className: "feeder-top-bar" }, [
+      el("div", { text: "الدائرة : الإنتاج" }),
+      el("div", { text: "الوحدة : الطباعة" }),
+      el("div", { text: "القسم : الطباعة الشريطية" }),
+      el("div", { text: "صفحة : 1 / 1" })
+    ]),
+    el("div", { className: "feeder-title-box" }, [
+      el("h3", { text: "بكرات الورق المستعملة في الملزمة" }),
+      el("span", { text: "LIST OF USED REELS / SIG" })
     ])
   ]);
-  pDiv.appendChild(tMeta);
 
-  pDiv.appendChild(el("div", { style: "background:#a6a6a6 !important; text-align:center; font-weight:bold; padding:3px; border:1px solid #000; border-bottom:none;" }, [
-    "بكرات الورق المستعملة في الملزمة", el("br"), el("span", { style: "font-size:8.5pt;", text: "LIST OF USED REELS / SIG" })
-  ]));
-
-  const tInfo = el("table", { style: "text-align:center; margin-bottom:3px;" });
-  const infoData = [
-    ["التاريخ\nDATE", d.date, "كمية الملزمة\nQUANTITY OF SIG", d.qtySig],
-    ["الاصدار و رقم الطبعة\nEDITION ISSUE", d.edition, "وزن الورق السليم\nWEIGH OF SOUND PAPER", d.soundWt],
-    ["رقم الورق المستعمل\nITEM NUMBER", d.itemNo, "وزن البكرات المستخدمة\nUSED REELS WEIGHT", d.usedReelsWt],
-    ["الآلة\nMACHINE", d.machine, "وزن الورق التالف\nWEIGH OF WASTE PAPER", d.wastePaperWt],
-    ["الوزن النوعي للورق بالجرام\nGRAMAGE", d.gramage, "نسبة التلف\nPERCENTAGE", d.wastePct],
-    ["عرض الورق ( سم )\nWIDTH OF PAPER", d.width, "رقم الملزمة\nSIG NO", d.sigNo],
-    ["وزن الملزمة بالجرام\nWEIGHT PER SIG (gm)", d.sigWtGm, "اسم مسجل نسبة التلف\nNAME OF WASTE", d.wasteRecorder]
-  ];
-  infoData.forEach((row, idx) => {
-    const c0 = row.at(0), c1 = row.at(1), c2 = row.at(2), c3 = row.at(3);
-    const tr = el("tr", null, [
-      el("td", { style: (idx === 0 ? "width:22%; " : "") + "background:#a6a6a6 !important; font-weight:bold; white-space:pre-line;", text: c0 }),
-      el("td", { style: (idx === 0 ? "width:28%; " : "") + "font-weight:bold;", text: c1 || "" }),
-      el("td", { style: (idx === 0 ? "width:25%; " : "") + "background:#a6a6a6 !important; font-weight:bold; white-space:pre-line;", text: c2 }),
-      el("td", { style: (idx === 0 ? "width:25%; " : "") + "font-weight:bold;", text: c3 || "" })
-    ]);
-    tInfo.appendChild(tr);
-  });
-  pDiv.appendChild(tInfo);
-
-  const tReelsBody = el("tbody");
-  for (let i = 0; i < totalPrintRows; i++) {
-    const r = (d.rows && d.rows.at(i)) ? d.rows.at(i) : {};
-    tReelsBody.appendChild(el("tr", { style: "text-align:center; height:17px;" }, [
-      el("td", { style: "background:#a6a6a6 !important; font-weight:bold;", text: String(i + 1) }),
-      el("td", { text: r.bobiner || "" }),
-      el("td", { text: r.secCode || "" }),
-      el("td", { text: r.reelNo || "" }),
-      el("td", { text: r.wtReel || "" }),
-      el("td", { text: r.wasteReel || "" }),
-      el("td", { text: r.usedWt || "" }),
-      el("td", { text: r.remainWt || "" }),
-      el("td", { text: r.remarks || "" })
-    ]));
+  function mkInp(type, id, val, onChg, readOnly) {
+    const inp = el("input", { type: type, value: val || "" });
+    if (id) inp.id = id;
+    if (type === "number") inp.step = "any";
+    if (readOnly) inp.readOnly = true;
+    inp.oninput = () => { onChg(inp.value); persistDraftsNow(); };
+    return inp;
   }
 
-  const tReels = el("table", { style: "text-align:center; margin-bottom:3px;" }, [
+  const mSel = el("select", {
+    id: "fdMachine",
+    style: "margin:0; padding:4px; border:none; background:transparent; text-align:center; font-weight:800; color:#0f172a;",
+    onchange: function () { d.machine = this.value; persistDraftsNow(); }
+  }, ["Rotoman", "Compacta 1", "Compacta 2"].map(m => {
+    const o = el("option", { value: m, text: m });
+    if (d.machine === m) o.selected = true;
+    return o;
+  }));
+
+  const metaGrid = el("div", { className: "feeder-meta-grid" });
+  const metaItems = [
+    ["التاريخ", "DATE", mkInp("text", "fdDate", d.date, v => d.date = v), "كمية الملزمة", "QUANTITY OF SIG", mkInp("number", "fdQtySig", d.qtySig, v => { d.qtySig = v; calcReelsSheetTotals(); })],
+    ["الإصدار ورقم الطبعة", "EDITION ISSUE", mkInp("text", "fdEdition", d.edition, v => d.edition = v), "وزن الورق السليم", "WEIGH OF SOUND PAPER", mkInp("number", "fdSoundWt", d.soundWt, v => { d.soundWt = v; calcReelsSheetTotals(); })],
+    ["رقم الورق المستعمل", "ITEM NUMBER", mkInp("text", "fdItemNo", d.itemNo, v => d.itemNo = v), "وزن البكرات المستخدمة", "USED REELS WEIGHT", mkInp("number", "fdUsedReelsWt", d.usedReelsWt, v => d.usedReelsWt = v)],
+    ["الآلة", "MACHINE", mSel, "وزن الورق التالف", "WEIGH OF WASTE PAPER", mkInp("number", "fdWastePaperWt", d.wastePaperWt, v => { d.wastePaperWt = v; calcReelsSheetTotals(); })],
+    ["الوزن النوعي للورق بالجرام", "GRAMAGE", mkInp("text", "fdGramage", d.gramage, v => d.gramage = v), "نسبة التلف", "PERCENTAGE", mkInp("text", "fdWastePct", d.wastePct, () => {}, true)],
+    ["عرض الورق (سم)", "WIDTH OF PAPER", mkInp("text", "fdWidth", d.width, v => d.width = v), "رقم الملزمة", "SIG NO", mkInp("text", "fdSigNo", d.sigNo, v => d.sigNo = v)],
+    ["وزن الملزمة بالجرام", "WEIGHT PER SIG (gm)", mkInp("text", "fdSigWtGm", d.sigWtGm, v => d.sigWtGm = v), "اسم مسجل نسبة التلف", "NAME OF WASTE", mkInp("text", "fdWasteRecorder", d.wasteRecorder, v => d.wasteRecorder = v)]
+  ];
+  metaItems.forEach(r => {
+    metaGrid.appendChild(el("div", { className: "feeder-lbl" }, [r.at(0) + " ", el("small", { text: r.at(1) })]));
+    metaGrid.appendChild(el("div", { className: "feeder-val" }, [r.at(2)]));
+    metaGrid.appendChild(el("div", { className: "feeder-lbl" }, [r.at(3) + " ", el("small", { text: r.at(4) })]));
+    metaGrid.appendChild(el("div", { className: "feeder-val" }, [r.at(5)]));
+  });
+  sheet.appendChild(metaGrid);
+
+  const tbody = el("tbody", { id: "feederReelsTbody" });
+  function paintReelsRows() {
+    tbody.innerHTML = "";
+    d.rows.forEach((row, idx) => {
+      const sel = el("select", {
+        style: "margin:0; padding:4px 2px; font-size:0.78rem; border:none; background:transparent; width:100%; font-weight:700; color:#0f172a; text-align:center;",
+        onchange: function () { row.bobiner = this.value; persistDraftsNow(); }
+      }, [el("option", { value: "", text: "-- اختر --" })].concat(asstNames.map(n => {
+        const op = el("option", { value: n, text: n });
+        if (row.bobiner === n) op.selected = true;
+        return op;
+      })));
+
+      const tr = el("tr", null, [
+        el("td", { className: "row-no", text: String(idx + 1) }),
+        el("td", null, [sel])
+      ]);
+      [["secCode", "text"], ["reelNo", "text"], ["wtReel", "number"], ["wasteReel", "number"], ["usedWt", "number"], ["remainWt", "number"], ["remarks", "text"]].forEach(f => {
+        const inp = el("input", { type: f.at(1), value: row[f.at(0)] || "" });
+        if (f.at(1) === "number") inp.step = "any";
+        inp.oninput = () => {
+          row[f.at(0)] = inp.value;
+          if (f.at(0) === "wtReel" || f.at(0) === "wasteReel") calcReelsSheetTotals();
+          persistDraftsNow();
+          if (idx === d.rows.length - 1 && inp.value.trim() !== "") {
+            d.rows.push({ bobiner: "", secCode: "", reelNo: "", wtReel: "", wasteReel: "", usedWt: "", remainWt: "", remarks: "" });
+            paintReelsRows();
+          }
+        };
+        tr.appendChild(el("td", null, [inp]));
+      });
+      tbody.appendChild(tr);
+    });
+  }
+  paintReelsRows();
+
+  const tbl = el("table", { className: "feeder-table" }, [
     el("thead", null, [
-      el("tr", { style: "background:#a6a6a6 !important; font-weight:bold; white-space:pre-line;" }, [
-        el("th", { rowspan: "2", style: "width:4%;", text: "م\nNO" }),
-        el("th", { rowspan: "2", style: "width:15%;", text: "منظم الورق\nNAME OF BOBINER" }),
-        el("th", { rowspan: "2", style: "width:8%;", text: "رقم البكرة في القسم\nSEC.CODE" }),
-        el("th", { rowspan: "2", style: "width:16%;", text: "رقم البكرة من الشركة\nREEL NO." }),
-        el("th", { rowspan: "2", style: "width:9%;", text: "وزن البكرة\nWT. REEL" }),
-        el("th", { rowspan: "2", style: "width:10%;", text: "تالف البكرة ( كجم )\nWASTE PER REEL" }),
-        el("th", { colspan: "2", style: "width:18%;", text: "وزن البكرة عند نهاية الملزمة" }),
-        el("th", { rowspan: "2", style: "width:20%;", text: "ملاحظات\nREMARKS" })
+      el("tr", null, [
+        el("th", { rowspan: "2", style: "width:36px;" }, ["م", el("small", { text: "NO" })]),
+        el("th", { rowspan: "2", style: "width:125px;" }, ["منظم الورق", el("small", { text: "NAME OF BOBINER" })]),
+        el("th", { rowspan: "2", style: "width:70px;" }, ["رقم البكرة في القسم", el("small", { text: "SEC.CODE" })]),
+        el("th", { rowspan: "2", style: "width:110px;" }, ["رقم البكرة من الشركة", el("small", { text: "REEL NO." })]),
+        el("th", { rowspan: "2", style: "width:75px;" }, ["وزن البكرة", el("small", { text: "WT. REEL" })]),
+        el("th", { rowspan: "2", style: "width:75px;" }, ["تالف البكرة (كجم)", el("small", { text: "WASTE PER REEL" })]),
+        el("th", { colspan: "2", style: "width:140px;", text: "وزن البكرة عند نهاية الملزمة" }),
+        el("th", { rowspan: "2", style: "width:120px;" }, ["ملاحظات", el("small", { text: "REMARKS" })])
       ]),
-      el("tr", { style: "background:#a6a6a6 !important; font-weight:bold; white-space:pre-line;" }, [
-        el("th", { text: "المستعمل\nUSED" }),
-        el("th", { text: "المتبقي\nREMAIN" })
+      el("tr", null, [
+        el("th", null, ["المستعمل", el("small", { text: "USED" })]),
+        el("th", null, ["المتبقي", el("small", { text: "REMAIN" })])
       ])
     ]),
-    tReelsBody
+    tbody
   ]);
-  pDiv.appendChild(tReels);
+  sheet.appendChild(el("div", { className: "feeder-table-scroll" }, [tbl]));
 
-  const tSign = el("table", { style: "text-align:center; font-weight:bold; background:#a6a6a6 !important;" }, [
+  sheet.appendChild(el("div", { className: "feeder-add-bar" }, [
+    el("button", {
+      type: "button",
+      className: "feeder-add-btn",
+      text: "➕ إضافة صف جديد للجدول (بعد 18)",
+      onclick: () => {
+        d.rows.push({ bobiner: "", secCode: "", reelNo: "", wtReel: "", wasteReel: "", usedWt: "", remainWt: "", remarks: "" });
+        persistDraftsNow();
+        paintReelsRows();
+      }
+    })
+  ]));
+
+  sheet.appendChild(el("div", { className: "feeder-sign-grid" }, [
+    el("div", { className: "feeder-sign-box" }, ["رئيس القسم / Section head", mkInp("text", "fdSecHead", d.secHead, v => d.secHead = v)]),
+    el("div", { className: "feeder-sign-box" }, ["التوقيع / SIGNATURE", el("input", { type: "text", readonly: "true", placeholder: "...................." })]),
+    el("div", { className: "feeder-sign-box" }, ["مدير الطباعة / Printing Manager", mkInp("text", "fdPrintMgr", d.printMgr, v => d.printMgr = v)]),
+    el("div", { className: "feeder-sign-box" }, ["التوقيع / SIGNATURE", el("input", { type: "text", readonly: "true", placeholder: "...................." })])
+  ]));
+
+  parent.appendChild(sheet);
+
+  const cPick = el("input", { type: "color", value: "#eef6fc", style: "width:22px; height:18px; border:none; background:none; cursor:pointer;", onchange: function () { setFeederPaperColor(this.value, this.value); } });
+  parent.appendChild(el("div", { className: "feeder-theme-bar" }, [
+    el("span", { text: "🎨 لون خلفية الورقة:" }),
+    el("button", { type: "button", className: "feeder-swatch-btn", text: "أزرق فاتح", onclick: () => setFeederPaperColor("#eef6fc", "#dcebf7") }),
+    el("button", { type: "button", className: "feeder-swatch-btn", text: "أخضر فاتح", onclick: () => setFeederPaperColor("#eefaf2", "#d7f3e1") }),
+    el("button", { type: "button", className: "feeder-swatch-btn", text: "أبيض", onclick: () => setFeederPaperColor("#ffffff", "#e2e8f0") }),
+    el("label", { className: "feeder-swatch-btn" }, [el("span", { text: "مخصص" }), cPick])
+  ]));
+  applySavedFeederPaperColor();
+}
+function recalcShiftMatWeights() {
+  let grandUsed = 0, grandTotal = 0;
+  shiftMatDraft.reels.forEach((r, idx) => {
+    const tot = parseFloat(r.totalWt);
+    const used = parseFloat(r.usedWt);
+    if (!isNaN(tot) && !isNaN(used)) {
+      const rem = Math.max(0, +(tot - used).toFixed(2));
+      r.remainWt = String(rem);
+      const remEl = document.getElementById("sm_rem_" + idx);
+      if (remEl) remEl.value = rem;
+    }
+    if (!isNaN(tot)) grandTotal += tot;
+    if (!isNaN(used)) grandUsed += used;
+  });
+  const finalSum = grandUsed > 0 ? grandUsed : grandTotal;
+  shiftMatDraft.totalReelsWt = finalSum > 0 ? String(+finalSum.toFixed(2)) : "";
+  const totEl = document.getElementById("sm_totalReelsWt");
+  if (totEl) totEl.value = shiftMatDraft.totalReelsWt;
+  persistDraftsNow();
+}
+
+function renderShiftMatSheetSection(parent, isLeaderEditMode) {
+  const st = shiftMatDraft;
+  const asstNames = getAssistantTechNames();
+
+  function mkSmInp(type, val, onChg) {
+    const inp = el("input", { type: type, value: val || "" });
+    if (type === "number") inp.step = "any";
+    inp.oninput = () => { onChg(inp.value); persistDraftsNow(); };
+    return inp;
+  }
+
+  function mkSmCb(lbl, chk, onChg) {
+    const cb = el("input", { type: "checkbox" });
+    cb.checked = !!chk;
+    cb.onchange = () => { onChg(cb.checked); persistDraftsNow(); };
+    return el("label", { className: "sm-check-row" }, [el("span", { text: lbl }), cb]);
+  }
+
+  const sheet = el("div", { className: "shift-mat-sheet" }, [
+    el("div", { className: "feeder-top-bar", style: "background:var(--sm-sub);" }, [
+      el("div", { text: "دائرة : الإنتاج" }),
+      el("div", { text: "وحدة : الطباعة" }),
+      el("div", { text: "القسم : الطباعة الشريطية" }),
+      el("div", { text: "مجمع الملك فهد لطباعة المصحف الشريف" })
+    ]),
+    el("div", { className: "sm-banner", text: "المواد المستعملة في الوردية" })
+  ]);
+
+  const topTbl = el("table", { className: "sm-tbl" }, [
     el("tr", null, [
-      el("td", { style: "width:14%;", text: "رئيس القسم" }),
-      el("td", { style: "width:20%; background:#fff !important;", text: d.secHead || "" }),
-      el("td", { style: "width:16%;", text: "Section head" }),
-      el("td", { style: "width:14%;", text: "مدير الطباعة" }),
-      el("td", { style: "width:20%; background:#fff !important;", text: d.printMgr || "" }),
-      el("td", { style: "width:16%;", text: "Printing Manager" })
+      el("th", { style: "width:7%;", text: "الآلة" }),
+      el("td", { style: "text-align:right; padding:3px;" }, [
+        mkSmCb("Compacta (1)", st.machines.c1, v => st.machines.c1 = v),
+        mkSmCb("Compacta (2)", st.machines.c2, v => st.machines.c2 = v),
+        mkSmCb("Rotoman", st.machines.rotoman, v => st.machines.rotoman = v)
+      ]),
+      el("th", { style: "width:8%;", text: "الوردية" }),
+      el("td", { style: "text-align:right; padding:3px;" }, [
+        mkSmCb("صباح", st.shifts.morning, v => st.shifts.morning = v),
+        mkSmCb("مساء", st.shifts.evening, v => st.shifts.evening = v),
+        mkSmCb("ليل", st.shifts.night, v => st.shifts.night = v)
+      ]),
+      el("th", { style: "width:14%;", text: "الطبعة" }),
+      el("th", { style: "width:9%;", text: "ورقها" }),
+      el("th", { style: "width:10%;", text: "رقم الملزمة" }),
+      el("th", { style: "width:10%;", text: "وزن الملزمة" }),
+      el("th", { style: "width:16%;", text: "تاريخ اليوم" })
     ]),
     el("tr", null, [
-      el("td", { text: "التوقيع :" }),
-      el("td", { style: "background:#fff !important; height:18px;" }),
-      el("td", { text: "SIGNATURE" }),
-      el("td", { text: "التوقيع :" }),
-      el("td", { style: "background:#fff !important; height:18px;" }),
-      el("td", { text: "SIGNATURE" })
+      el("td", { colspan: "4", style: "background:var(--sm-sub);", text: "بيانات التشغيل والوردية" }),
+      el("td", null, [mkSmInp("text", st.edition, v => st.edition = v)]),
+      el("td", null, [mkSmInp("text", st.sigPages, v => st.sigPages = v)]),
+      el("td", null, [mkSmInp("text", st.sigNo, v => st.sigNo = v)]),
+      el("td", null, [mkSmInp("number", st.sigWeight, v => st.sigWeight = v)]),
+      el("td", null, [mkSmInp("text", st.date, v => st.date = v)])
     ])
   ]);
-  pDiv.appendChild(tSign);
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [topTbl]));
 
-  area.appendChild(pDiv);
-  window.print();
-}
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [
+    el("table", { className: "sm-tbl" }, [
+      el("tr", null, [
+        el("th", { text: "مجموع التالف قبل الطبع" }),
+        el("td", null, [mkSmInp("number", st.wasteBeforePrint, v => st.wasteBeforePrint = v)]),
+        el("th", { text: "وزن تلف نهاية البكرة" }),
+        el("td", null, [mkSmInp("number", st.firstReelWt, v => st.firstReelWt = v)]),
+        el("th", { text: "وزن غلاف البكرات" }),
+        el("td", null, [mkSmInp("number", st.wrapperWt, v => st.wrapperWt = v)])
+      ])
+    ])
+  ]));
 
-function markFeederOrderDone(idx) {
-  if (appState && appState.feederOrders && appState.feederOrders.at(idx)) {
-    appState.feederOrders.at(idx).done = true;
-    renderFeeder();
-    if (typeof saveToCloud === "function") saveToCloud();
-  }
-}
+  const rBody = el("tbody");
+  st.reels.forEach((r, idx) => {
+    const remInp = el("input", {
+      type: "number", step: "any", id: "sm_rem_" + idx, value: r.remainWt || "",
+      style: "background:rgba(255,255,255,0.55); color:#15803d; font-weight:900;",
+      oninput: function () { r.remainWt = this.value; persistDraftsNow(); }
+    });
+    rBody.appendChild(el("tr", null, [
+      el("td", { style: "background:var(--sm-sub);", text: String(idx + 1) }),
+      el("td", null, [mkSmInp("text", r.secCode, v => r.secCode = v)]),
+      el("td", null, [mkSmInp("text", r.reelNo, v => r.reelNo = v)]),
+      el("td", null, [mkSmInp("number", r.totalWt, v => { r.totalWt = v; recalcShiftMatWeights(); })]),
+      el("td", null, [mkSmInp("number", r.usedWt, v => { r.usedWt = v; recalcShiftMatWeights(); })]),
+      el("td", null, [remInp]),
+      el("td", null, [mkSmInp("number", r.wasteWt, v => r.wasteWt = v)])
+    ]));
+  });
 
-setInterval(function () {
-  const fv = document.getElementById("feederView");
-  const fc = document.getElementById("feederContainer");
-  if (fv && fv.style.display !== "none" && fc && !document.getElementById("fdDate")) {
-    renderFeeder();
-  }
-}, 500);
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [
+    el("table", { className: "sm-tbl" }, [
+      el("thead", null, [
+        el("tr", null, [
+          el("th", { rowspan: "2", style: "width:5%;", text: "م" }),
+          el("th", { rowspan: "2", style: "width:14%;", text: "رقم البكرة بالقسم" }),
+          el("th", { rowspan: "2", style: "width:21%;", text: "رقم البكرة" }),
+          el("th", { colspan: "3", style: "width:42%;", text: "وزن البكرة (كجم) — يحسب غير المستعمل تلقائياً" }),
+          el("th", { rowspan: "2", style: "width:18%;", text: "تالف البكرة" })
+        ]),
+        el("tr", null, [
+          el("th", { className: "sub-th", text: "وزن البكرة" }),
+          el("th", { className: "sub-th", text: "مستعمل" }),
+          el("th", { className: "sub-th", text: "غير مستعمل (تلقائي)" })
+        ])
+      ]),
+      rBody
+    ])
+  ]));
+
+  const totInp = el("input", {
+    type: "number", step: "any", id: "sm_totalReelsWt", value: st.totalReelsWt || "",
+    style: "font-weight:900; color:#15803d; background:rgba(255,255,255,0.6);",
+    oninput: function () { st.totalReelsWt = this.value; persistDraftsNow(); }
+  });
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [
+    el("table", { className: "sm-tbl" }, [
+      el("tr", null, [
+        el("th", { text: "نسبة التلف" }),
+        el("th", { text: "عدد الملازم المتلفة" }),
+        el("th", { text: "عدد الملازم السليمة" }),
+        el("th", { text: "أوزان الورق المطبوع" }),
+        el("th", { text: "مجموع أوزان البكرات (تلقائي)" })
+      ]),
+      el("tr", null, [
+        el("td", null, [mkSmInp("text", st.wastePct, v => st.wastePct = v)]),
+        el("td", null, [mkSmInp("number", st.damagedSigs, v => st.damagedSigs = v)]),
+        el("td", null, [mkSmInp("number", st.soundSigs, v => st.soundSigs = v)]),
+        el("td", null, [mkSmInp("number", st.printedPaperWt, v => st.printedPaperWt = v)]),
+        el("td", null, [totInp])
+      ])
+    ])
+  ]));
+
+  sheet.appendChild(el("div", { className: "sm-sec-title", text: "أعمال الرتوش" }));
+  const retTbl = el("table", { className: "sm-tbl" }, [
+    el("tr", null, [
+      el("th", { style: "width:22%;", text: "نوع الرتوش" }),
+      el("th", { style: "width:14%;", text: "من" }),
+      el("th", { style: "width:14%;", text: "إلى" }),
+      el("th", { style: "width:25%;", text: "منفذ العمل" }),
+      el("th", { style: "width:25%;", text: "ملاحظات" })
+    ])
+  ]);
+  st.retouch.forEach(rt => {
+    retTbl.appendChild(el("tr", null, [
+      el("td", null, [mkSmCb(rt.label, rt.checked, v => rt.checked = v)]),
+      el("td", null, [mkSmInp("text", rt.from, v => rt.from = v)]),
+      el("td", null, [mkSmInp("text", rt.to, v => rt.to = v)]),
+      el("td", null, [mkSmInp("text", rt.worker, v => rt.worker = v)]),
+      el("td", null, [mkSmInp("text", rt.notes, v => rt.notes = v)])
+    ]));
+  });
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [retTbl]));
+
+  sheet.appendChild(el("div", { className: "sm-sec-title", text: "رولات الورق الغير صالحة للعمل" }));
+  const badTbl = el("table", { className: "sm-tbl" }, [
+    el("tr", null, [
+      el("th", { style: "width:20%;", text: "رقم البكرة في القسم" }),
+      el("th", { style: "width:20%;", text: "رقم البكرة" }),
+      el("th", { style: "width:35%;", text: "السبب" }),
+      el("th", { style: "width:25%;", text: "الملاحظات" })
+    ])
+  ]);
+  st.badRolls.forEach(br => {
+    badTbl.appendChild(el("tr", null, [
+      el("td", null, [mkSmInp("text", br.secCode, v => br.secCode = v)]),
+      el("td", null, [mkSmInp("text", br.reelNo, v => br.reelNo = v)]),
+      el("td", null, [mkSmInp("text", br.reason, v => br.reason = v)]),
+      el("td", null, [mkSmInp("text", br.notes, v => br.notes = v)])
+    ]));
+  });
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [badTbl]));
+
+  sheet.appendChild(el("div", { className: "sm-sec-title", text: "تغيير مواد على الآلة" }));
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [
+    el("table", { className: "sm-tbl" }, [
+      el("tr", null, [
+        el("th", { text: "غسيل أحواض الحبر وتنظيفها" }),
+        el("th", { style: "width:8%;", text: "من" }),
+        el("td", null, [mkSmInp("text", st.inkWashFrom, v => st.inkWashFrom = v)]),
+        el("th", { style: "width:8%;", text: "إلى" }),
+        el("td", null, [mkSmInp("text", st.inkWashTo, v => st.inkWashTo = v)]),
+        el("th", { text: "تعبئة وتفريغ المحاليل الطباعية" }),
+        el("th", { style: "width:8%;", text: "من" }),
+        el("td", null, [mkSmInp("text", st.fountainFrom, v => st.fountainFrom = v)]),
+        el("th", { style: "width:8%;", text: "إلى" }),
+        el("td", null, [mkSmInp("text", st.fountainTo, v => st.fountainTo = v)])
+      ])
+    ])
+  ]));
+
+  const chgTbl = el("table", { className: "sm-tbl" }, [
+    el("tr", null, [
+      el("th", { style: "width:18%;", text: "المكنة" }),
+
