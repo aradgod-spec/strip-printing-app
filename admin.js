@@ -314,5 +314,197 @@ async function publishScheduleToHome() {
   alert("✅ تم اعتماد الجدول وإرساله للصفحة الرئيسية للجميع!");
   goHome();
 }
+// === نظام سجل حركات الموظفين (تسجيل الدخول، الإضافة، والحذف) ===
+function getCurrentActorName() {
+  if (window.currentEmployee && window.currentEmployee.name) {
+    return String(window.currentEmployee.name).trim();
+  }
+  const saved = sessionStorage.getItem("currentActorName") || localStorage.getItem("loggedInEmployeeName");
+  if (saved && saved.trim()) return saved.trim();
+  if (isAdmin && adminSessionVerified) return "المسؤول";
+  return "موظف غير محدد";
+}
+
+function setCurrentActorName(name) {
+  if (!name) return;
+  sessionStorage.setItem("currentActorName", name);
+  localStorage.setItem("loggedInEmployeeName", name);
+}
+
+function recordActivityLog(actionType, detailsText) {
+  if (typeof appState === "undefined") return;
+  if (!Array.isArray(appState.activityLogs)) appState.activityLogs = [];
+
+  const actor = getCurrentActorName();
+  const nowStr = new Date().toLocaleString("ar-SA", {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit"
+  });
+
+  appState.activityLogs.unshift({
+    id: Date.now(),
+    type: actionType, // "login" | "add" | "delete"
+    actor: actor,
+    details: detailsText,
+    time: nowStr
+  });
+
+  // الاحتفاظ بآخر 200 حركة حتى لا يثقل الملف السحابي
+  if (appState.activityLogs.length > 200) {
+    appState.activityLogs.length = 200;
+  }
+}
+
+// 1. ربط تسجيل الدخول بتوثيق اسم الموظف ووقت دخوله عند المسؤول
+const _baseVerifyEmployeeLogin = verifyEmployeeLogin;
+verifyEmployeeLogin = async function () {
+  const prevEmp = window.currentEmployee;
+  const prevAdmin = adminSessionVerified;
+  await _baseVerifyEmployeeLogin.apply(this, arguments);
+
+  if (!prevAdmin && adminSessionVerified) {
+    setCurrentActorName("المسؤول");
+    recordActivityLog("login", "دخل المسؤول إلى النظام");
+    if (typeof saveToCloud === "function") await saveToCloud();
+  } else if (window.currentEmployee && window.currentEmployee !== prevEmp) {
+    const empName = `${window.currentEmployee.name} (${window.currentEmployee.comp || "—"})`;
+    setCurrentActorName(window.currentEmployee.name);
+    recordActivityLog("login", `دخل الموظف ${empName} إلى النظام`);
+    if (typeof saveToCloud === "function") await saveToCloud();
+  }
+};
+
+// 2. ربط إضافة التقرير باسم الموظف المسجل دخوله
+const _baseAddReport = addReport;
+addReport = function () {
+  const machine = document.getElementById("repMachine")?.value || "تقرير";
+  const done = document.getElementById("repDone")?.value?.trim() || "";
+  const dropped = document.getElementById("repDropped")?.value?.trim() || "";
+  if (!done && !dropped) return _baseAddReport.apply(this, arguments);
+
+  const actor = getCurrentActorName();
+  appState.reports.unshift({
+    machine: `${machine} — ✍️ بواسطة: ${actor}`,
+    done: done || "—",
+    dropped: dropped || "—",
+    by: actor,
+    date: new Date().toLocaleString("ar-SA")
+  });
+  document.getElementById("repDone").value = "";
+  document.getElementById("repDropped").value = "";
+
+  recordActivityLog("add", `أضاف (${actor}) تقريراً جديداً على (${machine})`);
+  renderReports();
+  renderAdminReports();
+  saveToCloud();
+};
+
+// 3. دالة حذف التقرير مع تسجيل اسم الشخص الذي حذفه وتوقيت الحذف
+async function deleteReportWithAudit(idx) {
+  if (!Array.isArray(appState.reports) || !appState.reports[idx]) return;
+  const target = appState.reports[idx];
+  const actor = getCurrentActorName();
+
+  if (!confirm(`هل أنت متأكد من حذف هذا التقرير؟\nسيتم تسجيل عملية الحذف باسمك (${actor}) لدى المسؤول.`)) {
+    return;
+  }
+
+  appState.reports.splice(idx, 1);
+  recordActivityLog("delete", `قام (${actor}) بحذف تقرير: ${target.machine || "تقرير"} (${target.date || ""})`);
+  renderReports();
+  renderAdminReports();
+  if (typeof renderActivityLogsInAdmin === "function") renderActivityLogsInAdmin();
+  await saveToCloud();
+  alert(`🗑️ تم حذف التقرير وتوثيق العملية باسم (${actor}) عند المسؤول.`);
+}
+
+// 4. تحديث عرض التقارير لإظهار زر الحذف الموثق بالاسم
+renderReports = function () {
+  const listEl = document.getElementById("reportsList");
+  if (!listEl) return;
+  listEl.innerHTML = (appState.reports || []).map((r, idx) => `
+    <div class="item-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <strong>${r.machine}</strong>
+        <button type="button" class="del-btn" onclick="deleteReportWithAudit(${idx})">حذف 🗑️</button>
+      </div>
+      <small style="color:var(--muted);">${r.date || ""}</small>
+      <div style="margin-top:4px;">✅ المنجز: ${r.done}</div>
+      <div>⛔ المستغنى عنه: ${r.dropped}</div>
+    </div>
+  `).join("");
+};
+
+const _baseRenderAdminReports = renderAdminReports;
+renderAdminReports = function () {
+  _baseRenderAdminReports.apply(this, arguments);
+  const box = document.getElementById("adminReportsArchive");
+  if (!box || !Array.isArray(appState.reports)) return;
+  const cards = box.querySelectorAll(".item-card");
+  // أول عنصر هو العنوان، والبقية هي بطاقات التقارير
+  appState.reports.forEach((r, idx) => {
+    const cardEl = cards[idx + 1];
+    if (cardEl && !cardEl.querySelector(".del-btn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "del-btn";
+      btn.style.marginTop = "6px";
+      btn.textContent = "حذف التقرير (مع توثيق اسم الحاذف) 🗑️";
+      btn.onclick = () => deleteReportWithAudit(idx);
+      cardEl.appendChild(btn);
+    }
+  });
+};
+
+// 5. عرض سجل حركات الموظفين (الدخول، الإضافة، والحذف) داخل لوحة المسؤول
+function renderActivityLogsInAdmin() {
+  const summaryBox = document.getElementById("adminSummaryBox");
+  if (!summaryBox) return;
+
+  let logBox = document.getElementById("adminActivityLogsBox");
+  if (!logBox) {
+    logBox = document.createElement("div");
+    logBox.id = "adminActivityLogsBox";
+    logBox.style.marginBottom = "12px";
+    summaryBox.parentNode.insertBefore(logBox, summaryBox.nextSibling);
+  }
+
+  const logs = Array.isArray(appState.activityLogs) ? appState.activityLogs : [];
+  if (logs.length === 0) {
+    logBox.innerHTML = `<div class="item-card" style="border-right:4px solid #64748b;">📜 <strong>سجل حركات الموظفين:</strong> لا توجد حركات مسجلة بعد.</div>`;
+    return;
+  }
+
+  const badgeMap = {
+    login: { icon: "🔓", color: "#0284c7", bg: "#f0f9ff" },
+    add: { icon: "📤", color: "#15803d", bg: "#f0fdf4" },
+    delete: { icon: "🗑️", color: "#dc2626", bg: "#fef2f2" }
+  };
+
+  logBox.innerHTML = `
+    <div class="item-card" style="border-right:4px solid #1e3a8a;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="color:#1e3a8a;">📜 سجل دخول وحركات الموظفين (${logs.length}):</strong>
+        <button type="button" class="del-btn" onclick="if(confirm('هل تريد مسح سجل الحركات؟')){ appState.activityLogs=[]; renderActivityLogsInAdmin(); saveToCloud(); }">مسح السجل</button>
+      </div>
+      <div style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;">
+        ${logs.slice(0, 50).map(item => {
+          const st = badgeMap[item.type] || badgeMap.login;
+          return `
+            <div style="background:${st.bg}; color:#0f172a; border-right:3px solid ${st.color}; padding:6px 8px; border-radius:6px; font-size:0.76rem;">
+              <div><strong>${st.icon} ${item.details}</strong></div>
+              <small style="color:#475569;">⏰ ${item.time}</small>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+const _baseOpenAdminPanel = openAdminPanel;
+openAdminPanel = async function () {
+  await _baseOpenAdminPanel.apply(this, arguments);
+  renderActivityLogsInAdmin();
+};
 
 
