@@ -874,3 +874,65 @@ setInterval(function () {
 }, 500);
 
 if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
+// === عرض الأوراق الواردة من وحدة التغذية وإتاحتها للتعديل لدى قائد الآلة ===
+function renderLeaderFeederInbox() {
+  const lc = document.getElementById("leaderContainer");
+  if (!lc) return;
+
+  let box = document.getElementById("leaderFeederInboxPanel");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "leaderFeederInboxPanel";
+    box.style.marginTop = "12px";
+    const card = lc.firstElementChild || lc;
+    card.appendChild(box);
+  }
+
+  const inbox = (typeof appState !== "undefined" && Array.isArray(appState.leaderInbox))
+    ? appState.leaderInbox
+    : [];
+
+  if (inbox.length === 0) {
+    box.innerHTML = `<div style="padding:8px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; font-size:0.8rem; color:#64748b; text-align:center;">📥 لا توجد أوراق واردة من وحدة التغذية حالياً</div>`;
+    return;
+  }
+
+  box.innerHTML = `
+    <div style="font-weight:800; font-size:0.88rem; color:#15803d; margin-bottom:6px; border-top:2px solid #e2e8f0; padding-top:8px;">
+      📥 الأوراق الواردة من وحدة التغذية (${inbox.length}):
+    </div>
+    <div id="leaderSheetEditHost"></div>
+    ${inbox.map(item => `
+      <div style="border:1.5px solid #16a34a; background:#f0fdf4; border-radius:8px; padding:9px; margin-bottom:7px; color:#0f172a;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:0.85rem;">${item.title || "ورقة وحدة التغذية"}</strong>
+          <small style="color:#475569;">${item.timestamp || item.date || ""}</small>
+        </div>
+        <div style="font-size:0.78rem; margin:4px 0;">الآلة: <b>${item.machine || "—"}</b></div>
+        ${item.shiftMatData
+          ? `<button type="button" onclick="openShiftMatForLeaderEdit(${item.id}, 'leaderSheetEditHost')"
+               style="width:100%; background:#15803d; color:#fff; border:none; padding:7px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:4px;">
+               ✏️ فتح وتعديل الورقة (حساب التلف والملازم)
+             </button>`
+          : `<div style="font-size:0.76rem; color:#1e3a8a;">📄 بطاقة بكرات الملزمة (للاطلاع)</div>`
+        }
+      </div>
+    `).join("")}
+  `;
+}
+
+const _origRenderLeader = window.renderLeader;
+if (typeof _origRenderLeader === "function") {
+  window.renderLeader = function () {
+    _origRenderLeader.apply(this, arguments);
+    renderLeaderFeederInbox();
+  };
+}
+
+setInterval(function () {
+  const lv = document.getElementById("leaderView");
+  const lc = document.getElementById("leaderContainer");
+  if (lv && lv.style.display !== "none" && lc && !document.getElementById("leaderFeederInboxPanel")) {
+    renderLeaderFeederInbox();
+  }
+}, 600);
