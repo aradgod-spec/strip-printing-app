@@ -665,8 +665,171 @@ function renderShiftMatSheetSection(parent, isLeaderEditMode) {
       ])
     ])
   ]));
-
   const chgTbl = el("table", { className: "sm-tbl" }, [
     el("tr", null, [
       el("th", { style: "width:18%;", text: "المكنة" }),
+      el("th", { style: "width:24%;", text: "القائم بالعمل" }),
+      el("th", { style: "width:16%;", text: "وقت التغيير" }),
+      el("th", { style: "width:16%;", text: "العداد" }),
+      el("th", { style: "width:26%;", text: "ملاحظات" })
+    ])
+  ]);
+  st.matChanges.forEach(mc => {
+    chgTbl.appendChild(el("tr", null, [
+      el("td", null, [mkSmInp("text", mc.machine, v => mc.machine = v)]),
+      el("td", null, [mkSmInp("text", mc.worker, v => mc.worker = v)]),
+      el("td", null, [mkSmInp("text", mc.changeTime, v => mc.changeTime = v)]),
+      el("td", null, [mkSmInp("text", mc.counter, v => mc.counter = v)]),
+      el("td", null, [mkSmInp("text", mc.notes, v => mc.notes = v)])
+    ]));
+  });
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [chgTbl]));
 
+  function mkAsstSel(cur, onChg) {
+    const sel = el("select", { onchange: function () { onChg(this.value); persistDraftsNow(); } }, [
+      el("option", { value: "", text: "-- اختر مساعد فني --" })
+    ].concat(asstNames.map(n => {
+      const o = el("option", { value: n, text: n });
+      if (cur === n) o.selected = true;
+      return o;
+    })));
+    return sel;
+  }
+
+  sheet.appendChild(el("div", { className: "sm-scroll" }, [
+    el("table", { className: "sm-tbl" }, [
+      el("tr", null, [
+        el("th", { style: "width:16%;", text: "الاسم / مساعد فني :" }),
+        el("td", { style: "width:24%;" }, [mkAsstSel(st.asst1Name, v => st.asst1Name = v)]),
+        el("th", { style: "width:14%;", text: "رقم الكمبيوتر" }),
+        el("td", { style: "width:14%;" }, [mkSmInp("text", st.asst1Comp, v => st.asst1Comp = v)]),
+        el("th", { rowspan: "2", style: "width:12%;", text: "قائد الآلة" }),
+        el("td", { rowspan: "2", style: "width:20%;" }, [mkSmInp("text", st.machineLeader, v => st.machineLeader = v)])
+      ]),
+      el("tr", null, [
+        el("th", { text: "الاسم / مساعد فني :" }),
+        el("td", null, [mkAsstSel(st.asst2Name, v => st.asst2Name = v)]),
+        el("th", { text: "رقم الكمبيوتر" }),
+        el("td", null, [mkSmInp("text", st.asst2Comp, v => st.asst2Comp = v)])
+      ])
+    ])
+  ]));
+  parent.appendChild(sheet);
+
+  if (isLeaderEditMode) {
+    parent.appendChild(el("button", {
+      type: "button",
+      className: "submit-btn",
+      style: "background:#15803d; font-size:0.92rem; padding:11px; margin-top:8px;",
+      text: "💾 حفظ تعديلات قائد الآلة على الورقة في السحابة",
+      onclick: () => saveAndSendActiveFeederSheet(true)
+    }));
+  }
+}
+async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
+  if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
+  const toLeader = isLeaderEditMode ? true : document.getElementById("sendToLeader")?.checked;
+  const toProdDept = isLeaderEditMode ? false : document.getElementById("sendToProdDept")?.checked;
+  const toAdmin = isLeaderEditMode ? true : document.getElementById("sendToAdmin")?.checked;
+  const toReports = isLeaderEditMode ? true : document.getElementById("sendToReports")?.checked;
+
+  if (!toLeader && !toProdDept && !toAdmin && !toReports) {
+    return alert("⚠️ يرجى تحديد جهة واحدة على الأقل لإرسال البطاقة إليها.");
+  }
+
+  const isReels = activeFeederTab === "reels";
+  const payload = JSON.parse(JSON.stringify(isReels ? reelsDraft : shiftMatDraft));
+  const mName = isReels
+    ? (payload.machine || "Rotoman")
+    : [payload.machines?.c1 ? "Compacta 1" : "", payload.machines?.c2 ? "Compacta 2" : "", payload.machines?.rotoman ? "Rotoman" : ""].filter(Boolean).join(" / ") || "غير محدد";
+
+  const record = {
+    id: payload.id || Date.now(),
+    type: isReels ? "reels_all_shifts" : "shift_materials_sheet",
+    title: isReels ? "بكرات الورق المستعملة في الملزمة" : "المواد المستعملة في الوردية",
+    machine: mName,
+    date: payload.date || new Date().toISOString().slice(0, 10),
+    timestamp: new Date().toLocaleString("ar-SA"),
+    editableByLeader: !isReels,
+    cardData: isReels ? payload : null,
+    shiftMatData: !isReels ? payload : null
+  };
+
+  if (!Array.isArray(appState.feederCards)) appState.feederCards = [];
+  if (!Array.isArray(appState.leaderInbox)) appState.leaderInbox = [];
+  if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = [];
+  if (!Array.isArray(appState.reports)) appState.reports = [];
+
+  const sentNames = [];
+  if (toLeader) {
+    const exIdx = appState.leaderInbox.findIndex(x => x.id === record.id);
+    if (exIdx !== -1) appState.leaderInbox[exIdx].shiftMatData = payload;
+    else appState.leaderInbox.unshift(record);
+    sentNames.push("قائد الآلة");
+  }
+  if (toProdDept) {
+    appState.productionDeptCards.unshift(record);
+    sentNames.push("دائرة الإنتاج");
+  }
+  if (toAdmin) {
+    appState.feederCards.unshift(record);
+    sentNames.push("المسؤول");
+  }
+  if (toReports) {
+    appState.reports.unshift({
+      machine: (isReels ? "🎞️ بكرات الملزمة: " : "📋 المواد المستعملة في الوردية: ") + mName + " - ملزمة " + (payload.sigNo || "—"),
+      date: record.date + " (" + new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }) + ")",
+      done: isReels ? ("الإصدار: " + (payload.edition || "—") + " | الكمية: " + (payload.qtySig || "0")) : ("الطبعة: " + (payload.edition || "—") + " | مجموع البكرات: " + (payload.totalReelsWt || "0") + " كجم"),
+      dropped: isReels ? ("السليم: " + (payload.soundWt || "0") + " | التالف: " + (payload.wastePaperWt || "0")) : ("الملازم السليمة: " + (payload.soundSigs || "0") + " | المتلفة: " + (payload.damagedSigs || "0")),
+      feederCardData: isReels ? payload : null,
+      shiftMatData: !isReels ? payload : null
+    });
+    sentNames.push("التقارير");
+  }
+
+  if (typeof renderLeader === "function") renderLeader();
+  if (typeof renderShiftReport === "function") renderShiftReport();
+  if (typeof renderReports === "function") renderReports();
+  if (typeof applyAllUI === "function") applyAllUI();
+
+  if (typeof saveToCloud === "function") {
+    await saveToCloud();
+    alert(isLeaderEditMode
+      ? "✅ تم حفظ تعديلات قائد الآلة بنجاح!"
+      : "✅ تم حفظ البطاقة بنجاح وإرسالها إلى:\n• " + sentNames.join("\n• "));
+  }
+}
+
+function openShiftMatForLeaderEdit(recordId, containerId) {
+  if (!appState || !Array.isArray(appState.leaderInbox)) return;
+  const rec = appState.leaderInbox.find(x => x.id === recordId);
+  if (!rec || !rec.shiftMatData) return alert("لم يتم العثور على بيانات الورقة");
+  shiftMatDraft = JSON.parse(JSON.stringify(rec.shiftMatData));
+  shiftMatDraft.id = rec.id;
+  const target = document.getElementById(containerId || "leaderContainer");
+  if (!target) return;
+  target.innerHTML = "";
+  renderShiftMatSheetSection(target, true);
+}
+
+function printFeederCardA4() {
+  window.print();
+}
+
+function markFeederOrderDone(idx) {
+  if (appState && appState.feederOrders && appState.feederOrders[idx]) {
+    appState.feederOrders[idx].done = true;
+    renderFeeder();
+    if (typeof saveToCloud === "function") saveToCloud();
+  }
+}
+
+setInterval(function () {
+  const fv = document.getElementById("feederView");
+  const fc = document.getElementById("feederContainer");
+  if (fv && fv.style.display !== "none" && fc && fc.children.length === 0) {
+    renderFeeder();
+  }
+}, 500);
+
+  
