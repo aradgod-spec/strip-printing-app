@@ -360,3 +360,100 @@ body.dark .fp-role-default .fp-role-banner { background: #1e293b; color: #e2e8f0
   .feeder-sign-grid { grid-template-columns: repeat(2, 1fr); }
   .feeder-sign-box { border-bottom: 1.5px solid var(--paper-line); }
 }
+/* === تنسيق ورقة المواد المستعملة في الوردية === */
+.shift-mat-sheet {
+  --sm-bg: #eefaf2;
+  --sm-head: #b7d7b8;
+  --sm-sub: #d7ebd8;
+  --sm-line: #1e293b;
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  background-color: var(--sm-bg);
+  color: #0f172a;
+  border: 2px solid var(--sm-line);
+  border-radius: 6px;
+  direction: rtl;
+  overflow: hidden;
+}
+
+.sm-banner {
+  background-color: var(--sm-head);
+  text-align: center;
+  font-weight: 900;
+  font-size: 1.05rem;
+  padding: 7px 6px;
+  border-bottom: 2px solid var(--sm-line);
+}
+
+.sm-sec-title {
+  background-color: var(--sm-head);
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 5px;
+  border-top: 2px solid var(--sm-line);
+  border-bottom: 1.5px solid var(--sm-line);
+}
+
+.sm-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sm-tbl {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sm-tbl th, .sm-tbl td {
+  border: 1.5px solid var(--sm-line);
+  text-align: center;
+  padding: 4px 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sm-tbl th {
+  background-color: var(--sm-head);
+  font-weight: 800;
+}
+
+.sm-tbl th.sub-th {
+  background-color: var(--sm-sub);
+}
+
+.sm-tbl input, .sm-tbl select {
+  width: 100%;
+  margin: 0;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.sm-tbl input:focus {
+  background: #ffffff;
+}
+
+.sm-check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px;
+  font-size: 0.74rem;
+}
+
+.sm-check-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
