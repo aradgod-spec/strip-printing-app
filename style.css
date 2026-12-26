@@ -457,3 +457,94 @@ body.dark .fp-role-default .fp-role-banner { background: #1e293b; color: #e2e8f0
   margin: 0;
   cursor: pointer;
 }
+/* === تنسيق دفتر الورديات وتقليب الصفحات في دائرة الإنتاج === */
+.flipbook-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #1e3a8a, #0f172a);
+  color: #ffffff;
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.flipbook-shift-pills {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.fb-pill {
+  flex: 1;
+  padding: 7px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  font-weight: 800;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-align: center;
+}
+
+.fb-pill.active {
+  background: #16a34a;
+  border-color: #4ade80;
+  color: #ffffff;
+}
+
+.flipbook-nav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+}
+
+.fb-nav-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border: none;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.fb-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fb-page-indicator {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #fde68a;
+  text-align: center;
+}
+
+.flipbook-stage {
+  perspective: 1400px;
+}
+
+.flipbook-page-anim {
+  animation: bookPageTurn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: right center;
+}
+
+@keyframes bookPageTurn {
+  0% {
+    opacity: 0.35;
+    transform: rotateY(-18deg) translateX(-14px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) translateX(0);
+  }
+}
