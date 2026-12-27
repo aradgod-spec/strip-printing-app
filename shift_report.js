@@ -1487,4 +1487,94 @@ setInterval(function () {
     injectAdminDeleteButtonsInProdDept();
   }
 }, 500);
+// === عرض منسق وأنيق لجميع البطاقات والتقارير داخل دائرة الإنتاج (بدلاً من الكود الخام) ===
+function renderFormattedCardInsideProdDept(cardId) {
+  const all = [
+    ...(appState?.productionDeptCards || []),
+    ...(appState?.feederCards || []),
+    ...(appState?.leaderInbox || [])
+  ];
+  const rec = all.find(x => String(x.id) === String(cardId));
+  const previewHost = document.getElementById("fbCardPreviewHost");
+  if (!rec || !previewHost) return;
+
+  previewHost.innerHTML = "";
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "margin-bottom:10px; padding:10px; border:1.5px solid #1e3a8a; border-radius:8px; background:#ffffff; color:#0f172a; direction:rtl;";
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "del-btn fb-view-only-btn";
+  closeBtn.style.cssText = "margin-bottom:8px; padding:5px 12px;";
+  closeBtn.textContent = "✖ إغلاق المعاينة";
+  closeBtn.onclick = () => { previewHost.innerHTML = ""; };
+  wrap.appendChild(closeBtn);
+
+  const inner = document.createElement("div");
+  wrap.appendChild(inner);
+  previewHost.appendChild(wrap);
+
+  if (rec.shiftMatData && typeof renderShiftMatSheetSection === "function") {
+    shiftMatDraft = JSON.parse(JSON.stringify(rec.shiftMatData));
+    renderShiftMatSheetSection(inner, false);
+  } else if (rec.cardData && typeof renderReelsSheetSection === "function") {
+    reelsDraft = JSON.parse(JSON.stringify(rec.cardData));
+    renderReelsSheetSection(inner);
+  } else if (rec.rawProData) {
+    const p = rec.rawProData;
+    const workersHtml = Array.isArray(p.workers) && p.workers.length > 0
+      ? p.workers.map((w, i) => `<div>${i + 1}. <b>${w.name}</b> (${w.comp || "—"}) — ${w.role || ""} (${w.hours || "8 ساعات"})</div>`).join("")
+      : "<div>لا يوجد طاقم مسجل</div>";
+
+    inner.innerHTML = `
+      <div style="border:1.5px solid #1e3a8a; border-radius:8px; overflow:hidden; font-size:0.82rem;">
+        <div style="background:#1e3a8a; color:#fff; padding:8px; font-weight:bold; text-align:center;">
+          📊 ${rec.title || "تقرير إنتاج قائد الآلة"} (للقراءة فقط 🔒)
+        </div>
+        <div style="padding:8px; line-height:1.8;">
+          <div><b>الآلة:</b> ${p.machineName || rec.machine || "—"} | <b>الوردية:</b> ${p.shiftName || "—"}</div>
+          <div><b>اليوم والتاريخ:</b> ${p.dayName || ""} (${p.date || rec.date || "—"})</div>
+          <div><b>الملزمة / الإصدار:</b> ${p.sig || "—"}</div>
+          <hr style="border:0; border-top:1px solid #cbd5e1; margin:6px 0;">
+          <div><b>العداد:</b> من <span style="color:#1d4ed8; font-weight:bold;">${p.start ?? 0}</span> إلى <span style="color:#1d4ed8; font-weight:bold;">${p.end ?? 0}</span></div>
+          <div><b>الإجمالي المطبوع:</b> ${p.total ?? 0} | <b style="color:#15803d;">السليم:</b> ${p.good ?? 0} | <b style="color:#dc2626;">التالف:</b> ${p.waste ?? 0}</div>
+          <hr style="border:0; border-top:1px solid #cbd5e1; margin:6px 0;">
+          <div><b>👥 طاقم العمل الحاضر:</b>${workersHtml}</div>
+          <div style="margin-top:6px; background:#f8fafc; padding:6px; border-radius:6px;"><b>📝 الملاحظات:</b> ${p.remarks || "—"}</div>
+        </div>
+      </div>
+    `;
+  } else {
+    inner.innerHTML = `
+      <div style="border:1.5px solid #0f766e; border-radius:8px; overflow:hidden; font-size:0.82rem;">
+        <div style="background:#0f766e; color:#fff; padding:8px; font-weight:bold; text-align:center;">
+          📄 ${rec.title || "تقرير وارد"} (للقراءة فقط 🔒)
+        </div>
+        <div style="padding:8px; line-height:1.8;">
+          <div><b>الآلة:</b> ${rec.machine || "—"} | <b>الوردية:</b> ${rec.shiftName || "—"}</div>
+          <div><b>التاريخ والوقت:</b> ${rec.timestamp || rec.date || "—"}</div>
+          ${rec.detailsText ? `<div style="margin-top:6px; background:#f8fafc; padding:6px; border-radius:6px;"><b>التفاصيل:</b> ${rec.detailsText}</div>` : ""}
+          ${rec.summaryText ? `<div style="margin-top:6px; background:#f0fdf4; padding:6px; border-radius:6px;">${rec.summaryText}</div>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  if (typeof lockShiftReportReadOnly === "function") lockShiftReportReadOnly();
+}
+
+window.previewFeederCardReadOnly = renderFormattedCardInsideProdDept;
+window.previewFeederCardInFlipbook = renderFormattedCardInsideProdDept;
+
+setInterval(function () {
+  const view = document.getElementById("shiftReportView");
+  if (view && view.classList.contains("active")) {
+    view.querySelectorAll("button").forEach(b => {
+      const t = (b.textContent || "").trim();
+      if (t.includes("حفظ وإرسال") || t.includes("حفظ التقرير")) {
+        b.style.display = "none";
+      }
+    });
+  }
+}, 400);
   
