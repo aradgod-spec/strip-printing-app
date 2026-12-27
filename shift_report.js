@@ -1406,4 +1406,85 @@ setInterval(function () {
     renderFlipbookUI(false);
   }
 }, 500);
-   
+ // === زر الحذف في دائرة الإنتاج — مخصص للمسؤول فقط ===
+function isProdDeptAdmin() {
+  if (typeof isAdmin !== "undefined" && isAdmin === true) {
+    if (typeof adminSessionVerified !== "undefined") return adminSessionVerified === true;
+    return true;
+  }
+  const roleTxt = document.getElementById("roleBtn")?.textContent || "";
+  return roleTxt.includes("مسؤول") && roleTxt.includes("✅");
+}
+
+async function deleteProdDeptRecordByAdmin(recordId) {
+  if (!isProdDeptAdmin()) {
+    return alert("⛔ غير مصرح لك بالحذف؛ هذه الصلاحية للمسؤول فقط.");
+  }
+  if (!confirm("👑 بصفتك المسؤول: هل أنت متأكد من حذف هذا التقرير/البطاقة من دائرة الإنتاج نهائياً؟")) {
+    return;
+  }
+
+  let deletedTitle = "تقرير في دائرة الإنتاج";
+  const arraysToClean = ["productionDeptCards", "shiftAttendanceLogs", "feederCards", "leaderInbox"];
+
+  if (typeof appState !== "undefined") {
+    arraysToClean.forEach(arrName => {
+      if (Array.isArray(appState[arrName])) {
+        const found = appState[arrName].find(x => String(x.id) === String(recordId));
+        if (found && found.title) deletedTitle = found.title;
+        appState[arrName] = appState[arrName].filter(x => String(x.id) !== String(recordId));
+      }
+    });
+  }
+
+  if (typeof recordActivityLog === "function") {
+    recordActivityLog("delete", `قام المسؤول بحذف (${deletedTitle}) من دائرة الإنتاج`);
+  }
+
+  const previewHost = document.getElementById("fbCardPreviewHost");
+  if (previewHost) previewHost.innerHTML = "";
+
+  if (typeof renderProdDeptReceivedHub === "function") renderProdDeptReceivedHub();
+  if (typeof renderFlipbookUI === "function") renderFlipbookUI(false);
+  if (typeof saveToCloud === "function") await saveToCloud();
+
+  alert("✅ تم حذف التقرير من دائرة الإنتاج وتحديث السحابة بنجاح.");
+}
+
+function injectAdminDeleteButtonsInProdDept() {
+  const view = document.getElementById("shiftReportView");
+  if (!view || !view.classList.contains("active")) return;
+
+  // إزالة أزرار الحذف فوراً إذا خرج المسؤول وتحول الحساب إلى موظف
+  if (!isProdDeptAdmin()) {
+    view.querySelectorAll(".admin-only-prod-del").forEach(btn => btn.remove());
+    return;
+  }
+
+  // إضافة زر الحذف للمسؤول بجانب كل بطاقة أو تقرير في دائرة الإنتاج
+  view.querySelectorAll("button[onclick*='previewFeederCard']").forEach(openBtn => {
+    const card = openBtn.parentElement;
+    if (!card || card.querySelector(".admin-only-prod-del")) return;
+
+    const match = (openBtn.getAttribute("onclick") || "").match(/\(([^)]+)\)/);
+    if (!match) return;
+    const recId = match[1].replace(/['"]/g, "");
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "del-btn fb-view-only-btn admin-only-prod-del";
+    delBtn.textContent = "🗑️ حذف التقرير (للمسؤول فقط)";
+    delBtn.style.cssText = "width:100%; margin-top:5px; padding:6px; font-size:0.78rem; font-weight:bold;";
+    delBtn.onclick = () => deleteProdDeptRecordByAdmin(recId);
+
+    card.appendChild(delBtn);
+  });
+}
+
+setInterval(function () {
+  const view = document.getElementById("shiftReportView");
+  if (view && view.classList.contains("active")) {
+    injectAdminDeleteButtonsInProdDept();
+  }
+}, 500);
+  
