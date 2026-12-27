@@ -936,3 +936,102 @@ setInterval(function () {
     renderLeaderFeederInbox();
   }
 }, 600);
+// === بداية: إضافة زر إرسال تقرير قائد الآلة إلى دائرة الإنتاج (للقراءة فقط) ===
+async function sendLeaderDataToProdDept() {
+  if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
+
+  const m = Number(document.getElementById("ldMachine")?.value || 0);
+  const s = Number(document.getElementById("ldShift")?.value || 0);
+  const shiftNames = ["الصباح", "المساء", "الليل"];
+  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
+    ? machineNames
+    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+
+  const start = +document.getElementById("ldStart")?.value || 0;
+  const end = +document.getElementById("ldEnd")?.value || 0;
+  const waste = +document.getElementById("ldWaste")?.value || 0;
+  const total = Math.max(0, end - start);
+  const good = Math.max(0, total - waste);
+  const pct = total > 0 ? ((waste / total) * 100).toFixed(2) : "0";
+
+  const sigInfo = document.getElementById("ldSigInfo")?.value?.trim() || "غير محدد";
+  const issue = document.getElementById("ldIssue")?.value?.trim() || "لا توجد ملاحظات";
+  const status = document.getElementById("ldIssueStatus")?.value || "تعمل بشكل طبيعي";
+  const att = (typeof getAttendanceSummaryText === "function")
+    ? getAttendanceSummaryText(m, s)
+    : { crew: [], presentCount: 0, text: "" };
+
+  const reportPayload = {
+    machineIdx: m,
+    machineName: machines[m],
+    shiftIdx: s,
+    shiftName: shiftNames[s],
+    date: new Date().toISOString().slice(0, 10),
+    dayName: new Date().toLocaleDateString("ar-SA", { weekday: "long" }),
+    sig: sigInfo,
+    start: start,
+    end: end,
+    total: total,
+    good: good,
+    waste: waste,
+    workers: att.crew,
+    remarks: `${status} - ${issue} | ${att.text}`,
+    readOnlyProdDept: true
+  };
+
+  if (!Array.isArray(appState.reports)) appState.reports = [];
+  if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = [];
+
+  appState.latestOfficialReport = reportPayload;
+
+  appState.reports.unshift({
+    machine: `📊 [دائرة الإنتاج] ${machines[m]} - ${shiftNames[s]}`,
+    date: new Date().toLocaleString("ar-SA"),
+    done: `الملزمة: ${sigInfo} | العداد: (${start} ➔ ${end}) | السليم: ${good.toLocaleString()} | الحضور: ${att.presentCount}`,
+    dropped: `التالف: ${waste.toLocaleString()} (${pct}%) | الحالة: ${status} | ملاحظات: ${issue}`,
+    rawProData: reportPayload,
+    readOnly: true
+  });
+
+  appState.productionDeptCards.unshift({
+    id: Date.now(),
+    type: "leader_production_report",
+    title: `تقرير قائد الآلة (${machines[m]} - ${shiftNames[s]})`,
+    machine: machines[m],
+    shiftIdx: s,
+    date: reportPayload.date,
+    timestamp: new Date().toLocaleString("ar-SA"),
+    readOnly: true,
+    rawProData: reportPayload
+  });
+
+  if (typeof renderReports === "function") renderReports();
+  if (typeof saveToCloud === "function") await saveToCloud();
+
+  alert(`✅ تم إرسال تقرير (${machines[m]} - وردية ${shiftNames[s]}) إلى دائرة الإنتاج (للقراءة فقط) بنجاح!`);
+}
+
+function injectLeaderSendToProdBtn() {
+  const lc = document.getElementById("leaderContainer");
+  if (!lc || document.getElementById("btnLeaderSendToProdDept")) return;
+
+  const targetBtn = lc.querySelector("button[onclick*='saveLeaderProductionReport']");
+  if (!targetBtn) return;
+
+  const btn = document.createElement("button");
+  btn.id = "btnLeaderSendToProdDept";
+  btn.type = "button";
+  btn.textContent = "📊 إرسال إلى دائرة الإنتاج (للقراءة فقط)";
+  btn.style.cssText = "width:100%; background:#0284c7; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;";
+  btn.onclick = sendLeaderDataToProdDept;
+
+  targetBtn.parentNode.parentNode.insertBefore(btn, targetBtn.parentNode.nextSibling);
+}
+
+setInterval(function () {
+  const lv = document.getElementById("leaderView");
+  if (lv && lv.style.display !== "none") {
+    injectLeaderSendToProdBtn();
+  }
+}, 500);
+// === نهاية: إضافة زر إرسال تقرير قائد الآلة إلى دائرة الإنتاج ===
