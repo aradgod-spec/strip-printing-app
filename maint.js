@@ -1,45 +1,5 @@
-function renderMaint() {
-  const box = document.getElementById("maintContainer");
-  if (!box) return;
-  const list = appState.maint || [];
-  const sheets = Array.isArray(appState.maintenanceJobSheets) ? appState.maintenanceJobSheets : [];
-  box.innerHTML = `
-    <select id="maintMachine">
-      <option value="آلة كومباكتا 1">آلة كومباكتا 1</option>
-      <option value="آلة كومباكتا 2">آلة كومباكتا 2</option>
-      <option value="آلة الروتمان">آلة الروتمان</option>
-    </select>
-    <textarea id="maintIssue" rows="2" placeholder="اكتب وصف العطل أو الصيانة المطلوبة..."></textarea>
-    <button class="submit-btn" style="background:#dc2626;" onclick="addMaint()">🛠️ إرسال بلاغ الصيانة</button>
-    <div style="margin-top:12px;border-top:2px solid var(--border);padding-top:10px;">
-      <strong style="display:block;margin-bottom:8px;">🛠️ نماذج طلب صيانة الآلة الواردة</strong>
-      ${sheets.map(sheet => renderMaintenanceJobCard(sheet, "maint")).join("") || `<div class="item-card">لا توجد نماذج صيانة واردة.</div>`}
-    </div>
-    ${list.map((m, i) => `
-      <div class="item-card" style="border-right:4px solid ${m.fixed ? '#15803d' : '#dc2626'};">
-        <div style="display:flex;justify-content:space-between;"><strong>${m.machine}</strong><small>${m.fixed ? 'تم الإصلاح ✅' : 'قيد الصيانة ⏳'}</small></div>
-        <div style="margin:4px 0;">${m.issue}</div>
-        <small style="color:var(--muted);">${m.date}</small>
-        ${isAdmin ? `<div style="margin-top:6px;"><button class="sm-btn" style="background:var(--green);" onclick="toggleMaintFix(${i})">${m.fixed ? 'إعادة فتح' : 'تأكيد الإصلاح'}</button></div>` : ""}
-      </div>`).join("") || `<div class="item-card">لا توجد بلاغات صيانة حالياً.</div>`}
-  `;
-}
-
-function addMaint() {
-  const machine = document.getElementById("maintMachine").value;
-  const issue = document.getElementById("maintIssue").value.trim();
-  if (!issue) return alert("اكتب وصف العطل أولاً");
-  if (!appState.maint) appState.maint = [];
-  appState.maint.unshift({ machine, issue, fixed: false, date: new Date().toLocaleString("ar-SA") });
-  applyAllUI(); saveToCloud();
-}
-
-function toggleMaintFix(i) {
-  appState.maint[i].fixed = !appState.maint[i].fixed;
-  applyAllUI(); saveToCloud();
-}
 // =========================================================================
-// نظام استقبال وتصفية بلاغات الصيانة (3 مكاين × 3 ورديات) + صوت التنبيه الفوري
+// نظام استقبال وتصفية بلاغات الصيانة (3 مكاين × 3 ورديات) + صوت التنبيه
 // =========================================================================
 window.maintFilterMachine = "الكل";
 window.maintFilterShift = "الكل";
@@ -51,7 +11,6 @@ function playMaintenanceBell() {
     const ctx = new AudioCtx();
     if (ctx.state === "suspended") ctx.resume();
 
-    // رنة جرس مزدوجة واضحة
     [0, 0.28].forEach((delay, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -84,8 +43,6 @@ function getCurrentShiftLabel() {
   return "الليل";
 }
 
-// ربط إرسال البلاغ ليشمل الماكينة والوردية تلقائياً
-const _baseAddMaint = addMaint;
 addMaint = function () {
   const machine = document.getElementById("maintMachine")?.value || "آلة كومباكتا 1";
   const shiftEl = document.getElementById("maintShiftSelect");
@@ -122,14 +79,12 @@ function getOpenMaintenanceItems() {
   return [...openMaint, ...openSheets];
 }
 
-// دمج شريط الفلترة (3 مكاين × 3 ورديات) + لافتة التنبيه وصوت الجرس
 const _baseRenderMaint = renderMaint;
 renderMaint = function () {
   _baseRenderMaint.apply(this, arguments);
   const box = document.getElementById("maintContainer");
   if (!box) return;
 
-  // إضافة قائمة اختيار الوردية بجانب الماكينة عند الإرسال
   const machineSelect = document.getElementById("maintMachine");
   if (machineSelect && !document.getElementById("maintShiftSelect")) {
     const shiftSel = document.createElement("select");
@@ -144,7 +99,6 @@ renderMaint = function () {
     machineSelect.insertAdjacentElement("afterend", shiftSel);
   }
 
-  // شريط تصفية الرسائل حسب الماكينة والوردية
   const filterBar = document.createElement("div");
   filterBar.style.cssText = "background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:8px; margin-bottom:10px; display:flex; flex-direction:column; gap:6px;";
   filterBar.innerHTML = `
@@ -170,7 +124,6 @@ renderMaint = function () {
   `;
   box.insertAdjacentElement("afterbegin", filterBar);
 
-  // تطبيق التصفية على بطاقات البلاغات المعروضة
   box.querySelectorAll(".item-card").forEach(card => {
     const txt = card.innerText || "";
     if (txt.includes("لا توجد")) return;
@@ -179,7 +132,6 @@ renderMaint = function () {
     card.style.display = (matchM && matchS) ? "" : "none";
   });
 
-  // فحص التنبيهات الصوتية من أي ماكينة أو وردية
   const openItems = getOpenMaintenanceItems();
   const openCount = openItems.length;
   const prevCount = Number(sessionStorage.getItem("lastMaintAlertCount") || 0);
@@ -198,17 +150,21 @@ renderMaint = function () {
     `;
     box.insertAdjacentElement("afterbegin", banner);
 
-    if (window.isMaintenanceOnly && openCount > prevCount) {
+    // يرن الصوت عند فتح شاشة الصيانة أو وصول بلاغ جديد
+    const maintView = document.getElementById("maintView");
+    const isMaintVisible = maintView && window.getComputedStyle(maintView).display !== "none";
+    if (isMaintVisible && openCount > prevCount) {
       playMaintenanceBell();
     }
   }
   sessionStorage.setItem("lastMaintAlertCount", String(openCount));
 };
 
-// فحص السحابة تلقائياً كل 8 ثوانٍ لاستقبال رسائل المكاين الثلاث فوراً
+// فحص السحابة كل 8 ثوانٍ إذا كانت شاشة الصيانة مفتوحة حالياً
 setInterval(async () => {
-  if (window.isMaintenanceOnly && typeof syncFromCloud === "function") {
+  const maintView = document.getElementById("maintView");
+  const isMaintVisible = maintView && window.getComputedStyle(maintView).display !== "none";
+  if (isMaintVisible && typeof syncFromCloud === "function") {
     await syncFromCloud();
   }
 }, 8000);
-
