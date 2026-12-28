@@ -1,5 +1,5 @@
 (function () {
-  // 1. تنسيق ترتيب الصفحة (الأيقونات فوق الجدول) + تمركز المسؤول + الشريط العلوي + حركة التوهج والانقلاب
+  // 1. تنسيق ترتيب الصفحة + الشريط العلوي بدون قص أو تداخل + حركة التوهج والانقلاب
   const navCss = document.createElement("style");
   navCss.innerHTML = `
     #homeView:not(.hidden) {
@@ -31,29 +31,38 @@
       height: 68px !important;
       border-width: 3px !important;
     }
+    /* إصلاح قص وتداخل الشريط العلوي بالكامل */
     #quickTopNavBar {
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 8px;
       overflow-x: auto;
-      padding: 8px 10px;
+      overflow-y: visible;
+      min-height: 48px;
+      height: auto;
+      padding: 8px 12px;
+      margin: 0;
       background: #0f172a;
       border-bottom: 2px solid #16a34a;
       position: sticky;
-      top: 0;
-      z-index: 9999;
+      top: var(--header-height, 68px);
+      z-index: 9990;
       scrollbar-width: none;
+      box-sizing: border-box;
     }
     #quickTopNavBar::-webkit-scrollbar { display: none; }
     .qnav-chip {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       background: #1e293b;
       color: #f8fafc;
       border: 1px solid #334155;
       border-radius: 20px;
-      padding: 6px 12px;
-      font-size: 0.75rem;
+      padding: 7px 14px;
+      line-height: 1.3;
+      font-size: 0.78rem;
       font-weight: 800;
       white-space: nowrap;
       cursor: pointer;
@@ -72,6 +81,29 @@
     .circle-btn.flip-glow-now { animation: flipGlowTouch 0.55s ease-in-out !important; }
   `;
   document.head.appendChild(navCss);
+
+  // ضبط ارتفاع الترويسة تلقائياً لمنع تداخل الشريط مع أعلى الصفحة
+  function syncHeaderOffset() {
+    const header = document.querySelector("header");
+    const nav = document.getElementById("quickTopNavBar");
+    if (!header || !nav) return;
+
+    const headerStyle = window.getComputedStyle(header);
+    const hHeight = header.offsetHeight || 68;
+
+    if (headerStyle.position === "fixed" || headerStyle.position === "sticky") {
+      document.documentElement.style.setProperty("--header-height", hHeight + "px");
+      nav.style.top = hHeight + "px";
+      if (headerStyle.position === "fixed") {
+        nav.style.position = "fixed";
+        nav.style.left = "0";
+        nav.style.right = "0";
+        document.body.style.paddingTop = (hHeight + nav.offsetHeight + 8) + "px";
+      }
+    } else {
+      nav.style.top = "0px";
+    }
+  }
 
   // 2. إعادة ترتيب الأيقونات بصرياً فقط
   function reorderHomeCircles() {
@@ -97,8 +129,13 @@
     if (customWrap) grid.appendChild(customWrap);
   }
 
-  // 3. بناء الشريط العلوي باستخدام دوال التطبيق الأصلية نفسها دون أي تعديل عليها
+  // 3. بناء الشريط العلوي + إخفاؤه تلقائياً عن قسم الصيانة المعزول
   function buildQuickTopNav() {
+    if (window.isMaintenanceOnly || sessionStorage.getItem("isMaintenanceOnly") === "true") {
+      const existing = document.getElementById("quickTopNavBar");
+      if (existing) existing.style.display = "none";
+      return;
+    }
     if (document.getElementById("quickTopNavBar")) return;
     const header = document.querySelector("header");
     if (!header) return;
@@ -114,7 +151,7 @@
       { label: "🛠️ الصيانة", fn: () => { if (typeof openView === "function") openView("maintView"); } },
       { label: "📝 التقارير", fn: () => { if (typeof openView === "function") openView("reportsView"); } },
       { label: "⚖️ القرارات", fn: () => { if (typeof openView === "function") openView("decisionsView"); } },
-      { label: "👑 المسؤول", fn: () => { if (typeof openAdminView === "function") openAdminView(); } }
+      { label: "👑 المسؤول", fn: () => { if (typeof openAdminPanel === "function") openAdminPanel(); else if (typeof openAdminView === "function") openAdminView(); } }
     ];
 
     tabs.forEach((t, idx) => {
@@ -131,9 +168,10 @@
     });
 
     header.insertAdjacentElement("afterend", nav);
+    syncHeaderOffset();
   }
 
-  // 4. حركة التوهج والانقلاب البصرية فقط دون اعتراض الضغط
+  // 4. حركة التوهج والانقلاب البصرية
   document.addEventListener("click", (e) => {
     const cBtn = e.target.closest(".circle-item")?.querySelector(".circle-btn");
     if (cBtn) {
@@ -146,7 +184,10 @@
   function initSafeNav() {
     reorderHomeCircles();
     buildQuickTopNav();
+    syncHeaderOffset();
   }
+
+  window.addEventListener("resize", syncHeaderOffset);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initSafeNav);
