@@ -13,7 +13,7 @@
 
   <style>
     header { position: sticky; top: 0; z-index: 1000; }
-    #quickTopNavBar { display:flex; gap:6px; overflow-x:auto; padding:8px 10px; background:#0f172a; border-bottom:2px solid #16a34a; position:sticky; top:52px; z-index:999; scrollbar-width:none; }
+        #quickTopNavBar { display:flex; align-items:center; gap:8px; overflow-x:auto; overflow-y:visible; min-height:48px; height:auto; padding:8px 12px; background:#0f172a; border-bottom:2px solid #16a34a; position:sticky; top:var(--hdr-h, 68px); z-index:999; scrollbar-width:none; box-sizing:border-box; }
     #quickTopNavBar::-webkit-scrollbar { display:none; }
     .qnav-chip { display:inline-flex; align-items:center; gap:4px; background:#1e293b; color:#f8fafc; border:1px solid #334155; border-radius:20px; padding:6px 12px; font-size:.78rem; font-weight:bold; white-space:nowrap; cursor:pointer; flex-shrink:0; transition:all .2s ease; }
     .qnav-chip.active-chip { background:#15803d; border-color:#4ade80; color:#fff; }
