@@ -134,7 +134,7 @@ function renderTable() {
 
   // عرض الورقة باللون المعتمد ومقفلة تماماً ضد التعديل في الصفحة الرئيسية
   document.getElementById("rolesContainer").innerHTML = `
-      <style>
+         <style>
       #rolesContainer .fp-sheet,
       #rolesContainer .fp-table,
       #rolesContainer .fp-th,
@@ -145,8 +145,28 @@ function renderTable() {
         background-color: ${sheetBg} !important;
         background: ${sheetBg} !important;
       }
+      #rolesContainer .fp-table {
+        border-collapse: collapse !important;
+        border: 2px solid #000000 !important;
+      }
+      #rolesContainer .fp-th,
+      #rolesContainer .fp-td,
+      #rolesContainer .fp-role-banner {
+        border: 1.5px solid #000000 !important;
+      }
+      #rolesContainer .fp-emp {
+        border-bottom: 1.2px solid #000000 !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+      }
+      #rolesContainer .fp-emp:last-child {
+        border-bottom: none !important;
+      }
       #rolesContainer .fp-comp {
-        background-color: rgba(255, 255, 255, 0.55) !important;
+        background-color: rgba(255, 255, 255, 0.7) !important;
+        border: 1.2px solid #000000 !important;
+        color: #000000 !important;
+        font-weight: bold !important;
       }
     </style>
  
