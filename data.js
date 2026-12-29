@@ -134,6 +134,22 @@ function renderTable() {
 
   // عرض الورقة باللون المعتمد ومقفلة تماماً ضد التعديل في الصفحة الرئيسية
   document.getElementById("rolesContainer").innerHTML = `
+      <style>
+      #rolesContainer .fp-sheet,
+      #rolesContainer .fp-table,
+      #rolesContainer .fp-th,
+      #rolesContainer .fp-td,
+      #rolesContainer .fp-emp,
+      #rolesContainer .fp-role-row,
+      #rolesContainer .fp-role-banner {
+        background-color: ${sheetBg} !important;
+        background: ${sheetBg} !important;
+      }
+      #rolesContainer .fp-comp {
+        background-color: rgba(255, 255, 255, 0.55) !important;
+      }
+    </style>
+ 
     <div class="fp-sheet-scroll">
       <div class="fp-sheet" contenteditable="false" style="background-color: ${sheetBg} !important; color: #0f172a !important; user-select: none; -webkit-user-select: none; transition: background-color 0.3s ease;">
         <div class="fp-header">
