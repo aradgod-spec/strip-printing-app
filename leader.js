@@ -1035,3 +1035,54 @@ setInterval(function () {
   }
 }, 500);
 // === نهاية: إضافة زر إرسال تقرير قائد الآلة إلى دائرة الإنتاج ===
+function sendLeaderDataToProdDept() {
+  const lv = document.getElementById("leaderView");
+  const lc = document.getElementById("leaderContainer");
+  if (!lv || !lc) return;
+
+  const destSel = document.getElementById("srTargetDest");
+  if (destSel) {
+    if (!destSel.querySelector('option[value="prod_dept"]')) {
+      const opt = document.createElement("option");
+      opt.value = "prod_dept";
+      opt.textContent = "🏭 دائرة الإنتاج فقط (دفتر الإنتاج اليومي)";
+      destSel.insertBefore(opt, destSel.firstChild);
+    }
+    destSel.value = "prod_dept";
+  }
+
+  if (typeof window.dispatchLockedShiftReport === "function") {
+    window.dispatchLockedShiftReport();
+  } else {
+    const sendBtn = Array.from(lc.querySelectorAll("button")).find(b => b.textContent.includes("إرسال التقرير"));
+    if (sendBtn) sendBtn.click();
+  }
+}
+
+setInterval(function () {
+  const lv = document.getElementById("leaderView");
+  const lc = document.getElementById("leaderContainer");
+  if (!lv || lv.style.display === "none" || !lc) return;
+
+  const destSel = document.getElementById("srTargetDest");
+  if (destSel && !destSel.querySelector('option[value="prod_dept"]')) {
+    const opt = document.createElement("option");
+    opt.value = "prod_dept";
+    opt.textContent = "🏭 دائرة الإنتاج فقط (دفتر الإنتاج اليومي)";
+    destSel.insertBefore(opt, destSel.firstChild);
+    destSel.value = "prod_dept";
+  }
+
+  if (!document.getElementById("directLeaderToProdBtn")) {
+    const prodBtn = document.createElement("button");
+    prodBtn.id = "directLeaderToProdBtn";
+    prodBtn.type = "button";
+    prodBtn.textContent = "🏭 إرسال الإنتاج اليومي وأسماء الموظفين إلى دائرة الإنتاج";
+    prodBtn.style.cssText = "width:100%; background:#15803d; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:bold; font-size:0.85rem; margin-top:8px; cursor:pointer;";
+    prodBtn.onclick = function (e) {
+      e.preventDefault();
+      sendLeaderDataToProdDept();
+    };
+    lc.appendChild(prodBtn);
+  }
+}, 500);
