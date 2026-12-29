@@ -1,5 +1,4 @@
 const SB_URL = "https://" + "bqaubiuuhvcofusmjzrw.supabase.co";
-
 const SB_KEY = "sb_publishable_E7CjuvdvMNf54PjyuolviA_gYVpmB5O";
 
 const machineNames = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
@@ -12,9 +11,19 @@ const roleHeaders = [
   { key: "daily", title: "عامل يومي", en: "Daily Work" }
 ];
 
+// قائمة الألوان الخفيفة الهادئة لورقة الجدول
+const sheetColorOptions = [
+  { id: "white", name: "أبيض ناصع", bg: "#ffffff", border: "#cbd5e1" },
+  { id: "blue", name: "أزرق فاتح", bg: "#eaf4ff", border: "#93c5fd" },
+  { id: "green", name: "أخضر فاتح", bg: "#eafaf1", border: "#86efac" },
+  { id: "beige", name: "بيج فاتح", bg: "#fbf5ea", border: "#fcd34d" },
+  { id: "red", name: "أحمر فاتح خفيف", bg: "#fff0f1", border: "#fda4af" }
+];
+
 let appState = {
   pin: "1234",
   color: "#1e3a8a",
+  sheetColors: { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" },
   shiftTimes: ["06:00 إلى 14:00 (8 ساعات)", "14:00 إلى 22:00 (8 ساعات)", "22:00 إلى 06:00 (8 ساعات)", "الإجازات"],
   schedule: {}, staffPool: [], reports: [], decisions: [], customIcons: [], maintenanceJobSheets: []
 };
@@ -26,6 +35,7 @@ async function syncFromCloud(manual = false) {
   if (cached) {
     try {
       appState = { ...appState, ...JSON.parse(cached) };
+      if (!appState.sheetColors) appState.sheetColors = { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" };
       applyAllUI();
     } catch (err) {}
   }
@@ -39,6 +49,7 @@ async function syncFromCloud(manual = false) {
     const rows = await res.json();
     if (rows && rows.length > 0 && rows[0].data) {
       appState = { ...appState, ...rows[0].data };
+      if (!appState.sheetColors) appState.sheetColors = { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" };
       localStorage.setItem("print_app_cache", JSON.stringify(appState));
       applyAllUI();
     }
@@ -71,6 +82,9 @@ function renderTable() {
     if (mTab) mTab.classList.toggle("active", i === currentMachine);
     if (sTab) sTab.classList.toggle("active", i === currentShift);
   }
+
+  // تحديد لون خلفية الورقة المعتمد لهذه الآلة من المسؤول
+  const sheetBg = (appState.sheetColors && appState.sheetColors[`m${currentMachine}`]) || "#ffffff";
 
   const shiftLabels = [
     { ar: "الصباح", en: "MORNING", time: "06:00 – 14:00" },
@@ -118,18 +132,19 @@ function renderTable() {
       </tr>`;
   }).join("");
 
+  // عرض الورقة باللون المعتمد ومقفلة تماماً ضد التعديل في الصفحة الرئيسية
   document.getElementById("rolesContainer").innerHTML = `
     <div class="fp-sheet-scroll">
-      <div class="fp-sheet">
+      <div class="fp-sheet" contenteditable="false" style="background-color: ${sheetBg} !important; color: #0f172a !important; user-select: none; -webkit-user-select: none; transition: background-color 0.3s ease;">
         <div class="fp-header">
           <b>مجمع الملك فهد لطباعة المصحف الشريف</b>
           <span>الدوام الأسبوعي لقسم الطباعة الشريطية • THE WEEKLY SHIFT FOR WEB</span>
         </div>
         <div class="fp-meta">
           <span class="fp-machine">الآلة: ${machineNames[currentMachine]}</span>
-          <span class="fp-date">التاريخ: ${today}</span>
+          <span class="fp-date">التاريخ: ${today} 🔒</span>
         </div>
-        <table class="fp-table">
+        <table class="fp-table" style="background-color: transparent !important;">
           <thead>
             <tr>
               ${shiftLabels.map(s => `
@@ -145,7 +160,7 @@ function renderTable() {
           </tbody>
         </table>
         <div class="fp-footer">
-          <span>— توقيع: رئيس قسم الطباعة الشريطية</span>
+          <span>— توقيع: رئيس قسم الطباعة الشريطية (معتمد ومقفل 🔒)</span>
           <span>WEB Section Manager —</span>
         </div>
       </div>
