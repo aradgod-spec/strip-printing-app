@@ -1577,4 +1577,315 @@ setInterval(function () {
     });
   }
 }, 400);
-  
+ // === تحديث دفتر دائرة الإنتاج: إلغاء الصفحة الفاضية الثابتة وعرض الإنتاج اليومي للآلة بأسماء الموظفين فقط ===
+fbCurrentPage = 1;
+
+function getFbMachineAndShift() {
+  const mSel = document.getElementById("srMachine");
+  const sSel = document.getElementById("srShift");
+  const mIdx = mSel ? Number(mSel.value) : 0;
+  const sIdx = sSel ? Number(sSel.value) : 0;
+  const mNames = typeof machineNames !== "undefined"
+    ? machineNames
+    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const sNames = ["الصباح", "المساء", "الليل"];
+  const sKeywords = ["صباح", "مساء", "ليل"];
+  return {
+    mIdx,
+    sIdx,
+    mName: mNames[mIdx] || "آلة كومباكتا 1",
+    sName: sNames[sIdx] || "الصباح",
+    sKey: sKeywords[sIdx] || "صباح"
+  };
+}
+
+function extractEmployeesForReport(rep, mIdx, sIdx) {
+  const names = [];
+
+  if (rep.rawProData && Array.isArray(rep.rawProData.workers)) {
+    rep.rawProData.workers.forEach(w => {
+      if (w && w.name) {
+        const label = w.role ? `${w.name} — ${w.role}` : w.name;
+        if (!names.includes(label)) names.push(label);
+      }
+    });
+  }
+
+  if (names.length === 0 && rep.paperSnapshot && Array.isArray(rep.paperSnapshot.inputsData)) {
+    rep.paperSnapshot.inputsData.forEach(item => {
+      const val = (item.val || "").trim();
+      if (
+        !item.id &&
+        val.length >= 3 &&
+        !/^\d+([:./-]\d+)*$/.test(val) &&
+        !val.includes("ساعات") &&
+        !val.startsWith("دوام الطاقم")
+      ) {
+        if (!names.includes(val)) names.push(val);
+      }
+    });
+  }
+
+  const remarksTxt = rep.remarks || rep.rawProData?.remarks || "";
+  if (names.length === 0 && typeof remarksTxt === "string" && remarksTxt.includes("دوام الطاقم:")) {
+    const raw = remarksTxt.split("دوام الطاقم:")[1] || "";
+    raw.split("-").forEach(part => {
+      const clean = part.replace(/\(.*?\)/g, "").trim();
+      if (clean && !names.includes(clean)) names.push(clean);
+    });
+  }
+
+  if (names.length === 0 && typeof appState !== "undefined" && appState.schedule) {
+    const roles = (typeof roleHeaders !== "undefined" && Array.isArray(roleHeaders))
+      ? roleHeaders
+      : [
+          { key: "op1", title: "مشغل آلة أول" },
+          { key: "op_first", title: "مشغل آلة أول" },
+          { key: "asst", title: "مساعد فني" },
+          { key: "tech_assist", title: "مساعد فني" },
+          { key: "sticker", title: "عامل ستيكر" },
+          { key: "daily", title: "عامل يومي" }
+        ];
+    roles.forEach(r => {
+      const list = appState.schedule[`m${mIdx}_s${sIdx}_${r.key}`] || [];
+      list.forEach(emp => {
+        if (emp && emp.name) {
+          const label = `${emp.name} (${r.title})`;
+          if (!names.includes(label)) names.push(label);
+        }
+      });
+    });
+  }
+
+  return names;
+}
+
+function getFilteredDailyProductionPages(mName, sKey, mIdx, sIdx) {
+  const unified = [];
+
+  const locked = Array.isArray(appState?.lockedLeaderReports) ? appState.lockedLeaderReports : [];
+  locked.forEach(r => {
+    const rMachine = (r.machine || "").trim();
+    const rShift = (r.shift || "").trim();
+    if ((rMachine === mName || rMachine.includes(mName)) && rShift.includes(sKey)) {
+      unified.push({
+        id: r.id,
+        sourceType: "locked",
+        machine: r.machine,
+        shift: r.shift,
+        date: r.date || "—",
+        total: r.total ?? 0,
+        good: r.good ?? 0,
+        waste: r.waste ?? 0,
+        hours: r.hours || "—",
+        stops: r.stops || "—",
+        remarks: r.remarks || "لا توجد ملاحظات",
+        paperSnapshot: r.paperSnapshot || null,
+        employees: extractEmployeesForReport(r, mIdx, sIdx)
+      });
+    }
+  });
+
+  const cards = [
+    ...(Array.isArray(appState?.productionDeptCards) ? appState.productionDeptCards : []),
+    ...(Array.isArray(appState?.leaderInbox) ? appState.leaderInbox : [])
+  ].filter((item, idx, arr) => idx === arr.findIndex(x => String(x.id) === String(item.id)));
+
+  cards.forEach(c => {
+    if (!c.rawProData) return;
+    const p = c.rawProData;
+    const cMachine = (p.machineName || c.machine || "").trim();
+    const cShift = (p.shiftName || c.shiftName || "").trim();
+    if ((cMachine === mName || cMachine.includes(mName)) && cShift.includes(sKey)) {
+      unified.push({
+        id: c.id,
+        sourceType: "card",
+        machine: cMachine,
+        shift: cShift,
+        date: `${p.dayName || ""} ${p.date || c.date || c.timestamp || ""}`.trim(),
+        total: p.total ?? 0,
+        good: p.good ?? 0,
+        waste: p.waste ?? 0,
+        hours: p.hours || "8:00 ساعات",
+        stops: p.sig ? `ملزمة / إصدار: ${p.sig}` : "—",
+        remarks: p.remarks || "لا توجد ملاحظات",
+        rawProData: p,
+        employees: extractEmployeesForReport(c, mIdx, sIdx)
+      });
+    }
+  });
+
+  return unified;
+}
+
+function selectFlipbookShift(shiftIdx) {
+  const sSel = document.getElementById("srShift");
+  if (sSel) {
+    sSel.value = String(shiftIdx);
+    if (typeof autoFillCrew === "function") autoFillCrew();
+  }
+  fbCurrentPage = 1;
+  renderFlipbookUI(true);
+}
+
+function onFlipbookMachineChange() {
+  if (typeof autoFillCrew === "function") autoFillCrew();
+  fbCurrentPage = 1;
+  renderFlipbookUI(true);
+}
+
+function turnFlipbookPage(delta) {
+  const { mIdx, sIdx, mName, sKey } = getFbMachineAndShift();
+  const pages = getFilteredDailyProductionPages(mName, sKey, mIdx, sIdx);
+  const totalPages = Math.max(1, pages.length);
+  const next = fbCurrentPage + delta;
+  if (next < 1 || next > totalPages) return;
+  fbCurrentPage = next;
+  renderFlipbookUI(true);
+}
+
+function renderFlipbookUI(animateTurn) {
+  const box = document.getElementById("shiftReportContainer");
+  if (!box) return;
+
+  const srView = document.getElementById("shiftReportView");
+  const isProdDeptView = srView && srView.style.display !== "none" && srView.contains(box);
+
+  let toolbar = document.getElementById("flipbookToolbarHost");
+  if (!toolbar) {
+    toolbar = document.createElement("div");
+    toolbar.id = "flipbookToolbarHost";
+    box.insertBefore(toolbar, box.firstChild);
+  }
+
+  let page1 = document.getElementById("fbPage1Host");
+  if (!page1) {
+    page1 = document.createElement("div");
+    page1.id = "fbPage1Host";
+    const children = Array.from(box.children).filter(
+      el => el.id !== "flipbookToolbarHost" && el.id !== "fbExtraPagesHost"
+    );
+    children.forEach(ch => page1.appendChild(ch));
+    box.appendChild(page1);
+  }
+
+  let extraHost = document.getElementById("fbExtraPagesHost");
+  if (!extraHost) {
+    extraHost = document.createElement("div");
+    extraHost.id = "fbExtraPagesHost";
+    box.appendChild(extraHost);
+  }
+
+  if (!isProdDeptView) {
+    toolbar.style.display = "none";
+    extraHost.style.display = "none";
+    page1.style.display = "block";
+    return;
+  }
+
+  toolbar.style.display = "block";
+  page1.style.display = "none";
+  extraHost.style.display = "block";
+
+  const { mIdx, sIdx, mName, sName, sKey } = getFbMachineAndShift();
+  const dailyPages = getFilteredDailyProductionPages(mName, sKey, mIdx, sIdx);
+  const totalPages = dailyPages.length;
+
+  if (fbCurrentPage > totalPages) fbCurrentPage = Math.max(1, totalPages);
+
+  const indicatorTitle = totalPages > 0
+    ? `📄 صفحة ${fbCurrentPage} / ${totalPages} : تقرير الإنتاج اليومي`
+    : `📭 لا يوجد إنتاج مسجل بعد`;
+
+  toolbar.innerHTML = `
+    <div class="flipbook-toolbar">
+      <div class="flipbook-shift-pills">
+        <button type="button" class="fb-pill ${sIdx === 0 ? "active" : ""}" onclick="selectFlipbookShift(0)">☀️ دفتر الصباح</button>
+        <button type="button" class="fb-pill ${sIdx === 1 ? "active" : ""}" onclick="selectFlipbookShift(1)">🌆 دفتر المساء</button>
+        <button type="button" class="fb-pill ${sIdx === 2 ? "active" : ""}" onclick="selectFlipbookShift(2)">🌙 دفتر الليل</button>
+      </div>
+      <div class="flipbook-nav-row">
+        <button type="button" class="fb-nav-btn" onclick="turnFlipbookPage(-1)" ${fbCurrentPage <= 1 ? "disabled" : ""}>▶ السابقة</button>
+        <div class="fb-page-indicator">
+          <div>${indicatorTitle}</div>
+          <small style="color:#cbd5e1;">${mName} — وردية ${sName}</small>
+        </div>
+        <button type="button" class="fb-nav-btn" onclick="turnFlipbookPage(1)" ${fbCurrentPage >= totalPages ? "disabled" : ""}>التالية ◀</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:8px; background:#0f172a; padding:6px; border-radius:8px;">
+        <select onchange="document.getElementById('srMachine').value=this.value; onFlipbookMachineChange();"
+          style="flex:1; padding:6px; border-radius:6px; font-weight:bold; background:#fff; color:#111;">
+          <option value="0" ${mIdx === 0 ? "selected" : ""}>آلة كومباكتا 1</option>
+          <option value="1" ${mIdx === 1 ? "selected" : ""}>آلة كومباكتا 2</option>
+          <option value="2" ${mIdx === 2 ? "selected" : ""}>آلة الروتمان</option>
+        </select>
+      </div>
+    </div>
+  `;
+
+  if (animateTurn) {
+    extraHost.classList.remove("flipbook-page-anim");
+    void extraHost.offsetWidth;
+    extraHost.classList.add("flipbook-page-anim");
+  }
+
+  if (totalPages === 0) {
+    extraHost.innerHTML = `
+      <div class="item-card" style="text-align:center; padding:20px; border-right:4px solid #f59e0b; background:#fffbeb; color:#92400e;">
+        <div style="font-size:1.5rem; margin-bottom:6px;">📭</div>
+        <strong>لا يوجد إنتاج يومي مسجل لـ (${mName} - وردية ${sName})</strong>
+        <p style="font-size:0.8rem; margin:6px 0 0; color:#78350f;">
+          تظهر هنا تلقائياً صفحات الإنتاج اليومي للآلة مع أسماء الموظفين فور إرسالها من قائد الآلة.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const currentRep = dailyPages[fbCurrentPage - 1];
+  renderSingleDailyProductionPage(extraHost, currentRep, fbCurrentPage, totalPages);
+}
+function renderSingleDailyProductionPage(host, rep, pageNum, totalPages) {
+  const empBadges = rep.employees && rep.employees.length > 0
+    ? rep.employees.map((name, i) => '<span style="display:inline-block; background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; padding:3px 8px; border-radius:6px; font-size:0.78rem; font-weight:700; margin:2px;">' + (i + 1) + '. ' + name + '</span>').join("")
+    : '<span style="color:#b91c1c; font-size:0.78rem;">لم تُسجل أسماء موظفين في هذا التقرير.</span>';
+
+  let actionBtnHtml = "";
+  if (rep.sourceType === "locked" && rep.paperSnapshot) {
+    actionBtnHtml = '<button type="button" class="submit-btn" style="background:#1e3a8a; margin-top:6px; padding:8px; font-size:0.82rem;" onclick="openSentOfficialPaper(' + rep.id + ')">📄 فتح الورقة الرسمية المعبأة (A4 / طباعة PDF)</button>';
+  } else if (rep.sourceType === "card") {
+    actionBtnHtml = '<div id="fbCardPreviewHost" style="margin-top:6px;"></div><button type="button" class="submit-btn" style="background:#1e3a8a; margin-top:6px; padding:8px; font-size:0.82rem;" onclick="renderFormattedCardInsideProdDept(\'' + rep.id + '\')">👁️ عرض تفاصيل الورقة الكاملة</button>';
+  }
+
+  host.innerHTML = [
+    '<div class="item-card" style="border-right:5px solid #15803d; background:#ffffff; color:#0f172a;">',
+      '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px solid #e2e8f0; padding-bottom:6px; margin-bottom:8px;">',
+        '<div>',
+          '<strong style="font-size:0.95rem; color:#15803d;">🖨️ ' + rep.machine + ' — ' + rep.shift + '</strong><br>',
+          '<small style="color:#64748b;">📅 التاريخ: ' + rep.date + '</small>',
+        '</div>',
+        '<span style="background:#dcfce7; color:#15803d; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:800;">صفحة ' + pageNum + ' من ' + totalPages + '</span>',
+      '</div>',
+      '<div style="margin-bottom:8px;">',
+        '<div style="font-weight:800; font-size:0.8rem; color:#1e3a8a; margin-bottom:4px;">👥 أسماء الموظفين المشاركين في الإنتاج:</div>',
+        '<div>' + empBadges + '</div>',
+      '</div>',
+      '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; background:#f8fafc; padding:8px; border-radius:8px; border:1px solid #cbd5e1; text-align:center; margin-bottom:8px;">',
+        '<div><small style="color:#475569;">الملازم السليمة</small><br><strong style="color:#15803d; font-size:0.95rem;">' + rep.good + '</strong></div>',
+        '<div><small style="color:#475569;">إجمالي المطبوع</small><br><strong style="color:#1e3a8a; font-size:0.95rem;">' + rep.total + '</strong></div>',
+        '<div><small style="color:#475569;">الملازم التالفة</small><br><strong style="color:#dc2626; font-size:0.95rem;">' + rep.waste + '</strong></div>',
+      '</div>',
+      '<div style="font-size:0.78rem; line-height:1.6; background:#f1f5f9; padding:6px 8px; border-radius:6px; margin-bottom:6px;">',
+        '<div>⏱️ <b>الساعات والتفاصيل:</b> ' + rep.hours + ' (' + rep.stops + ')</div>',
+        '<div>💬 <b>ملاحظات الوردية:</b> ' + rep.remarks + '</div>',
+      '</div>',
+      actionBtnHtml,
+    '</div>'
+  ].join("");
+}
+
+if (document.getElementById("shiftReportView") && document.getElementById("shiftReportView").classList.contains("active")) {
+  renderFlipbookUI(false);
+}
+
+
