@@ -284,16 +284,53 @@ async function openAdminPanel() {
 
 function openScheduleEditor() { if (requireAdminGuard()) { openView("scheduleEditorView"); renderAdminEditor(); } }
 
+function selectEditorSheetColor(colorHex) {
+  if (!requireAdminGuard()) return;
+  const m = document.getElementById("edMachine").value;
+  if (!appState.sheetColors) appState.sheetColors = { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" };
+  appState.sheetColors[`m${m}`] = colorHex;
+  renderAdminEditor();
+}
+
 function renderAdminEditor() {
   if (!requireAdminGuard()) return;
   const m = document.getElementById("edMachine").value, s = document.getElementById("edShift").value, box = document.getElementById("adminEditorContainer");
   if (!box) return;
-  box.innerHTML = roleHeaders.map(r => {
+
+  if (!appState.sheetColors) appState.sheetColors = { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" };
+  const selectedBg = appState.sheetColors[`m${m}`] || "#ffffff";
+
+  const colorPickerHtml = `
+    <div class="item-card" style="background:${selectedBg}; color:#0f172a; border:2px solid #1e3a8a; transition:background 0.25s ease;">
+      <label style="display:block; margin-bottom:8px; color:#0f172a;"><strong>🎨 3. اختر لون خلفية ورقة الجدول لهذه الآلة:</strong></label>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${(typeof sheetColorOptions !== "undefined" ? sheetColorOptions : [
+          { name: "أبيض", bg: "#ffffff", border: "#cbd5e1" },
+          { name: "أزرق فاتح", bg: "#eaf4ff", border: "#93c5fd" },
+          { name: "أخضر فاتح", bg: "#eafaf1", border: "#86efac" },
+          { name: "بيج فاتح", bg: "#fbf5ea", border: "#fcd34d" },
+          { name: "أحمر فاتح", bg: "#fff0f1", border: "#fda4af" }
+        ]).map(opt => {
+          const isSelected = selectedBg.toLowerCase() === opt.bg.toLowerCase();
+          return `
+            <button type="button" onclick="selectEditorSheetColor('${opt.bg}')"
+              style="background:${opt.bg}; color:#0f172a; border:${isSelected ? "3px solid #15803d" : "1.5px solid " + opt.border}; border-radius:10px; padding:8px 12px; font-weight:bold; font-size:0.82rem; cursor:pointer; box-shadow:${isSelected ? "0 0 0 2px rgba(21,128,61,0.25)" : "none"};">
+              ${isSelected ? "✅ " : ""}${opt.name}
+            </button>`;
+        }).join("")}
+      </div>
+      <small style="display:block; margin-top:8px; color:#334155;">💡 ستظهر الورقة في الصفحة الرئيسية بنفس هذا اللون المختار ومقفلة تماماً ضد التعديل.</small>
+    </div>
+  `;
+
+  const rolesEditorHtml = roleHeaders.map(r => {
     const key = `m${m}_s${s}_${r.key}`, list = appState.schedule[key] || new Array(), matchingStaff = appState.staffPool.filter(st => st.role === r.title);
     const options = `<option value="">-- اختر من (${r.title}) المسجلين (${matchingStaff.length}) --</option>` + matchingStaff.map((st, idx) => `<option value="${idx}">${st.name} (${st.comp})</option>`).join("");
     const assignedHtml = list.map((emp, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;background:rgba(0,0,0,0.06);border-radius:6px;margin-top:6px;"><span><strong>${emp.name}</strong> (${emp.comp})</span><button class="del-btn" onclick="appState.schedule['${key}'].splice(${idx},1); renderAdminEditor();">حذف</button></div>`).join("");
-    return `<div class="item-card"><strong>${r.title}</strong><select style="margin-top:6px;" onchange="if(this.value!==''){ const listMatch = appState.staffPool.filter(st => st.role === '${r.title}'); const st = listMatch[this.value]; if(!appState.schedule['${key}']) appState.schedule['${key}']=new Array(); appState.schedule['${key}'].push({name:st.name, comp:st.comp}); renderAdminEditor(); }">${options}</select><div style="display:flex; gap:5px; margin-top:6px;"><input type="text" id="quickName_${r.key}" placeholder="أو اكتب اسماً جديداً..." style="margin:0; flex:2;" /><input type="text" id="quickComp_${r.key}" placeholder="الكمبيوتر" style="margin:0; flex:1;" /><button class="sm-btn" style="background:var(--green); white-space:nowrap;" onclick="quickAddStaffToRole('${key}', '${r.key}', '${r.title}')">+ إضافة</button></div>${assignedHtml}</div>`;
+    return `<div class="item-card" style="background:${selectedBg}; color:#0f172a; border:1px solid #cbd5e1;"><strong>${r.title}</strong><select style="margin-top:6px;" onchange="if(this.value!==''){ const listMatch = appState.staffPool.filter(st => st.role === '${r.title}'); const st = listMatch[this.value]; if(!appState.schedule['${key}']) appState.schedule['${key}']=new Array(); appState.schedule['${key}'].push({name:st.name, comp:st.comp}); renderAdminEditor(); }">${options}</select><div style="display:flex; gap:5px; margin-top:6px;"><input type="text" id="quickName_${r.key}" placeholder="أو اكتب اسماً جديداً..." style="margin:0; flex:2;" /><input type="text" id="quickComp_${r.key}" placeholder="الكمبيوتر" style="margin:0; flex:1;" /><button class="sm-btn" style="background:var(--green); white-space:nowrap;" onclick="quickAddStaffToRole('${key}', '${r.key}', '${r.title}')">+ إضافة</button></div>${assignedHtml}</div>`;
   }).join("");
+
+  box.innerHTML = colorPickerHtml + rolesEditorHtml;
 }
 
 function quickAddStaffToRole(key, rKey, rTitle) {
@@ -310,10 +347,13 @@ async function publishScheduleToHome() {
   if (!requireAdminGuard()) return;
   currentMachine = parseInt(document.getElementById("edMachine").value);
   currentShift = parseInt(document.getElementById("edShift").value);
-  renderTable(); await saveToCloud();
-  alert("✅ تم اعتماد الجدول وإرساله للصفحة الرئيسية للجميع!");
+  if (!appState.sheetColors) appState.sheetColors = { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" };
+  renderTable();
+  await saveToCloud();
+  alert("✅ تم اعتماد الجدول باللون المختار وإرساله مقفلاً للصفحة الرئيسية للجميع!");
   goHome();
 }
+
 // === نظام سجل حركات الموظفين (تسجيل الدخول، الإضافة، والحذف) ===
 function getCurrentActorName() {
   if (window.currentEmployee && window.currentEmployee.name) {
