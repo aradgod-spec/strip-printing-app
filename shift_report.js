@@ -1887,5 +1887,39 @@ function renderSingleDailyProductionPage(host, rep, pageNum, totalPages) {
 if (document.getElementById("shiftReportView") && document.getElementById("shiftReportView").classList.contains("active")) {
   renderFlipbookUI(false);
 }
+// === استعادة شاشة قائد الآلة الأصلية وحصر دفتر الإنتاج داخل دائرة الإنتاج فقط ===
+(function restoreOriginalLeaderScreen() {
+  setInterval(function () {
+    const lv = document.getElementById("leaderView");
+    const lc = document.getElementById("leaderContainer");
+    const srView = document.getElementById("shiftReportView");
+    const srBox = document.getElementById("shiftReportContainer");
+
+    if (!srBox) return;
+
+    const isLeaderActive = lv && (lv.classList.contains("active") || lv.style.display !== "none");
+    const isProdDeptActive = srView && (srView.classList.contains("active") || srView.style.display !== "none");
+
+    // 1. إذا كانت شاشة قائد الآلة مفتوحة: أخرج حاوية دائرة الإنتاج منها وأعد رسم شاشة قائد الآلة الأصلية
+    if (isLeaderActive && lc) {
+      if (lc.contains(srBox)) {
+        srBox.style.display = "none";
+        if (srView) srView.appendChild(srBox);
+        if (typeof renderLeader === "function") renderLeader();
+      }
+      // إخفاء أي بطاقة تقرير مقحمة داخل شاشة قائد الآلة
+      const extraHost = lc.querySelector("#fbExtraPagesHost");
+      const toolbarHost = lc.querySelector("#flipbookToolbarHost");
+      if (extraHost) extraHost.remove();
+      if (toolbarHost) toolbarHost.remove();
+    }
+
+    // 2. إذا كانت شاشة دائرة الإنتاج مفتوحة: أظهر حاوية الدفتر بداخلها فقط
+    if (isProdDeptActive && srView) {
+      if (!srView.contains(srBox)) srView.appendChild(srBox);
+      srBox.style.display = "block";
+    }
+  }, 250);
+})();
 
 
