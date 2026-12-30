@@ -1011,6 +1011,33 @@ async function sendLeaderDataToProdDept() {
   alert(`✅ تم إرسال تقرير (${machines[m]} - وردية ${shiftNames[s]}) إلى دائرة الإنتاج (للقراءة فقط) بنجاح!`);
 }
 
+// === فتح الورقة الرسمية (جدول الـ 8 ساعات) من لوحة قائد الآلة ===
+function openLeaderOfficial8HourSheet() {
+  const m = Number(document.getElementById("ldMachine")?.value || 0);
+  const s = Number(document.getElementById("ldShift")?.value || 0);
+
+  window.isLeaderOfficialSheetMode = true;
+  if (typeof openView === "function") openView("shiftReportView");
+
+  const srBox = document.getElementById("shiftReportContainer");
+  if (srBox && typeof window.renderShiftReportForm === "function") {
+    window.renderShiftReportForm(srBox);
+  }
+
+  const mSel = document.getElementById("srMachine");
+  const sSel = document.getElementById("srShift");
+  if (mSel) mSel.value = String(m);
+  if (sSel) sSel.value = String(s);
+  if (typeof window.autoFillCrew === "function") window.autoFillCrew();
+
+  const toolbar = document.getElementById("flipbookToolbarHost");
+  const extraHost = document.getElementById("fbExtraPagesHost");
+  const page1 = document.getElementById("fbPage1Host");
+  if (toolbar) toolbar.style.display = "none";
+  if (extraHost) extraHost.style.display = "none";
+  if (page1) page1.style.display = "block";
+}
+
 function injectLeaderSendToProdBtn() {
   const lc = document.getElementById("leaderContainer");
   if (!lc || document.getElementById("btnLeaderSendToProdDept")) return;
@@ -1034,166 +1061,6 @@ setInterval(function () {
     injectLeaderSendToProdBtn();
   }
 }, 500);
-// === إرسال بيانات بطاقة قائد الآلة وأسماء الموظفين إلى دائرة الإنتاج ===
-async function sendLeaderDataToProdDept() {
-  const lv = document.getElementById("leaderView");
-  const lc = document.getElementById("leaderContainer");
-  if (!lv || !lc) return;
 
-  const mIdx = typeof currentMachine !== "undefined" ? Number(currentMachine) : 0;
-  const sIdx = typeof currentShift !== "undefined" ? Number(currentShift) : 0;
-  const mList = typeof machineNames !== "undefined"
-    ? machineNames
-    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-  const sLabels = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
-  const mName = mList[mIdx] || "آلة كومباكتا 1";
-  const sName = sLabels[sIdx] || "صباح A.M";
 
-  let sigInfo = "";
-  let wasteVal = 0;
-  let totalVal = 0;
-  let goodVal = 0;
-  let remarksVal = "";
-
-  const inputs = Array.from(lc.querySelectorAll("input, select, textarea"));
-  inputs.forEach(el => {
-    if (el.closest("#shiftReportContainer")) return;
-    const val = (el.value || "").trim();
-    const prevTxt = (el.parentElement?.textContent || "") + " " + (el.placeholder || "");
-
-    if (prevTxt.includes("الملازم التالفة") || prevTxt.includes("التالف")) {
-      wasteVal = parseFloat(val.replace(/,/g, "")) || 0;
-    } else if (prevTxt.includes("الملزمة") || prevTxt.includes("الإصدار")) {
-      sigInfo = val;
-    } else if (el.tagName === "TEXTAREA" || prevTxt.includes("ملاحظات")) {
-      if (val) remarksVal = remarksVal ? (remarksVal + " — " + val) : val;
-    } else if (el.tagName === "SELECT" && val && !el.id.startsWith("sr")) {
-      const selectedText = el.options[el.selectedIndex]?.text || val;
-      remarksVal = selectedText + (remarksVal ? (" | " + remarksVal) : "");
-    }
-  });
-
-  const cardText = lc.innerText || "";
-  const totMatch = cardText.match(/الإجمالي:\s*([\d,]+)/);
-  const goodMatch = cardText.match(/السليم:\s*([\d,]+)/);
-  if (totMatch) totalVal = parseFloat(totMatch[1].replace(/,/g, "")) || 0;
-  if (goodMatch) goodVal = parseFloat(goodMatch[1].replace(/,/g, "")) || 0;
-
-  if (!totalVal && document.getElementById("srTotal")) {
-    totalVal = parseFloat((document.getElementById("srTotal").textContent || "0").replace(/,/g, "")) || 0;
-  }
-  if (!goodVal && document.getElementById("srGood")) {
-    goodVal = parseFloat((document.getElementById("srGood").textContent || "0").replace(/,/g, "")) || 0;
-  }
-
-  const workersList = [];
-  if (typeof getCrewListForMachineShift === "function") {
-    getCrewListForMachineShift(mIdx, sIdx).forEach(w => {
-      if (w && w.name) {
-        workersList.push({
-          name: w.name,
-          comp: w.comp || "—",
-          role: w.role || "",
-          hours: w.hours || "8 ساعات"
-        });
-      }
-    });
-  } else if (typeof appState !== "undefined" && appState.schedule) {
-    const roles = (typeof roleHeaders !== "undefined" && Array.isArray(roleHeaders))
-      ? roleHeaders
-      : [
-          { key: "op1", title: "مشغل آلة أول" },
-          { key: "op_first", title: "مشغل آلة أول" },
-          { key: "asst", title: "مساعد فني" },
-          { key: "tech_assist", title: "مساعد فني" },
-          { key: "sticker", title: "عامل ستيكر" },
-          { key: "daily", title: "عامل يومي" }
-        ];
-    roles.forEach(r => {
-      const list = appState.schedule[`m${mIdx}_s${sIdx}_${r.key}`] || [];
-      list.forEach(emp => {
-        if (emp && emp.name) {
-          workersList.push({
-            name: emp.name,
-            comp: emp.comp || "—",
-            role: r.title,
-            hours: "8 ساعات"
-          });
-        }
-      });
-    });
-  }
-
-  if (typeof window.appState === "undefined") window.appState = {};
-  if (!Array.isArray(appState.lockedLeaderReports)) appState.lockedLeaderReports = [];
-  if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = [];
-
-  const nowStr = new Date().toLocaleString("ar-SA");
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const dayArabic = new Date().toLocaleDateString("ar-SA", { weekday: "long" });
-  const recId = Date.now();
-
-  const rawProData = {
-    machineName: mName,
-    shiftName: sName,
-    dayName: dayArabic,
-    date: todayIso,
-    sig: sigInfo || "—",
-    total: totalVal,
-    good: goodVal,
-    waste: wasteVal,
-    hours: "8:00 ساعات",
-    remarks: remarksVal || "لا توجد ملاحظات",
-    workers: workersList
-  };
-
-  appState.lockedLeaderReports.unshift({
-    id: recId,
-    machine: mName,
-    shift: sName,
-    dest: "prod_dept",
-    total: totalVal,
-    good: goodVal,
-    waste: wasteVal,
-    hours: "8:00 ساعات",
-    stops: sigInfo ? `الإصدار / الملزمة: ${sigInfo}` : "—",
-    remarks: remarksVal || "لا توجد ملاحظات",
-    date: nowStr,
-    locked: true,
-    rawProData: rawProData
-  });
-
-  appState.productionDeptCards.unshift({
-    id: recId,
-    title: `تقرير إنتاج: ${mName} (${sName})`,
-    machine: mName,
-    shiftName: sName,
-    date: todayIso,
-    timestamp: nowStr,
-    rawProData: rawProData
-  });
-
-  if (typeof renderFlipbookUI === "function") renderFlipbookUI(false);
-  if (typeof applyAllUI === "function") applyAllUI();
-  if (typeof saveToCloud === "function") await saveToCloud();
-
-  alert(`✅ تم إرسال تقرير (${mName} - ${sName}) إلى دائرة الإنتاج بنجاح!\nالإجمالي: ${totalVal.toLocaleString()} | السليم: ${goodVal.toLocaleString()} | التالف: ${wasteVal.toLocaleString()}`);
-}
-
-setInterval(function () {
-  const lv = document.getElementById("leaderView");
-  if (!lv || lv.style.display === "none") return;
-
-  lv.querySelectorAll("button").forEach(btn => {
-    const txt = (btn.textContent || "").trim();
-    if (txt.includes("إرسال إلى دائرة الإنتاج") && !btn.dataset.boundProdSend) {
-      btn.dataset.boundProdSend = "1";
-      btn.onclick = function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        sendLeaderDataToProdDept();
-      };
-    }
-  });
-}, 400);
-
+  
