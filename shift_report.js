@@ -1921,5 +1921,92 @@ if (document.getElementById("shiftReportView") && document.getElementById("shift
     }
   }, 250);
 })();
+// === قفل جميع الأوراق والمدخلات والجداول داخل دائرة الإنتاج لتكون للقراءة فقط (Read-Only) ===
+(function enforceStrictReadOnlyInProdDept() {
+  // 1. تنسيق بصري يمنع التعديل ويوضح أن الورقة مقفلة للقراءة فقط
+  const roCss = document.createElement("style");
+  roCss.textContent = `
+    #shiftReportView.prod-readonly-active #officialInlinePaper input,
+    #shiftReportView.prod-readonly-active #fbCardPreviewHost input,
+    #shiftReportView.prod-readonly-active #fbCardPreviewHost textarea,
+    #shiftReportView.prod-readonly-active #fbCardPreviewHost select {
+      pointer-events: none !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      background-color: transparent !important;
+    }
+    #shiftReportView.prod-readonly-active #officialOpsGrid td {
+      pointer-events: none !important;
+      cursor: default !important;
+    }
+  `;
+  document.head.appendChild(roCss);
+
+  // 2. دالة القفل الفوري لجميع عناصر الإدخال داخل أوراق دائرة الإنتاج
+  window.lockShiftReportReadOnly = function () {
+    const srView = document.getElementById("shiftReportView");
+    if (!srView) return;
+
+    // إذا كان قائد الآلة يعبئ ورقته حالياً، اتركها مفتوحة له فقط
+    if (window.isLeaderOfficialSheetMode) {
+      srView.classList.remove("prod-readonly-active");
+      return;
+    }
+
+    srView.classList.add("prod-readonly-active");
+
+    // قفل جميع خانات الإدخال داخل الورقة الرسمية وبطاقات وحدة التغذية
+    const containers = [
+      document.getElementById("officialInlinePaper"),
+      document.getElementById("fbCardPreviewHost"),
+      document.getElementById("fbExtraPagesHost")
+    ];
+
+    containers.forEach(box => {
+      if (!box) return;
+      box.querySelectorAll("input, textarea, select").forEach(el => {
+        // استثناء أدوات اختيار الآلة والتاريخ في شريط الدفتر العلوي فقط
+        if (el.closest("#flipbookToolbarHost")) return;
+        el.readOnly = true;
+        el.disabled = true;
+        el.setAttribute("readonly", "readonly");
+        el.setAttribute("disabled", "disabled");
+      });
+
+      // تعطيل النقر على خلايا جدول الربع ساعة
+      box.querySelectorAll("#officialOpsGrid td").forEach(td => {
+        td.onclick = null;
+      });
+
+      // إخفاء أي أزرار حفظ أو إرسال قد تظهر داخل الأوراق المعروضة
+      box.querySelectorAll("button").forEach(btn => {
+        const txt = (btn.textContent || "").trim();
+        if (txt.includes("حفظ") || txt.includes("إرسال")) {
+          btn.style.display = "none";
+        }
+      });
+    });
+  };
+
+  // 3. ربط القفل تلقائياً عند فتح الورقة الرسمية من داخل دفتر دائرة الإنتاج
+  const _origOpenSentPaper = window.openSentOfficialPaper;
+  if (typeof _origOpenSentPaper === "function") {
+    window.openSentOfficialPaper = function () {
+      window.isLeaderOfficialSheetMode = false;
+      _origOpenSentPaper.apply(this, arguments);
+      setTimeout(window.lockShiftReportReadOnly, 200);
+      setTimeout(window.lockShiftReportReadOnly, 500);
+    };
+  }
+
+  // 4. مراقبة مستمرة لضمان بقاء كل الأوراق المعروضة في دائرة الإنتاج للقراءة فقط
+  setInterval(function () {
+    const srView = document.getElementById("shiftReportView");
+    const isProdOpen = srView && (srView.classList.contains("active") || srView.style.display !== "none");
+    if (isProdOpen && !window.isLeaderOfficialSheetMode) {
+      window.lockShiftReportReadOnly();
+    }
+  }, 400);
+})();
 
 
