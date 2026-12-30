@@ -65,7 +65,7 @@ function renderLeader() {
 
       <div style="display:flex; gap:8px;">
         <button type="button" onclick="saveLeaderProductionReport()" style="flex:1; background:#15803d; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">💾 حفظ وإرسال للتقرير الرسمي</button>
-        <button type="button" onclick="if(typeof openShiftReport==='function') openShiftReport();" style="background:#1e3a8a; color:#fff; border:none; padding:10px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 معاينة التقرير</button>
+     <button type="button" onclick="openLeaderOfficial8HourSheet()" style="background:#1e3a8a; color:#fff; border:none; padding:10px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 تقرير الوردية</button>
       </div>
       <button type="button" onclick="openLeaderExitPermit()" style="width:100%; background:#b45309; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🚪 إذن خروج الموظف</button>
       <button type="button" onclick="openLeaderMaintenanceJob()" style="width:100%; background:#7c2d12; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🛠️ طلب صيانة الآلة (نموذج A4)</button>
