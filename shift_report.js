@@ -665,8 +665,6 @@ window.openShiftReport = function () {
   fbState.viewMode = "summary";
   if (typeof openView === "function") openView("shiftReportView");
   renderProductionDeptNotebook();
-};
-
 function renderProductionDeptNotebook() {
   const box = document.getElementById("shiftReportContainer");
   if (!box) return;
@@ -674,11 +672,13 @@ function renderProductionDeptNotebook() {
 
   const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
   const sList = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
+  const sShort = ["الصباح", "المساء", "الليل"];
+
   const locked = Array.isArray(appState?.lockedLeaderReports) ? appState.lockedLeaderReports : [];
-  const feederCards = [
+  const allProdCards = [
     ...(Array.isArray(appState?.productionDeptCards) ? appState.productionDeptCards : []),
     ...(Array.isArray(appState?.leaderInbox) ? appState.leaderInbox : [])
-  ];
+  ].filter((item, i, arr) => i === arr.findIndex(x => String(x.id) === String(item.id)));
 
   // 1. شاشة الملخصات قبل فتح الدفتر
   if (fbState.viewMode === "summary") {
@@ -689,9 +689,15 @@ function renderProductionDeptNotebook() {
     const grid = mk("div", "", "", "pd-summary-grid");
     mList.forEach((mName, mIdx) => {
       sList.forEach((sName, sIdx) => {
-        const rep = locked.find(r => r.machine === mName && r.shift === sName);
-        const fCount = feederCards.filter(c => (c.machine || "").includes(mName) || (mIdx === 2 && (c.machine || "").includes("Rotoman"))).length;
-        if (!rep && fCount === 0) return;
+        const rep = locked.find(r => (r.machine || "").includes(mName) && ((r.shift || "").includes(sName) || (r.shift || "").includes(sShort[sIdx])));
+        const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && Number(c.shiftIdx) === sIdx);
+        const fCards = allProdCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (mIdx === 2 && (c.machine || "").includes("Rotoman"))));
+
+        if (!rep && lCards.length === 0 && fCards.length === 0) return;
+
+        const goodVal = rep ? rep.good : (lCards[0]?.rawProData?.good ?? "—");
+        const wasteVal = rep ? rep.waste : (lCards[0]?.rawProData?.waste ?? "—");
+        const remarkTxt = rep ? rep.remarks : (lCards[0]?.rawProData?.remarks || "توجد أوراق واردة للوردية");
 
         const card = mk("div", "", "", "pd-sum-card");
         card.innerHTML = `
@@ -701,11 +707,11 @@ function renderProductionDeptNotebook() {
               <span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:bold;">${sName}</span>
             </div>
             <div class="pd-kpi-row" style="margin-top:8px;">
-              <div class="pd-kpi"><small>السليم</small><strong style="color:#15803d;">${rep ? rep.good : "—"}</strong></div>
-              <div class="pd-kpi"><small>التالف</small><strong style="color:#dc2626;">${rep ? rep.waste : "—"}</strong></div>
-              <div class="pd-kpi"><small>أوراق التغذية</small><strong>${fCount}</strong></div>
+              <div class="pd-kpi"><small>السليم</small><strong style="color:#15803d;">${goodVal}</strong></div>
+              <div class="pd-kpi"><small>التالف</small><strong style="color:#dc2626;">${wasteVal}</strong></div>
+              <div class="pd-kpi"><small>أوراق التغذية</small><strong>${fCards.length}</strong></div>
             </div>
-            <div style="font-size:0.76rem; color:#475569; margin-top:8px;">${rep ? rep.remarks : "توجد أوراق واردة من وحدة التغذية"}</div>
+            <div style="font-size:0.76rem; color:#475569; margin-top:8px;">${remarkTxt}</div>
           </div>
         `;
         const btn = mk("button", "", "📖 فتح الدفتر الكامل (للقراءة فقط 🔒)", "pd-open-book-btn");
@@ -724,20 +730,30 @@ function renderProductionDeptNotebook() {
     box.appendChild(grid);
     return;
   }
-
+// --- نهاية الجزء 1 من 2 ---
   // 2. شاشة الدفتر القابل للتقليب (صفحتان على الكمبيوتر وصفحة على الجوال)
   const mName = mList[fbState.machineIdx];
   const sName = sList[fbState.shiftIdx];
-  const rep = locked.find(r => r.machine === mName && r.shift === sName);
-  const fCards = feederCards.filter(c => (c.machine || "").includes(mName) || (fbState.machineIdx === 2 && (c.machine || "").includes("Rotoman")));
+  const sAlt = sShort[fbState.shiftIdx];
+
+  const rep = locked.find(r => (r.machine || "").includes(mName) && ((r.shift || "").includes(sName) || (r.shift || "").includes(sAlt)));
+  const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && Number(c.shiftIdx) === fbState.shiftIdx);
+  const fCards = allProdCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (fbState.machineIdx === 2 && (c.machine || "").includes("Rotoman"))));
 
   const pages = [];
-  if (rep && rep.paperSnapshot) pages.push({ type: "official", title: "الورقة الرسمية للوردية (جدول الـ 8 ساعات)", data: rep });
-  fCards.forEach((fc, idx) => pages.push({ type: "feeder", title: `ورقة وحدة التغذية #${idx + 1}: ${fc.title || ""}`, data: fc }));
+  if (rep) {
+    pages.push({ type: rep.paperSnapshot ? "official" : "leader_summary", title: "تقرير قائد الآلة للوردية", data: rep });
+  }
+  lCards.forEach((lc, idx) => {
+    pages.push({ type: "leader_card", title: `تقرير قائد الآلة #${idx + 1}`, data: lc });
+  });
+  fCards.forEach((fc, idx) => {
+    pages.push({ type: "feeder", title: `ورقة وحدة التغذية #${idx + 1}: ${fc.title || ""}`, data: fc });
+  });
   if (!pages.length) pages.push({ type: "empty", title: "لا توجد صفحات", data: null });
   if (fbState.pageIdx >= pages.length) fbState.pageIdx = 0;
 
-  const topNav = mk("div", "display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;");
+  const topNav = mk("div", "display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;");
   const backSumBtn = mk("button", "background:#475569; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;", "→ العودة للملخصات");
   backSumBtn.onclick = () => { fbState.viewMode = "summary"; renderProductionDeptNotebook(); };
   const roBadge = mk("span", "background:#fef3c7; color:#92400e; padding:5px 10px; border-radius:6px; font-size:0.78rem; font-weight:bold;", "🔒 الدفتر محفوظ للقراءة فقط");
@@ -747,8 +763,9 @@ function renderProductionDeptNotebook() {
   const shell = mk("div", "", "", "nb-shell");
   const spread = mk("div", "", "", "nb-spread");
 
-  // الصفحة اليمنى (غلاف الماكينة والوردية)
+  // الصفحة اليمنى (غلاف الماكينة والوردية وأحداثها)
   const rightPage = mk("div", "", "", "nb-page-right");
+  const summaryRemarks = rep ? rep.remarks : (lCards[0]?.rawProData?.remarks || "بيانات مجمعة من قائد الآلة ووحدة التغذية");
   rightPage.innerHTML = `
     <div class="nb-cover-card">
       <div style="display:inline-block; background:#108959; color:#fff; padding:4px 14px; border-radius:20px; font-weight:800; font-size:0.85rem;">${sName}</div>
@@ -756,7 +773,7 @@ function renderProductionDeptNotebook() {
       <div style="font-size:0.82rem; color:#64748b; margin-bottom:14px;">قسم الطباعة الشريطية — دفتر الإنتاج اليومي</div>
       <div style="background:#fff; border:1px solid #e2ddd2; border-radius:8px; padding:10px; text-align:right; font-size:0.82rem;">
         <strong>📌 ملخص أحداث الوردية:</strong>
-        <p style="margin:6px 0 0; color:#334155;">${rep ? (rep.remarks || "لا توجد ملاحظات") : "بيانات مجمعة من وحدة التغذية"}</p>
+        <p style="margin:6px 0 0; color:#334155;">${summaryRemarks}</p>
       </div>
     </div>
     <div style="text-align:center; font-size:0.82rem; color:#64748b; margin-top:10px;">
@@ -773,6 +790,31 @@ function renderProductionDeptNotebook() {
   const innerPage = mk("div");
   if (cur.type === "official") {
     window.renderShiftReportForm(innerPage, cur.data.paperSnapshot.machineIdx, cur.data.paperSnapshot.shiftIdx, cur.data.paperSnapshot, true);
+  } else if (cur.type === "leader_summary") {
+    const r = cur.data;
+    innerPage.innerHTML = `
+      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:12px; font-size:0.85rem; line-height:1.8;">
+        <div><b>الآلة:</b> ${r.machine} | <b>الوردية:</b> ${r.shift}</div>
+        <div><b>الإنتاج السليم:</b> <span style="color:#15803d; font-weight:bold;">${r.good}</span> | <b>التالف:</b> <span style="color:#dc2626; font-weight:bold;">${r.waste}</span></div>
+        <div><b>ساعات العمل والتوقفات:</b> ${r.hours} (${r.stops || "—"})</div>
+        <div><b>ملاحظات الطاقم:</b> ${r.remarks || "—"}</div>
+      </div>
+    `;
+  } else if (cur.type === "leader_card") {
+    const p = cur.data.rawProData || {};
+    const workersHtml = Array.isArray(p.workers) && p.workers.length
+      ? p.workers.map((w, i) => `<div>${i + 1}. <b>${w.name}</b> — ${w.role || ""} (${w.hours || "8 ساعات"})</div>`).join("")
+      : "<div>لا يوجد طاقم مسجل</div>";
+    innerPage.innerHTML = `
+      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:12px; font-size:0.85rem; line-height:1.8;">
+        <div><b>الملزمة / الإصدار:</b> ${p.sig || "—"} | <b>التاريخ:</b> ${p.date || "—"}</div>
+        <div><b>العداد:</b> من <b>${p.start ?? 0}</b> إلى <b>${p.end ?? 0}</b></div>
+        <div><b>الإجمالي:</b> ${p.total ?? 0} | <b style="color:#15803d;">السليم:</b> ${p.good ?? 0} | <b style="color:#dc2626;">التالف:</b> ${p.waste ?? 0}</div>
+        <hr style="border:0; border-top:1px solid #e2e8f0; margin:6px 0;">
+        <div><b>👥 الطاقم الحاضر:</b>${workersHtml}</div>
+        <div style="margin-top:6px;"><b>📝 ملاحظات:</b> ${p.remarks || "—"}</div>
+      </div>
+    `;
   } else if (cur.type === "feeder") {
     if (cur.data.shiftMatData && typeof renderShiftMatSheetSection === "function") {
       shiftMatDraft = JSON.parse(JSON.stringify(cur.data.shiftMatData));
@@ -802,9 +844,9 @@ function renderProductionDeptNotebook() {
   shell.appendChild(spread);
   box.appendChild(shell);
 
-  // قفل إضافي لجميع المدخلات داخل الدفتر
   leftPage.querySelectorAll("input, textarea, select").forEach(el => { el.readOnly = true; el.disabled = true; });
 }
 
 if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
 // --- نهاية ملف shift_report.js بالكامل ---
+
