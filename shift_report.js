@@ -850,4 +850,9 @@ window.openShiftReport = function () {
 
 if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
 // --- نهاية ملف shift_report.js بالكامل ---
+window.renderShiftReport = function () {
+  if (!window.isLeaderOfficialSheetMode) {
+    renderProductionDeptNotebook();
+  }
+};
 
