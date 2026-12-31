@@ -2008,5 +2008,124 @@ if (document.getElementById("shiftReportView") && document.getElementById("shift
     }
   }, 400);
 })();
+// === إضافة: حفظ التحديث كل ربع ساعة + إرسال الورقة الرسمية إلى دائرة الإنتاج ===
+(function () {
+  function getDraftKey() {
+    const m = document.getElementById("srMachine")?.value ?? "0";
+    const s = document.getElementById("srShift")?.value ?? "0";
+    const d = document.getElementById("srDate")?.value || new Date().toISOString().slice(0, 10);
+    return `sr_quarter_draft_m${m}_s${s}_${d}`;
+  }
+
+  window.saveQuarterUpdateDraft = async function (silent) {
+    const paper = document.getElementById("officialInlinePaper");
+    if (!paper) return;
+    const inputsData = Array.from(paper.querySelectorAll("input")).map(inp => ({
+      id: inp.id || "",
+      val: inp.value
+    }));
+    const redCells = Array.from(paper.querySelectorAll("#officialOpsGrid td.q-red-on")).map(
+      td => td.parentElement.rowIndex + "_" + td.cellIndex
+    );
+    const key = getDraftKey();
+    const payload = { inputsData, redCells, savedAt: new Date().toLocaleTimeString("ar-SA") };
+
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch (e) {}
+    if (typeof appState !== "undefined") {
+      if (!appState.shiftQuarterDrafts) appState.shiftQuarterDrafts = {};
+      appState.shiftQuarterDrafts[key] = payload;
+      if (!silent && typeof saveToCloud === "function") await saveToCloud();
+    }
+    if (!silent) {
+      alert(`✅ تم حفظ التحديث المؤقت للوردية (${payload.savedAt})\nيمكنك إغلاق الصفحة والعودة لإكمال كل ربع ساعة.`);
+    }
+  };
+
+  window.restoreQuarterUpdateDraft = function () {
+    if (!window.isLeaderOfficialSheetMode) return;
+    const paper = document.getElementById("officialInlinePaper");
+    if (!paper) return;
+    const key = getDraftKey();
+    let draft = appState?.shiftQuarterDrafts?.[key];
+    if (!draft) {
+      try { draft = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
+    }
+    if (!draft) return;
+
+    const allInputs = Array.from(paper.querySelectorAll("input"));
+    (draft.inputsData || []).forEach((item, idx) => {
+      if (allInputs[idx] && item.val !== "") allInputs[idx].value = item.val;
+    });
+
+    const grid = document.getElementById("officialOpsGrid");
+    if (grid && Array.isArray(draft.redCells)) {
+      grid.querySelectorAll("td.q-red-on").forEach(td => td.classList.remove("q-red-on"));
+      draft.redCells.forEach(coord => {
+        const [r, c] = coord.split("_").map(Number);
+        if (grid.rows[r]?.cells[c]) grid.rows[r].cells[c].classList.add("q-red-on");
+      });
+      Array.from(grid.tBodies[0].rows).forEach(tr => {
+        const cnt = tr.querySelectorAll("td.q-red-on").length;
+        if (tr.cells[27]) tr.cells[27].textContent = cnt > 0 ? Math.floor(cnt / 4) + ":" + ((cnt % 4) * 15 || "00") : "";
+      });
+    }
+    if (typeof window.calcShiftSigs === "function") window.calcShiftSigs();
+  };
+
+  // حفظ تلقائي صامت عند أي ضغطة على مربعات الربع ساعة أو تعديل العدادات
+  document.addEventListener("click", function (e) {
+    if (window.isLeaderOfficialSheetMode && e.target.closest("#officialOpsGrid td")) {
+      setTimeout(() => window.saveQuarterUpdateDraft(true), 150);
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (window.isLeaderOfficialSheetMode && e.target.closest("#officialInlinePaper")) {
+      window.saveQuarterUpdateDraft(true);
+    }
+  });
+
+  // استعادة المسودة عند فتح الورقة الرسمية لقائد الآلة
+  const _prevOpenLeaderSheet = window.openLeaderOfficial8HourSheet;
+  if (typeof _prevOpenLeaderSheet === "function") {
+    window.openLeaderOfficial8HourSheet = function () {
+      _prevOpenLeaderSheet.apply(this, arguments);
+      setTimeout(window.restoreQuarterUpdateDraft, 120);
+    };
+  }
+
+  // إضافة زري (حفظ التحديث كل ربع ساعة) و(إرسال إلى دائرة الإنتاج) في أسفل الورقة الرسمية
+  setInterval(function () {
+    if (!window.isLeaderOfficialSheetMode) return;
+    const srBox = document.getElementById("shiftReportContainer");
+    const paper = document.getElementById("officialInlinePaper");
+    if (!srBox || !paper) return;
+
+    if (!document.getElementById("leaderSheetExtraActions")) {
+      const box = document.createElement("div");
+      box.id = "leaderSheetExtraActions";
+      box.style.cssText = "display:flex; flex-direction:column; gap:8px; margin-top:10px;";
+
+      const saveQBtn = document.createElement("button");
+      saveQBtn.type = "button";
+      saveQBtn.textContent = "⏱️ حفظ التحديث (كل ربع ساعة / استكمال لاحقاً)";
+      saveQBtn.style.cssText = "width:100%; background:#0284c7; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; font-size:0.9rem; cursor:pointer;";
+      saveQBtn.onclick = () => window.saveQuarterUpdateDraft(false);
+
+      const sendProdBtn = document.createElement("button");
+      sendProdBtn.type = "button";
+      sendProdBtn.textContent = "🏭 إرسال التقرير إلى دائرة الإنتاج (دفتر الإنتاج اليومي)";
+      sendProdBtn.style.cssText = "width:100%; background:#15803d; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; font-size:0.9rem; cursor:pointer;";
+      sendProdBtn.onclick = async () => {
+        await window.saveQuarterUpdateDraft(true);
+        if (typeof window.sendOfficialSheetToDailyBook === "function") {
+          await window.sendOfficialSheetToDailyBook();
+        }
+      };
+
+      box.append(saveQBtn, sendProdBtn);
+      srBox.appendChild(box);
+    }
+  }, 400);
+})();
 
 
