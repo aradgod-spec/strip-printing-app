@@ -666,14 +666,36 @@ window.openShiftReport = function () {
   if (typeof openView === "function") openView("shiftReportView");
   renderProductionDeptNotebook();
 };
-  function renderProductionDeptNotebook() {
+window.openProdBookNow = function (mIdx, sIdx) {
+  try {
+    fbState.viewMode = "book";
+    fbState.machineIdx = Number(mIdx) || 0;
+    fbState.shiftIdx = Number(sIdx) || 0;
+    fbState.pageIdx = 0;
+    window.renderProductionDeptNotebook();
+  } catch (err) {
+    alert("تنبيه في الدفتر: " + err.message);
+  }
+};
+
+window.turnProdBookPage = function (step) {
+  fbState.pageIdx = Math.max(0, (fbState.pageIdx || 0) + step);
+  window.renderProductionDeptNotebook();
+};
+
+window.backToProdSummaries = function () {
+  fbState.viewMode = "summary";
+  window.renderProductionDeptNotebook();
+};
+
+window.renderProductionDeptNotebook = function renderProductionDeptNotebook() {
   const box = document.getElementById("shiftReportContainer");
   if (!box) return;
   box.innerHTML = "";
 
   const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
   const sList = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
-  const sShort = ["الصباح", "المساء", "الليل"];
+  const sKeys = ["صباح", "مساء", "ليل"];
 
   const locked = Array.isArray(appState?.lockedLeaderReports) ? appState.lockedLeaderReports : [];
   const allProdCards = [
@@ -690,8 +712,9 @@ window.openShiftReport = function () {
     const grid = mk("div", "", "", "pd-summary-grid");
     mList.forEach((mName, mIdx) => {
       sList.forEach((sName, sIdx) => {
-        const rep = locked.find(r => (r.machine || "").includes(mName) && ((r.shift || "").includes(sName) || (r.shift || "").includes(sShort[sIdx])));
-        const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && Number(c.shiftIdx) === sIdx);
+        const key = sKeys[sIdx];
+        const rep = locked.find(r => (r.machine || "").includes(mName) && (r.shift || "").includes(key));
+        const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && (Number(c.shiftIdx) === sIdx || (c.rawProData.shiftName || "").includes(key)));
         const fCards = allProdCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (mIdx === 2 && (c.machine || "").includes("Rotoman"))));
 
         if (!rep && lCards.length === 0 && fCards.length === 0) return;
@@ -714,13 +737,8 @@ window.openShiftReport = function () {
             </div>
             <div style="font-size:0.76rem; color:#475569; margin-top:8px;">${remarkTxt}</div>
           </div>
+          <button type="button" class="pd-open-book-btn" onclick="window.openProdBookNow(${mIdx}, ${sIdx})">📖 فتح الدفتر الكامل (للقراءة فقط 🔒)</button>
         `;
-        const btn = mk("button", "", "📖 فتح الدفتر الكامل (للقراءة فقط 🔒)", "pd-open-book-btn");
-        btn.onclick = () => {
-          fbState = { viewMode: "book", machineIdx: mIdx, shiftIdx: sIdx, pageIdx: 0 };
-          renderProductionDeptNotebook();
-        };
-        card.appendChild(btn);
         grid.appendChild(card);
       });
     });
@@ -731,14 +749,13 @@ window.openShiftReport = function () {
     box.appendChild(grid);
     return;
   }
-// --- نهاية الجزء 1 من 2 ---
-  // 2. شاشة الدفتر القابل للتقليب (صفحتان على الكمبيوتر وصفحة على الجوال)
-  const mName = mList[fbState.machineIdx];
-  const sName = sList[fbState.shiftIdx];
-  const sAlt = sShort[fbState.shiftIdx];
+  // 2. شاشة الدفتر القابل للتقليب
+  const mName = mList[fbState.machineIdx] || mList[0];
+  const sName = sList[fbState.shiftIdx] || sList[0];
+  const key = sKeys[fbState.shiftIdx] || "صباح";
 
-  const rep = locked.find(r => (r.machine || "").includes(mName) && ((r.shift || "").includes(sName) || (r.shift || "").includes(sAlt)));
-  const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && Number(c.shiftIdx) === fbState.shiftIdx);
+  const rep = locked.find(r => (r.machine || "").includes(mName) && (r.shift || "").includes(key));
+  const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && (Number(c.shiftIdx) === fbState.shiftIdx || (c.rawProData.shiftName || "").includes(key)));
   const fCards = allProdCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (fbState.machineIdx === 2 && (c.machine || "").includes("Rotoman"))));
 
   const pages = [];
@@ -755,16 +772,15 @@ window.openShiftReport = function () {
   if (fbState.pageIdx >= pages.length) fbState.pageIdx = 0;
 
   const topNav = mk("div", "display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;");
-  const backSumBtn = mk("button", "background:#475569; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;", "→ العودة للملخصات");
-  backSumBtn.onclick = () => { fbState.viewMode = "summary"; renderProductionDeptNotebook(); };
-  const roBadge = mk("span", "background:#fef3c7; color:#92400e; padding:5px 10px; border-radius:6px; font-size:0.78rem; font-weight:bold;", "🔒 الدفتر محفوظ للقراءة فقط");
-  topNav.append(backSumBtn, roBadge);
+  topNav.innerHTML = `
+    <button type="button" onclick="window.backToProdSummaries()" style="background:#475569; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">→ العودة للملخصات</button>
+    <span style="background:#fef3c7; color:#92400e; padding:5px 10px; border-radius:6px; font-size:0.78rem; font-weight:bold;">🔒 الدفتر محفوظ للقراءة فقط</span>
+  `;
   box.appendChild(topNav);
 
   const shell = mk("div", "", "", "nb-shell");
   const spread = mk("div", "", "", "nb-spread");
 
-  // الصفحة اليمنى (غلاف الماكينة والوردية وأحداثها)
   const rightPage = mk("div", "", "", "nb-page-right");
   const summaryRemarks = rep ? rep.remarks : (lCards[0]?.rawProData?.remarks || "بيانات مجمعة من قائد الآلة ووحدة التغذية");
   rightPage.innerHTML = `
@@ -782,7 +798,6 @@ window.openShiftReport = function () {
     </div>
   `;
 
-  // الصفحة اليسرى (محتوى الصفحة الحالية + أزرار التقليب)
   const leftPage = mk("div", "", "", "nb-page-left pd-readonly-lock");
   const cur = pages[fbState.pageIdx];
   const contentHolder = mk("div");
@@ -828,17 +843,11 @@ window.openShiftReport = function () {
   contentHolder.appendChild(innerPage);
 
   const flipBar = mk("div", "display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:8px; border-top:1px solid #cbd5e1;");
-  const prevBtn = mk("button", "background:#0f2537; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;", "▶ الصفحة السابقة");
-  prevBtn.disabled = fbState.pageIdx === 0;
-  if (prevBtn.disabled) prevBtn.style.opacity = "0.4";
-  prevBtn.onclick = () => { fbState.pageIdx--; renderProductionDeptNotebook(); };
-
-  const nextBtn = mk("button", "background:#0f2537; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer;", "الصفحة التالية ◀");
-  nextBtn.disabled = fbState.pageIdx >= pages.length - 1;
-  if (nextBtn.disabled) nextBtn.style.opacity = "0.4";
-  nextBtn.onclick = () => { fbState.pageIdx++; renderProductionDeptNotebook(); };
-
-  flipBar.append(prevBtn, mk("span", "font-weight:bold; font-size:0.82rem;", `${fbState.pageIdx + 1} / ${pages.length}`), nextBtn);
+  flipBar.innerHTML = `
+    <button type="button" onclick="window.turnProdBookPage(-1)" ${fbState.pageIdx === 0 ? "disabled" : ""} style="background:#0f2537; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer; opacity:${fbState.pageIdx === 0 ? "0.4" : "1"};">▶ الصفحة السابقة</button>
+    <span style="font-weight:bold; font-size:0.82rem;">${fbState.pageIdx + 1} / ${pages.length}</span>
+    <button type="button" onclick="window.turnProdBookPage(1)" ${fbState.pageIdx >= pages.length - 1 ? "disabled" : ""} style="background:#0f2537; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer; opacity:${fbState.pageIdx >= pages.length - 1 ? "0.4" : "1"};">الصفحة التالية ◀</button>
+  `;
   leftPage.append(contentHolder, flipBar);
 
   spread.append(rightPage, leftPage);
@@ -846,13 +855,10 @@ window.openShiftReport = function () {
   box.appendChild(shell);
 
   leftPage.querySelectorAll("input, textarea, select").forEach(el => { el.readOnly = true; el.disabled = true; });
-}
+};
 
 if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
 // --- نهاية ملف shift_report.js بالكامل ---
-window.renderShiftReport = function () {
-  if (!window.isLeaderOfficialSheetMode) {
-    renderProductionDeptNotebook();
-  }
-};
 
+  
+  
