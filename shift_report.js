@@ -837,6 +837,9 @@ window.renderProductionDeptNotebook = function () {
       `;
       mGrid.appendChild(mc);
     });
+      box.appendChild(mGrid);
+    return;
+  }
     // 2. شاشة الدفتر القابل للتقليب (موحد للآلة في اليوم المختار + بيج فاخر + تقليب بالضغط واللمس)
   const dKey = fbState.selectedDay || todayKey;
   const mName = mList[fbState.machineIdx] || mList[0];
