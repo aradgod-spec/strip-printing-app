@@ -576,7 +576,7 @@ window.restoreQuarterUpdateDraft = function () {
         const [r, c] = coord.split("_").map(Number);
         if (grid.rows[r]?.cells[c]) grid.rows[r].cells[c].classList.add("q-red-on");
       });
-      Array.from(grid.tBodies[0].rows).forEach(tr => updateOfficialRowSum(tr));
+         Array.from(grid.rows).forEach(tr => updateOfficialRowSum(tr));
     }
     window.calcShiftSigs();
   } catch (e) {}
