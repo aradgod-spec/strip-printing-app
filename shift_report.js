@@ -409,9 +409,9 @@ function updateOfficialRowSum(tr) {
     sumTd.textContent = cnt > 0 ? (Math.floor(cnt / 4) + ":" + ((cnt % 4) * 15 || "00")) : "";
   }
   const grid = document.getElementById("officialOpsGrid");
-  if (grid && grid.tBodies[0]) {
+    if (grid && grid.rows) {
     let grand = 0;
-    Array.from(grid.tBodies[0].rows).forEach(r => {
+        Array.from(grid.rows).forEach(r => {
       for (let c = 2; c <= 25; c++) {
         if (r.cells[c] && r.cells[c].classList.contains("q-red-on")) grand++;
       }
