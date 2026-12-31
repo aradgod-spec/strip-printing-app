@@ -676,18 +676,79 @@ window.openProdBookNow = function (mIdx, sIdx) {
     alert("تنبيه في الدفتر: " + err.message);
   }
 };
+window.isNotebookAdminUser = function () {
+  if (typeof currentRole !== "undefined" && (currentRole === "admin" || currentRole === "مسؤول")) return true;
+  if (typeof appState !== "undefined" && (appState.role === "admin" || appState.currentRole === "admin" || appState.isAdmin)) return true;
+  const headerTxt = document.body?.innerText || "";
+  return headerTxt.includes("مسؤول ✅") || headerTxt.includes("مسؤول\n✅");
+};
 
-window.turnProdBookPage = function (step) {
-  fbState.pageIdx = Math.max(0, (fbState.pageIdx || 0) + step);
+window.extractItemDayKey = function (item) {
+  const raw = item?.paperSnapshot?.date || item?.rawProData?.date || item?.date || "";
+  const iso = String(raw).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+  const dmy = String(raw).match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
+  const ts = Number(item?.id);
+  if (ts > 1600000000000) return new Date(ts).toISOString().slice(0, 10);
+  return new Date().toISOString().slice(0, 10);
+};
+
+window.formatArabicDayTitle = function (dayKey) {
+  try {
+    const dt = new Date(dayKey + "T12:00:00");
+    const dayName = dt.toLocaleDateString("ar-SA", { weekday: "long" });
+    return `${dayName} — ${dayKey.replace(/-/g, "/")}`;
+  } catch (e) {
+    return dayKey;
+  }
+};
+
+window.openProdDayFolder = function (dayKey) {
+  fbState.selectedDay = dayKey;
+  fbState.viewMode = "day_machines";
   window.renderProductionDeptNotebook();
 };
 
-window.backToProdSummaries = function () {
+window.openMachineDailyBook = function (dayKey, mIdx) {
+  fbState.selectedDay = dayKey;
+  fbState.machineIdx = mIdx;
+  fbState.pageIdx = 0;
+  fbState.viewMode = "book";
+  window.renderProductionDeptNotebook();
+};
+
+window.deleteProdArchiveDay = async function (dayKey, ev) {
+  if (ev) ev.stopPropagation();
+  if (!window.isNotebookAdminUser()) return alert("⛔ هذه الصلاحية متاحة للمسؤول فقط.");
+  if (!confirm(`⚠️ هل أنت متأكد من حذف جميع سجلات وتقارير يوم (${window.formatArabicDayTitle(dayKey)}) نهائياً؟`)) return;
+  if (typeof appState !== "undefined") {
+    if (Array.isArray(appState.lockedLeaderReports)) {
+      appState.lockedLeaderReports = appState.lockedLeaderReports.filter(r => window.extractItemDayKey(r) !== dayKey);
+    }
+    ["cards", "productionCards", "savedCards", "history"].forEach(k => {
+      if (Array.isArray(appState[k])) {
+        appState[k] = appState[k].filter(c => window.extractItemDayKey(c) !== dayKey);
+      }
+    });
+  }
+  if (typeof saveToCloud === "function") await saveToCloud();
+  if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
   fbState.viewMode = "summary";
   window.renderProductionDeptNotebook();
 };
 
-window.renderProductionDeptNotebook = function renderProductionDeptNotebook() {
+window.turnProdBookPage = function (delta) {
+  fbState.pageIdx = Math.max(0, (fbState.pageIdx || 0) + delta);
+  window.renderProductionDeptNotebook();
+};
+
+window.backToProdSummaries = function () {
+  fbState.viewMode = fbState.viewMode === "book" ? "day_machines" : "summary";
+  window.renderProductionDeptNotebook();
+};
+
+window.renderProductionDeptNotebook = function () {
   const box = document.getElementById("shiftReportContainer");
   if (!box) return;
   box.innerHTML = "";
@@ -695,122 +756,166 @@ window.renderProductionDeptNotebook = function renderProductionDeptNotebook() {
   const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
   const sList = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
   const sKeys = ["صباح", "مساء", "ليل"];
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const isAdmin = window.isNotebookAdminUser();
 
   const locked = Array.isArray(appState?.lockedLeaderReports) ? appState.lockedLeaderReports : [];
   const allProdCards = [
-    ...(Array.isArray(appState?.productionDeptCards) ? appState.productionDeptCards : []),
-    ...(Array.isArray(appState?.leaderInbox) ? appState.leaderInbox : [])
-  ].filter((item, i, arr) => i === arr.findIndex(x => String(x.id) === String(item.id)));
+    ...(Array.isArray(appState?.cards) ? appState.cards : []),
+    ...(Array.isArray(appState?.productionCards) ? appState.productionCards : [])
+  ].filter((item, i, arr) => arr.indexOf(item) === i);
 
-  // 1. شاشة الملخصات قبل فتح الدفتر
-  if (fbState.viewMode === "summary") {
-    const hdr = mk("div", "background:#0f2537; color:#fff; padding:12px 14px; border-radius:10px;");
-    hdr.innerHTML = `<strong style="font-size:1rem;">📚 دفتر الإنتاج اليومي — ملخصات الورديات</strong><br><small style="color:#cbd5e1;">اختر الوردية لفتح الدفتر الكامل (مقفل للقراءة فقط 🔒)</small>`;
+  // المستوى 1: أرشيف الأيام (بطاقات التاريخ المختصرة + حذف للمسؤول فقط)
+  if (!fbState.viewMode || fbState.viewMode === "summary") {
+    const daySet = new Set([todayKey]);
+    locked.forEach(r => daySet.add(window.extractItemDayKey(r)));
+    allProdCards.forEach(c => daySet.add(window.extractItemDayKey(c)));
+    const days = Array.from(daySet).sort((a, b) => b.localeCompare(a));
+
+    const hdr = mk("div", "background:linear-gradient(135deg,#231f1c,#3d352e); color:#faf6ee; padding:16px; border-radius:14px; border-bottom:3px solid #9a7b3e; text-align:center;");
+    hdr.innerHTML = `<div style="font-size:1.15rem; font-weight:800;">📚 أرشيف دفاتر الإنتاج اليومية</div><div style="font-size:0.82rem; color:#e7dec8; margin-top:4px;">اختر اليوم لفتح دفاتر الآلات الخاصة به (مقفلة للقراءة فقط 🔒)</div>`;
     box.appendChild(hdr);
 
-    const grid = mk("div", "", "", "pd-summary-grid");
-    mList.forEach((mName, mIdx) => {
-      sList.forEach((sName, sIdx) => {
-        const key = sKeys[sIdx];
-        const rep = locked.find(r => (r.machine || "").includes(mName) && (r.shift || "").includes(key));
-        const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && (Number(c.shiftIdx) === sIdx || (c.rawProData.shiftName || "").includes(key)));
-        const fCards = allProdCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (mIdx === 2 && (c.machine || "").includes("Rotoman"))));
-
-        if (!rep && lCards.length === 0 && fCards.length === 0) return;
-
-        const goodVal = rep ? rep.good : (lCards[0]?.rawProData?.good ?? "—");
-        const wasteVal = rep ? rep.waste : (lCards[0]?.rawProData?.waste ?? "—");
-        const remarkTxt = rep ? rep.remarks : (lCards[0]?.rawProData?.remarks || "توجد أوراق واردة للوردية");
-
-        const card = mk("div", "", "", "pd-sum-card");
-        card.innerHTML = `
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:6px;">
-              <strong style="color:#0f2537; font-size:0.95rem;">${mName}</strong>
-              <span style="background:#e0f2fe; color:#0369a1; padding:2px 8px; border-radius:6px; font-size:0.78rem; font-weight:bold;">${sName}</span>
-            </div>
-            <div class="pd-kpi-row" style="margin-top:8px;">
-              <div class="pd-kpi"><small>السليم</small><strong style="color:#15803d;">${goodVal}</strong></div>
-              <div class="pd-kpi"><small>التالف</small><strong style="color:#dc2626;">${wasteVal}</strong></div>
-              <div class="pd-kpi"><small>أوراق التغذية</small><strong>${fCards.length}</strong></div>
-            </div>
-            <div style="font-size:0.76rem; color:#475569; margin-top:8px;">${remarkTxt}</div>
-          </div>
-          <button type="button" class="pd-open-book-btn" onclick="window.openProdBookNow(${mIdx}, ${sIdx})">📖 فتح الدفتر الكامل (للقراءة فقط 🔒)</button>
-        `;
-        grid.appendChild(card);
-      });
+    const grid = mk("div", "display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:12px;");
+    days.forEach(dKey => {
+      const dRep = locked.filter(r => window.extractItemDayKey(r) === dKey);
+      const dCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey);
+      const isToday = dKey === todayKey;
+      const card = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid " + (isToday ? "#1b5e43" : "#9a7b3e") + "; border-radius:12px; padding:14px; cursor:pointer; box-shadow:0 4px 12px rgba(35,31,28,0.08); display:flex; flex-direction:column; gap:8px;");
+      card.onclick = () => window.openProdDayFolder(dKey);
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="color:#231f1c; font-size:0.95rem;">📅 ${window.formatArabicDayTitle(dKey)}</strong>
+          ${isToday ? `<span style="background:#1b5e43; color:#fff; padding:2px 8px; border-radius:12px; font-size:0.72rem; font-weight:bold;">اليوم</span>` : ""}
+        </div>
+        <div style="font-size:0.8rem; color:#5c5346;">📄 إجمالي الأوراق والتقارير المحفوظة: <b>${dRep.length + dCards.length}</b></div>
+        <div style="display:flex; gap:6px; margin-top:4px;">
+          <button type="button" style="flex:1; background:#231f1c; color:#faf6ee; border:none; padding:8px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.82rem;">📂 فتح ملف اليوم</button>
+          ${isAdmin ? `<button type="button" onclick="window.deleteProdArchiveDay('${dKey}', event)" style="background:#b91c1c; color:#fff; border:none; padding:8px 11px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.8rem;">🗑️ حذف</button>` : ""}
+        </div>
+      `;
+      grid.appendChild(card);
     });
-
-    if (!grid.children.length) {
-      grid.innerHTML = `<div class="item-card" style="text-align:center; padding:20px;">📭 لا توجد تقارير ورديات مرسلة إلى دائرة الإنتاج حتى الآن.</div>`;
-    }
     box.appendChild(grid);
     return;
   }
-  // 2. شاشة الدفتر القابل للتقليب
-  const mName = mList[fbState.machineIdx] || mList[0];
-  const sName = sList[fbState.shiftIdx] || sList[0];
-  const key = sKeys[fbState.shiftIdx] || "صباح";
 
-  const rep = locked.find(r => (r.machine || "").includes(mName) && (r.shift || "").includes(key));
-  const lCards = allProdCards.filter(c => c.rawProData && (c.machine || "").includes(mName) && (Number(c.shiftIdx) === fbState.shiftIdx || (c.rawProData.shiftName || "").includes(key)));
-  const fCards = allProdCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (fbState.machineIdx === 2 && (c.machine || "").includes("Rotoman"))));
+  // المستوى 2: بطاقات الآلات داخل اليوم المختار
+  if (fbState.viewMode === "day_machines") {
+    const dKey = fbState.selectedDay || todayKey;
+    const dRep = locked.filter(r => window.extractItemDayKey(r) === dKey);
+    const dCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey);
+
+    const topBar = mk("div", "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#f3ece0; border:1px solid #d6cbb5; padding:10px 14px; border-radius:12px; margin-bottom:10px;");
+    topBar.innerHTML = `
+      <button type="button" onclick="window.backToProdSummaries()" style="background:#231f1c; color:#faf6ee; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">→ العودة لأرشيف الأيام</button>
+      <strong style="color:#231f1c; font-size:0.95rem;">📅 ${window.formatArabicDayTitle(dKey)}</strong>
+    `;
+    box.appendChild(topBar);
+
+    const mGrid = mk("div", "display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px;");
+    mList.forEach((mName, mIdx) => {
+      const mReps = dRep.filter(r => (r.machine || "").includes(mName));
+      const mLCards = dCards.filter(c => c.rawProData && (c.machine || "").includes(mName));
+      const mFCards = dCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (mIdx === 2 && (c.machine || "").includes("Rotoman"))));
+      const totalGood = mReps.reduce((s, r) => s + (Number(r.good) || 0), 0) || mLCards.reduce((s, c) => s + (Number(c.rawProData?.good) || 0), 0);
+      const totalWaste = mReps.reduce((s, r) => s + (Number(r.waste) || 0), 0) || mLCards.reduce((s, c) => s + (Number(c.rawProData?.waste) || 0), 0);
+      const sheetsCount = mReps.length + mLCards.length + mFCards.length;
+
+      const mc = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid #1b5e43; border-radius:14px; padding:15px; box-shadow:0 4px 14px rgba(35,31,28,0.08); display:flex; flex-direction:column; gap:10px;");
+      mc.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:1.05rem; color:#231f1c;">🖨️ ${mName}</strong>
+          <span style="background:#e7dec8; color:#4a3f35; padding:3px 9px; border-radius:10px; font-size:0.75rem; font-weight:bold;">${sheetsCount} أوراق</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; text-align:center;">
+          <div style="background:#f3ece0; border:1px solid #dfd5c0; border-radius:8px; padding:6px;"><small style="color:#6b5e4f; display:block;">السليم</small><strong style="color:#1b5e43;">${totalGood}</strong></div>
+          <div style="background:#f3ece0; border:1px solid #dfd5c0; border-radius:8px; padding:6px;"><small style="color:#6b5e4f; display:block;">التالف</small><strong style="color:#b91c1c;">${totalWaste}</strong></div>
+          <div style="background:#f3ece0; border:1px solid #dfd5c0; border-radius:8px; padding:6px;"><small style="color:#6b5e4f; display:block;">التغذية</small><strong style="color:#231f1c;">${mFCards.length}</strong></div>
+        </div>
+        <button type="button" onclick="window.openMachineDailyBook('${dKey}', ${mIdx})" style="width:100%; background:#1b5e43; color:#fff; border:none; padding:10px; border-radius:9px; font-weight:800; cursor:pointer; font-size:0.88rem;">📖 فتح دفتر ${mName} (للقراءة فقط 🔒)</button>
+      `;
+      mGrid.appendChild(mc);
+    });
+    // 2. شاشة الدفتر القابل للتقليب (موحد للآلة في اليوم المختار + بيج فاخر + تقليب بالضغط واللمس)
+  const dKey = fbState.selectedDay || todayKey;
+  const mName = mList[fbState.machineIdx] || mList[0];
+
+  const dayReps = locked.filter(r => window.extractItemDayKey(r) === dKey && (r.machine || "").includes(mName));
+  const dayLCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && c.rawProData && (c.machine || "").includes(mName));
+  const dayFCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && !c.rawProData && ((c.machine || "").includes(mName) || (fbState.machineIdx === 2 && (c.machine || "").includes("Rotoman"))));
 
   const pages = [];
-  if (rep) {
-    pages.push({ type: rep.paperSnapshot ? "official" : "leader_summary", title: "تقرير قائد الآلة للوردية", data: rep });
-  }
-  lCards.forEach((lc, idx) => {
-    pages.push({ type: "leader_card", title: `تقرير قائد الآلة #${idx + 1}`, data: lc });
+  dayReps.forEach((rep, idx) => {
+    pages.push({
+      type: rep.paperSnapshot ? "official" : "leader_summary",
+      title: `📄 ورقة قائد الآلة الرسمية (${rep.shift || ""}) #${idx + 1}`,
+      data: rep
+    });
   });
-  fCards.forEach((fc, idx) => {
-    pages.push({ type: "feeder", title: `ورقة وحدة التغذية #${idx + 1}: ${fc.title || ""}`, data: fc });
+  dayLCards.forEach((lc, idx) => {
+    pages.push({
+      type: "leader_card",
+      title: `🎛️ تقرير قائد الآلة (${lc.rawProData?.shiftName || ""}) #${idx + 1}`,
+      data: lc
+    });
   });
-  if (!pages.length) pages.push({ type: "empty", title: "لا توجد صفحات", data: null });
+  dayFCards.forEach((fc, idx) => {
+    pages.push({
+      type: "feeder",
+      title: `🧻 ورقة وحدة التغذية #${idx + 1}: ${fc.title || ""}`,
+      data: fc
+    });
+  });
+  if (!pages.length) pages.push({ type: "empty", title: "لا توجد أوراق مسجلة لهذه الآلة في هذا اليوم", data: null });
   if (fbState.pageIdx >= pages.length) fbState.pageIdx = 0;
 
-  const topNav = mk("div", "display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;");
+  const cur = pages[fbState.pageIdx];
+
+  const topNav = mk("div", "display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; background:#f3ece0; border:1px solid #d6cbb5; padding:10px 14px; border-radius:12px; margin-bottom:10px;");
   topNav.innerHTML = `
-    <button type="button" onclick="window.backToProdSummaries()" style="background:#475569; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">→ العودة للملخصات</button>
-    <span style="background:#fef3c7; color:#92400e; padding:5px 10px; border-radius:6px; font-size:0.78rem; font-weight:bold;">🔒 الدفتر محفوظ للقراءة فقط</span>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button type="button" onclick="window.backToProdSummaries()" style="background:#231f1c; color:#faf6ee; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">→ العودة للآلات</button>
+      <strong style="color:#231f1c; font-size:0.95rem;">📖 دفتر ${mName} — ${window.formatArabicDayTitle(dKey)}</strong>
+    </div>
+    <span style="background:#e7dec8; color:#4a3f35; border:1px solid #cbbd9f; padding:5px 10px; border-radius:8px; font-size:0.78rem; font-weight:bold;">🔒 للقراءة فقط — اضغط على حافة الورقة أو الأزرار للتقليب</span>
   `;
   box.appendChild(topNav);
 
-  const shell = mk("div", "", "", "nb-shell");
-  const spread = mk("div", "", "", "nb-spread");
+  const bookFrame = mk("div", "width:100%; background:linear-gradient(180deg,#efe6d5,#faf6ee); border:2px solid #cbbd9f; border-radius:16px; box-shadow:0 12px 28px rgba(35,31,28,0.14); padding:14px; position:relative; transition:all 0.25s ease;");
 
-  const rightPage = mk("div", "", "", "nb-page-right");
-  const summaryRemarks = rep ? rep.remarks : (lCards[0]?.rawProData?.remarks || "بيانات مجمعة من قائد الآلة ووحدة التغذية");
-  rightPage.innerHTML = `
-    <div class="nb-cover-card">
-      <div style="display:inline-block; background:#108959; color:#fff; padding:4px 14px; border-radius:20px; font-weight:800; font-size:0.85rem;">${sName}</div>
-      <h2 style="margin:12px 0 6px; color:#0f2537; font-size:1.35rem;">${mName}</h2>
-      <div style="font-size:0.82rem; color:#64748b; margin-bottom:14px;">قسم الطباعة الشريطية — دفتر الإنتاج اليومي</div>
-      <div style="background:#fff; border:1px solid #e2ddd2; border-radius:8px; padding:10px; text-align:right; font-size:0.82rem;">
-        <strong>📌 ملخص أحداث الوردية:</strong>
-        <p style="margin:6px 0 0; color:#334155;">${summaryRemarks}</p>
-      </div>
-    </div>
-    <div style="text-align:center; font-size:0.82rem; color:#64748b; margin-top:10px;">
-      صفحة ${fbState.pageIdx + 1} من ${pages.length}
-    </div>
+  const pageHeader = mk("div", "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:2px solid #d6cbb5; padding-bottom:8px; margin-bottom:10px;");
+  pageHeader.innerHTML = `
+    <span style="font-weight:800; color:#1b5e43; font-size:0.95rem;">${cur.title}</span>
+    <span style="background:#231f1c; color:#faf6ee; padding:3px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">ورقة ${fbState.pageIdx + 1} من ${pages.length}</span>
   `;
+  bookFrame.appendChild(pageHeader);
 
-  const leftPage = mk("div", "", "", "nb-page-left pd-readonly-lock");
-  const cur = pages[fbState.pageIdx];
-  const contentHolder = mk("div");
-  contentHolder.innerHTML = `<div style="font-weight:bold; color:#0f2537; border-bottom:2px dashed #cbd5e1; padding-bottom:6px; margin-bottom:8px;">${cur.title}</div>`;
+  const sheetCanvas = mk("div", "width:100%; min-height:360px; background:#fffdf9; border:1px solid #dfd5c0; border-radius:12px; padding:12px; position:relative; overflow-x:auto; box-shadow:inset 0 0 18px rgba(154,123,62,0.08);");
+  sheetCanvas.classList.add("pd-readonly-lock");
 
-  const innerPage = mk("div");
+  // تقليب الورقة بالضغط بالماوس أو اللمس على الحافة اليمنى (السابق) أو اليسرى (التالي)
+  sheetCanvas.title = "اضغط على الجانب الأيسر للورقة التالية، أو الجانب الأيمن للورقة السابقة";
+  sheetCanvas.onclick = function (e) {
+    const rect = sheetCanvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    if (clickX < rect.width * 0.28 && fbState.pageIdx < pages.length - 1) {
+      window.turnProdBookPage(1);
+    } else if (clickX > rect.width * 0.72 && fbState.pageIdx > 0) {
+      window.turnProdBookPage(-1);
+    }
+  };
+
+  const innerPage = mk("div", "width:100%;");
   if (cur.type === "official") {
-    window.renderShiftReportForm(innerPage, cur.data.paperSnapshot.machineIdx, cur.data.paperSnapshot.shiftIdx, cur.data.paperSnapshot, true);
+    const snap = { rows: [], ...cur.data.paperSnapshot };
+    window.renderShiftReportForm(innerPage, snap.machineIdx ?? fbState.machineIdx, snap.shiftIdx ?? 0, snap, true);
   } else if (cur.type === "leader_summary") {
     const r = cur.data;
     innerPage.innerHTML = `
-      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:12px; font-size:0.85rem; line-height:1.8;">
+      <div style="background:#faf6ee; border:1px solid #d6cbb5; border-radius:10px; padding:16px; font-size:0.9rem; line-height:2; color:#231f1c;">
         <div><b>الآلة:</b> ${r.machine} | <b>الوردية:</b> ${r.shift}</div>
-        <div><b>الإنتاج السليم:</b> <span style="color:#15803d; font-weight:bold;">${r.good}</span> | <b>التالف:</b> <span style="color:#dc2626; font-weight:bold;">${r.waste}</span></div>
+        <div><b>الإنتاج السليم:</b> <span style="color:#1b5e43; font-weight:bold;">${r.good}</span> | <b>التالف:</b> <span style="color:#b91c1c; font-weight:bold;">${r.waste}</span></div>
         <div><b>ساعات العمل والتوقفات:</b> ${r.hours} (${r.stops || "—"})</div>
         <div><b>ملاحظات الطاقم:</b> ${r.remarks || "—"}</div>
       </div>
@@ -821,39 +926,40 @@ window.renderProductionDeptNotebook = function renderProductionDeptNotebook() {
       ? p.workers.map((w, i) => `<div>${i + 1}. <b>${w.name}</b> — ${w.role || ""} (${w.hours || "8 ساعات"})</div>`).join("")
       : "<div>لا يوجد طاقم مسجل</div>";
     innerPage.innerHTML = `
-      <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:12px; font-size:0.85rem; line-height:1.8;">
+      <div style="background:#faf6ee; border:1px solid #d6cbb5; border-radius:10px; padding:16px; font-size:0.9rem; line-height:2; color:#231f1c;">
         <div><b>الملزمة / الإصدار:</b> ${p.sig || "—"} | <b>التاريخ:</b> ${p.date || "—"}</div>
         <div><b>العداد:</b> من <b>${p.start ?? 0}</b> إلى <b>${p.end ?? 0}</b></div>
-        <div><b>الإجمالي:</b> ${p.total ?? 0} | <b style="color:#15803d;">السليم:</b> ${p.good ?? 0} | <b style="color:#dc2626;">التالف:</b> ${p.waste ?? 0}</div>
-        <hr style="border:0; border-top:1px solid #e2e8f0; margin:6px 0;">
+        <div><b>الإجمالي:</b> ${p.total ?? 0} | <b style="color:#1b5e43;">السليم:</b> ${p.good ?? 0} | <b style="color:#b91c1c;">التالف:</b> ${p.waste ?? 0}</div>
+        <hr style="border:0; border-top:1px solid #d6cbb5; margin:8px 0;">
         <div><b>👥 الطاقم الحاضر:</b>${workersHtml}</div>
-        <div style="margin-top:6px;"><b>📝 ملاحظات:</b> ${p.remarks || "—"}</div>
+        <div style="margin-top:8px;"><b>📝 ملاحظات:</b> ${p.remarks || "—"}</div>
       </div>
     `;
   } else if (cur.type === "feeder") {
     if (cur.data.shiftMatData && typeof renderShiftMatSheetSection === "function") {
-      shiftMatDraft = JSON.parse(JSON.stringify(cur.data.shiftMatData));
+      shiftMatDraft = { rows: [], ...JSON.parse(JSON.stringify(cur.data.shiftMatData)) };
       renderShiftMatSheetSection(innerPage, false);
     } else if (cur.data.cardData && typeof renderReelsSheetSection === "function") {
-      reelsDraft = JSON.parse(JSON.stringify(cur.data.cardData));
+      reelsDraft = { rows: [], ...JSON.parse(JSON.stringify(cur.data.cardData)) };
       renderReelsSheetSection(innerPage);
     }
+  } else {
+    innerPage.innerHTML = `<div style="text-align:center; padding:40px 10px; color:#6b5e4f; font-weight:bold;">📭 لا توجد أوراق مسجلة لهذه الآلة في هذا اليوم بعد.</div>`;
   }
-  contentHolder.appendChild(innerPage);
 
-  const flipBar = mk("div", "display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:8px; border-top:1px solid #cbd5e1;");
+  sheetCanvas.appendChild(innerPage);
+  bookFrame.appendChild(sheetCanvas);
+
+  const flipBar = mk("div", "display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #d6cbb5;");
   flipBar.innerHTML = `
-    <button type="button" onclick="window.turnProdBookPage(-1)" ${fbState.pageIdx === 0 ? "disabled" : ""} style="background:#0f2537; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer; opacity:${fbState.pageIdx === 0 ? "0.4" : "1"};">▶ الصفحة السابقة</button>
-    <span style="font-weight:bold; font-size:0.82rem;">${fbState.pageIdx + 1} / ${pages.length}</span>
-    <button type="button" onclick="window.turnProdBookPage(1)" ${fbState.pageIdx >= pages.length - 1 ? "disabled" : ""} style="background:#0f2537; color:#fff; border:none; padding:7px 14px; border-radius:6px; font-weight:bold; cursor:pointer; opacity:${fbState.pageIdx >= pages.length - 1 ? "0.4" : "1"};">الصفحة التالية ◀</button>
+    <button type="button" onclick="window.turnProdBookPage(-1)" ${fbState.pageIdx === 0 ? "disabled" : ""} style="background:#231f1c; color:#faf6ee; border:none; padding:9px 16px; border-radius:8px; font-weight:bold; cursor:pointer; opacity:${fbState.pageIdx === 0 ? "0.35" : "1"};">▶ الورقة السابقة</button>
+    <span style="font-weight:800; font-size:0.86rem; color:#231f1c;">${fbState.pageIdx + 1} / ${pages.length}</span>
+    <button type="button" onclick="window.turnProdBookPage(1)" ${fbState.pageIdx >= pages.length - 1 ? "disabled" : ""} style="background:#1b5e43; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-weight:bold; cursor:pointer; opacity:${fbState.pageIdx >= pages.length - 1 ? "0.35" : "1"};">الورقة التالية ◀</button>
   `;
-  leftPage.append(contentHolder, flipBar);
+  bookFrame.appendChild(flipBar);
+  box.appendChild(bookFrame);
 
-  spread.append(rightPage, leftPage);
-  shell.appendChild(spread);
-  box.appendChild(shell);
-
-  leftPage.querySelectorAll("input, textarea, select").forEach(el => { el.readOnly = true; el.disabled = true; });
+  sheetCanvas.querySelectorAll("input, textarea, select").forEach(el => { el.readOnly = true; el.disabled = true; });
 };
 
 if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
