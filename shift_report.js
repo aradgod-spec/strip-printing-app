@@ -2127,5 +2127,116 @@ if (document.getElementById("shiftReportView") && document.getElementById("shift
     }
   }, 400);
 })();
+// === إصلاح زر الإرسال لدائرة الإنتاج + عرض الورقة الرسمية (جدول المربعات) مباشرة في الدفتر ===
+window.sendOfficialSheetToDailyBook = async function () {
+  const paper = document.getElementById("officialInlinePaper");
+  if (!paper) return alert("⚠️ يرجى فتح ورقة تقرير الوردية أولاً.");
+
+  const mSel = document.getElementById("srMachine");
+  const sSel = document.getElementById("srShift");
+  const dInp = document.getElementById("srDate");
+  const mIdx = mSel ? Number(mSel.value) : 0;
+  const sIdx = sSel ? Number(sSel.value) : 0;
+  const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const sLabels = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
+  const mName = mList[mIdx] || "آلة كومباكتا 1";
+  const sName = sLabels[sIdx] || "صباح A.M";
+  const repDate = (dInp && dInp.value) ? dInp.value : new Date().toISOString().slice(0, 10);
+
+  const inputsData = Array.from(paper.querySelectorAll("input")).map(inp => ({
+    id: inp.id || "",
+    val: inp.value.trim()
+  }));
+  const redCells = Array.from(paper.querySelectorAll("#officialOpsGrid td.q-red-on")).map(
+    td => td.parentElement.rowIndex + "_" + td.cellIndex
+  );
+
+  const total = paper.querySelector("#srTotal")?.textContent || "0";
+  const good = paper.querySelector("#srGood")?.textContent || "0";
+  const waste = paper.querySelector("#srWaste")?.value || "0";
+  const remarks = paper.querySelector("#srRemarks")?.value.trim() || "لا توجد ملاحظات";
+
+  if (typeof window.appState === "undefined") window.appState = {};
+  if (!Array.isArray(appState.lockedLeaderReports)) appState.lockedLeaderReports = [];
+
+  const record = {
+    id: Date.now(),
+    machine: mName,
+    mIdx: mIdx,
+    shift: sName,
+    sIdx: sIdx,
+    isoDate: repDate,
+    date: repDate,
+    total: total,
+    good: good,
+    waste: waste,
+    remarks: remarks,
+    locked: true,
+    paperSnapshot: { inputsData, redCells }
+  };
+
+  appState.lockedLeaderReports.unshift(record);
+  if (typeof saveToCloud === "function") await saveToCloud();
+  alert(`✅ تم إرسال الورقة الرسمية بنجاح إلى دفتر دائرة الإنتاج!\n(${mName} — ${sName} | ${repDate})`);
+};
+
+// عرض الورقة الرسمية الكاملة (جدول المربعات) مباشرةً داخل صفحة الدفتر في دائرة الإنتاج
+const _origRenderSinglePage = window.renderSingleDailyProductionPage;
+window.renderSingleDailyProductionPage = function (host, rep, pageNum, totalPages) {
+  if (typeof _origRenderSinglePage === "function") {
+    _origRenderSinglePage.apply(this, arguments);
+  }
+
+  // إذا كان التقرير يحتوي على لقطة الورقة الرسمية (جدول الـ 8 ساعات)، اعرضها مباشرةً أسفل البطاقة للقراءة فقط
+  if (rep && rep.paperSnapshot) {
+    const inlineHost = document.createElement("div");
+    inlineHost.id = "prodDeptInlineSheetHost";
+    inlineHost.style.marginTop = "8px";
+    host.appendChild(inlineHost);
+
+    // بناء نسخة للعرض فقط من الورقة الرسمية
+    const tempBox = document.createElement("div");
+    if (typeof window.renderShiftReportForm === "function") {
+      // حفظ الحالة الحالية وإعادة بناء الورقة داخل الحاوية المؤقتة
+      const srBox = document.getElementById("shiftReportContainer");
+      const wrap = srBox ? srBox.querySelector(".off-wrap") : null;
+      if (wrap) {
+        const cloneWrap = wrap.cloneNode(true);
+        const clonePaper = cloneWrap.querySelector("#officialInlinePaper");
+        if (clonePaper) {
+          clonePaper.id = "prodReadOnlyPaper";
+          // تعبئة الخانات المعبأة وقفلها
+          const allInputs = Array.from(clonePaper.querySelectorAll("input"));
+          (rep.paperSnapshot.inputsData || []).forEach((item, idx) => {
+            if (allInputs[idx]) {
+              allInputs[idx].value = item.val || "";
+              allInputs[idx].readOnly = true;
+              allInputs[idx].disabled = true;
+            }
+          });
+          // تلوين مربعات الربع ساعة الحمراء وقفلها
+          const grid = clonePaper.querySelector("#officialOpsGrid");
+          if (grid && Array.isArray(rep.paperSnapshot.redCells)) {
+            grid.querySelectorAll("td.q-red-on").forEach(td => td.classList.remove("q-red-on"));
+            rep.paperSnapshot.redCells.forEach(coord => {
+              const [r, c] = coord.split("_").map(Number);
+              if (grid.rows[r]?.cells[c]) grid.rows[r].cells[c].classList.add("q-red-on");
+            });
+            Array.from(grid.tBodies[0].rows).forEach(tr => {
+              const cnt = tr.querySelectorAll("td.q-red-on").length;
+              if (cnt > 0 && tr.cells[27]) {
+                tr.cells[27].textContent = Math.floor(cnt / 4) + ":" + ((cnt % 4) * 15 || "00");
+              }
+              for (let c = 2; c <= 25; c++) {
+                if (tr.cells[c]) tr.cells[c].onclick = null;
+              }
+            });
+          }
+        }
+        inlineHost.appendChild(cloneWrap);
+      }
+    }
+  }
+};
 
 
