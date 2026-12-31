@@ -665,7 +665,8 @@ window.openShiftReport = function () {
   fbState.viewMode = "summary";
   if (typeof openView === "function") openView("shiftReportView");
   renderProductionDeptNotebook();
-function renderProductionDeptNotebook() {
+};
+  function renderProductionDeptNotebook() {
   const box = document.getElementById("shiftReportContainer");
   if (!box) return;
   box.innerHTML = "";
