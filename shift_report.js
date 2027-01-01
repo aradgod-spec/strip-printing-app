@@ -753,7 +753,7 @@ window.deleteProdArchiveDay = async function (dayKey, ev) {
     if (Array.isArray(appState.lockedLeaderReports)) {
       appState.lockedLeaderReports = appState.lockedLeaderReports.filter(r => window.extractItemDayKey(r) !== dayKey);
     }
-    ["cards", "productionCards", "productionDeptCards", "savedCards", "history"].forEach(k => {
+    ["cards", "productionCards", "productionDeptCards", "productionDeptInbox", "savedCards", "history"].forEach(k => {
       if (Array.isArray(appState[k])) {
         appState[k] = appState[k].filter(c => window.extractItemDayKey(c) !== dayKey);
       }
@@ -767,7 +767,7 @@ window.deleteProdArchiveDay = async function (dayKey, ev) {
 
 window.deleteProductionNotebookEntry = async function (source, id) {
   if (!window.isNotebookAdminUser()) return alert("⛔ هذه الصلاحية متاحة للمسؤول فقط.");
-  const allowedSources = ["lockedLeaderReports", "cards", "productionCards", "productionDeptCards", "savedCards", "history"];
+  const allowedSources = ["lockedLeaderReports", "cards", "productionCards", "productionDeptCards", "productionDeptInbox", "savedCards", "history"];
   if (!allowedSources.includes(source) || !Array.isArray(appState?.[source])) return;
   const entries = appState[source];
   const entryIndex = entries.findIndex(item => String(item?.id) === String(id));
@@ -848,7 +848,7 @@ function notebookItemStats(item) {
 }
 
 function getNotebookItemSource(item) {
-  return ["productionDeptCards", "cards", "productionCards", "savedCards", "history"]
+  return ["productionDeptInbox", "productionDeptCards", "cards", "productionCards", "savedCards", "history"]
     .find(source => Array.isArray(appState?.[source]) && appState[source].includes(item));
 }
 
@@ -867,7 +867,8 @@ window.renderProductionDeptNotebook = function () {
   const allProdCards = [
     ...(Array.isArray(appState?.cards) ? appState.cards : []),
     ...(Array.isArray(appState?.productionCards) ? appState.productionCards : []),
-    ...(Array.isArray(appState?.productionDeptCards) ? appState.productionDeptCards : [])
+    ...(Array.isArray(appState?.productionDeptCards) ? appState.productionDeptCards : []),
+    ...(Array.isArray(appState?.productionDeptInbox) ? appState.productionDeptInbox : [])
   ].filter((item, i, arr) => arr.indexOf(item) === i);
 
   // المستوى 1: أرشيف الأيام (بطاقات التاريخ المختصرة + حذف للمسؤول فقط)
@@ -973,11 +974,12 @@ window.renderProductionDeptNotebook = function () {
     mList.forEach((mName, mIdx) => {
       const mReps = dRep.filter(r => notebookItemMatchesMachine(r, mIdx));
       const mLCards = dCards.filter(c => c.rawProData && notebookItemMatchesMachine(c, mIdx));
-      const mFCards = dCards.filter(c => !c.rawProData && notebookItemMatchesMachine(c, mIdx));
-      const machineItems = [...mReps, ...mLCards, ...mFCards];
+      const mFCards = dCards.filter(c => !c.rawProData && getNotebookItemSource(c) !== "productionDeptInbox" && notebookItemMatchesMachine(c, mIdx));
+      const mInbox = dCards.filter(c => getNotebookItemSource(c) === "productionDeptInbox" && notebookItemMatchesMachine(c, mIdx));
+      const machineItems = [...mReps, ...mLCards, ...mFCards, ...mInbox];
       const totalGood = machineItems.reduce((sum, item) => sum + notebookItemStats(item).good, 0);
       const totalWaste = machineItems.reduce((sum, item) => sum + notebookItemStats(item).waste, 0);
-      const sheetsCount = mReps.length + mLCards.length + mFCards.length;
+      const sheetsCount = mReps.length + mLCards.length + mFCards.length + mInbox.length;
 
       const mc = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid #1b5e43; border-radius:14px; padding:15px; box-shadow:0 4px 14px rgba(35,31,28,0.08); display:flex; flex-direction:column; gap:10px;");
       mc.innerHTML = `
@@ -1004,7 +1006,8 @@ window.renderProductionDeptNotebook = function () {
 
   const dayReps = locked.filter(r => window.extractItemDayKey(r) === dKey && getNotebookItemShiftIndices(r).includes(shiftIndex) && notebookItemMatchesMachine(r, fbState.machineIdx));
   const dayLCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex) && c.rawProData && notebookItemMatchesMachine(c, fbState.machineIdx));
-  const dayFCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex) && !c.rawProData && notebookItemMatchesMachine(c, fbState.machineIdx));
+  const dayFCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex) && getNotebookItemSource(c) !== "productionDeptInbox" && !c.rawProData && notebookItemMatchesMachine(c, fbState.machineIdx));
+  const dayInbox = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex) && getNotebookItemSource(c) === "productionDeptInbox" && notebookItemMatchesMachine(c, fbState.machineIdx));
 
   const pages = [];
   dayReps.forEach((rep, idx) => {
@@ -1029,6 +1032,14 @@ window.renderProductionDeptNotebook = function () {
       title: `🧻 ورقة وحدة التغذية #${idx + 1}: ${fc.title || ""}`,
       data: fc,
       source: getNotebookItemSource(fc)
+    });
+  });
+  dayInbox.forEach((item, idx) => {
+    pages.push({
+      type: "inbox",
+      title: `📥 ${item.title || "تقرير الإنتاج"} #${idx + 1}`,
+      data: item,
+      source: "productionDeptInbox"
     });
   });
   if (!pages.length) pages.push({ type: "empty", title: "لا توجد أوراق مسجلة لهذه الآلة في هذا اليوم", data: null });
@@ -1088,6 +1099,17 @@ window.renderProductionDeptNotebook = function () {
         <div><b>الإنتاج السليم:</b> <span style="color:#1b5e43; font-weight:bold;">${r.good}</span> | <b>التالف:</b> <span style="color:#b91c1c; font-weight:bold;">${r.waste}</span></div>
         <div><b>ساعات العمل والتوقفات:</b> ${r.hours} (${r.stops || "—"})</div>
         <div><b>ملاحظات الطاقم:</b> ${r.remarks || "—"}</div>
+      </div>
+    `;
+  } else if (cur.type === "inbox") {
+    const item = cur.data;
+    innerPage.innerHTML = `
+      <div style="background:#faf6ee;border:1px solid #d6cbb5;border-right:5px solid #1b5e43;border-radius:10px;padding:16px;font-size:0.9rem;line-height:2;color:#231f1c;">
+        <div style="display:flex;justify-content:space-between;gap:8px;"><strong>${item.title || "تقرير الإنتاج"}</strong><span style="background:#dcfce7;color:#166534;border-radius:12px;padding:2px 8px;font-size:.72rem;font-weight:bold;">مقفل للقراءة فقط 🔒</span></div>
+        <div><b>الآلة:</b> ${item.machine || "—"} | <b>الوردية:</b> ${item.shift || "—"}</div>
+        <div><b>التاريخ:</b> ${item.date || "—"} | <b>وقت الإرسال:</b> ${item.timestamp || "—"}</div>
+        <hr style="border:0;border-top:1px solid #d6cbb5;margin:8px 0;">
+        <div style="white-space:pre-line;">${String(item.summary || "لا توجد تفاصيل إضافية").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>
       </div>
     `;
   } else if (cur.type === "leader_card") {

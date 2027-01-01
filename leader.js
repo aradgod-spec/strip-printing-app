@@ -253,6 +253,20 @@ async function saveLeaderProductionReport() {
     rawProData: reportPayload
   });
 
+  if (typeof sendItemToProductionDept === "function") {
+    await sendItemToProductionDept({
+      type: "leader_attendance_production",
+      title: `تقرير الوردية والحضور - ${machines[m]}`,
+      machineIdx: m,
+      shiftIdx: s,
+      machine: machines[m],
+      shift: shiftNames[s],
+      dateKey: reportPayload.date,
+      summary: `الملزمة: ${sigInfo}\nالعداد: ${start} إلى ${end}\nالسليم: ${good} | التالف: ${waste} (${pct}%)\nالحضور: ${att.presentCount}\nالحالة: ${status}\nالملاحظات: ${issue}\n${att.text}`,
+      payload: reportPayload
+    });
+  }
+
   if (typeof renderReports === "function") renderReports();
   if (typeof saveToCloud === "function") await saveToCloud();
   alert("✅ تم حفظ التقرير وتعبئة بيانات العمال وساعات دوامهم في التقرير الرسمي بنجاح!");
@@ -464,6 +478,19 @@ async function printLeaderExitPermit() {
     sentToAdmin: true
   };
   appState.exitPermits.unshift(record);
+  if (typeof sendItemToProductionDept === "function") {
+    await sendItemToProductionDept({
+      type: "exit_permit",
+      title: `إذن خروج رقم ${data.number || "—"}`,
+      machine: data.machine,
+      machineIdx: ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"].indexOf(data.machine),
+      shift: data.shift,
+      shiftIdx: ["الصباح", "المساء", "الليل"].indexOf(data.shift),
+      dateKey: document.getElementById("exitDate")?.value || new Date().toISOString().slice(0, 10),
+      summary: `الموظف: ${data.employee} | الكمبيوتر: ${data.computer} | المغادرة: ${data.departure} | المدة: ${data.duration || "—"} ساعة | العودة: ${data.returnTime}`,
+      payload: record
+    });
+  }
   if (typeof saveToCloud === "function") await saveToCloud();
   if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
   alert("✅ تم إرسال إذن الخروج إلى المسؤول بنجاح.");
@@ -764,6 +791,19 @@ async function sendLeaderMaintenanceJob() {
     createdAt: new Date().toLocaleString("ar-SA")
   };
   appState.maintenanceJobSheets.unshift(sheet);
+  if (typeof sendItemToProductionDept === "function") {
+    await sendItemToProductionDept({
+      type: "maintenance_job",
+      title: `طلب صيانة ${leader.number || "—"}`,
+      machine: leader.machine,
+      machineIdx: leader.machineIdx,
+      shift: leader.shift,
+      shiftIdx: leader.shiftIdx,
+      dateKey: leader.date || new Date().toISOString().slice(0, 10),
+      summary: `الآلة: ${leader.machine} | الوردية: ${leader.shift}\nالعطل: ${leader.description || "—"}\nالإنتاج المفقود: ${leader.loss || "—"} | MRM: ${leader.mrm || "—"}`,
+      payload: sheet
+    });
+  }
   await saveToCloud();
   if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
   if (typeof renderMaint === "function") renderMaint();

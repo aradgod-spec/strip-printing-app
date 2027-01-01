@@ -5,7 +5,7 @@ header { background: var(--primary); color: #fff; padding: 12px 14px; display: f
 header h1 { font-size: 1rem; font-weight: 800; }
 .header-actions { display: flex; gap: 6px; align-items: center; }
 .role-badge { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 5px 9px; border-radius: 18px; font-size: 0.72rem; cursor: pointer; }
-.container { width: 100%; max-width: 100%; margin: 0 auto; padding: 12px; }
+.container { width: 100%; max-width: 1600px; margin: 0 auto; padding: 12px; }
 .machine-box, .sub-view { background: var(--card); border-radius: 16px; padding: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid var(--border); margin-bottom: 16px; }
 .machine-tabs, .shift-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
 .machine-tab { background: #f8fafc; border: 1.5px solid var(--border); border-radius: 10px; padding: 7px 3px; font-size: 0.74rem; font-weight: 700; color: var(--muted); cursor: pointer; text-align: center; }
@@ -546,5 +546,115 @@ body.dark .fp-role-default .fp-role-banner { background: #1e293b; color: #e2e8f0
   100% {
     opacity: 1;
     transform: rotateY(0deg) translateX(0);
+  }
+}
+
+/* === تصميم متجاوب لدائرة الإنتاج والدفاتر === */
+#shiftReportView {
+  min-height: calc(100vh - 150px);
+  background:
+    radial-gradient(circle at 90% 5%, rgba(37, 99, 235, 0.10), transparent 22rem),
+    linear-gradient(145deg, #f8fafc 0%, #eef5f3 100%);
+  border: 1px solid #dbe5e5;
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10);
+  padding: 14px;
+}
+
+#shiftReportView > .back-bar {
+  background: linear-gradient(135deg, #12334a 0%, #1b5e43 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin: -2px -2px 12px;
+  box-shadow: 0 5px 14px rgba(15, 37, 55, 0.18);
+}
+
+#shiftReportView > .back-bar .back-btn {
+  background: rgba(255, 255, 255, 0.96);
+  color: #12334a;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  padding: 7px 12px;
+}
+
+#shiftReportContainer {
+  width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+#shiftReportContainer > div {
+  max-width: 100%;
+}
+
+#shiftReportContainer [style*="grid-template-columns:repeat(auto-fill"] ,
+#shiftReportContainer [style*="grid-template-columns:repeat(auto-fit"] {
+  gap: 14px !important;
+}
+
+#shiftReportContainer [style*="bookFrame"] {
+  max-width: 100%;
+}
+
+@media screen and (min-width: 768px) {
+  .container {
+    max-width: 1500px;
+    padding: 16px 20px;
+  }
+
+  #shiftReportView {
+    padding: 18px;
+  }
+
+  #shiftReportContainer {
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  #shiftReportContainer [style*="background:#faf6ee"] {
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  #shiftReportContainer [style*="cursor:pointer"][style*="background:#faf6ee"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(35, 31, 28, 0.12);
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .container {
+    padding: 8px;
+  }
+
+  #quickTopNavBar {
+    padding-inline: 8px;
+  }
+
+  #shiftReportView {
+    min-height: calc(100vh - 145px);
+    border-radius: 12px;
+    padding: 8px;
+  }
+
+  #shiftReportView > .back-bar {
+    border-radius: 10px;
+    padding: 9px;
+  }
+
+  #shiftReportContainer [style*="grid-template-columns:repeat(3,1fr)"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  #shiftReportContainer [style*="display:flex"][style*="justify-content:space-between"] {
+    gap: 6px;
+  }
+
+  #shiftReportContainer button {
+    min-height: 38px;
+  }
+
+  #shiftReportContainer [style*="min-height:360px"] {
+    min-height: 280px !important;
   }
 }
