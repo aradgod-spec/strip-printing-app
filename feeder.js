@@ -3,7 +3,7 @@ let activeFeederTab = "reels"; // "reels" = جميع الورديات | "shiftMa
 
 function createEmptyReelsDraft() {
   return {
-    date: new Date().toISOString().slice(0, 10),
+    date: window.getLocalDateKey(),
     machineIdx: 2,
     shiftIdx: 0,
     qtySig: "", edition: "", soundWt: "", itemNo: "",
@@ -21,7 +21,7 @@ function createEmptyReelsDraft() {
 function createEmptyShiftMatDraft() {
   return {
     id: null,
-    date: new Date().toISOString().slice(0, 10),
+    date: window.getLocalDateKey(),
     machineIdx: 0,
     shiftIdx: 0,
     machines: { c1: false, c2: false, rotoman: false },
@@ -53,7 +53,10 @@ function loadSavedDraft(key, fallbackFn) {
     const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") return parsed;
+      if (parsed && typeof parsed === "object") {
+        parsed.date = window.getLocalDateKey();
+        return parsed;
+      }
     }
   } catch (e) {}
   return fallbackFn();
@@ -85,10 +88,12 @@ function syncDraftsFromCloudIfNewer() {
   if (cloudTs > localTs) {
     if (appState.feederDrafts.reels) {
       reelsDraft = appState.feederDrafts.reels;
+      reelsDraft.date = window.getLocalDateKey();
       localStorage.setItem("feederReelsDraft_v2", JSON.stringify(reelsDraft));
     }
     if (appState.feederDrafts.shiftMat) {
       shiftMatDraft = appState.feederDrafts.shiftMat;
+      shiftMatDraft.date = window.getLocalDateKey();
       localStorage.setItem("feederShiftMatDraft_v2", JSON.stringify(shiftMatDraft));
     }
     localStorage.setItem("feederDraftsTs", String(cloudTs));
@@ -395,7 +400,7 @@ function renderReelsSheetSection(parent) {
 
   const metaGrid = el("div", { className: "feeder-meta-grid" });
   const metaItems = [
-    ["التاريخ", "DATE", mkInp("text", "fdDate", d.date, v => d.date = v), "كمية الملزمة", "QUANTITY OF SIG", mkInp("number", "fdQtySig", d.qtySig, v => { d.qtySig = v; calcReelsSheetTotals(); })],
+    ["التاريخ", "DATE", mkInp("date", "fdDate", d.date, v => d.date = v), "كمية الملزمة", "QUANTITY OF SIG", mkInp("number", "fdQtySig", d.qtySig, v => { d.qtySig = v; calcReelsSheetTotals(); })],
     ["الإصدار ورقم الطبعة", "EDITION ISSUE", mkInp("text", "fdEdition", d.edition, v => d.edition = v), "وزن الورق السليم", "WEIGH OF SOUND PAPER", mkInp("number", "fdSoundWt", d.soundWt, v => { d.soundWt = v; calcReelsSheetTotals(); })],
     ["رقم الورق المستعمل", "ITEM NUMBER", mkInp("text", "fdItemNo", d.itemNo, v => d.itemNo = v), "وزن البكرات المستخدمة", "USED REELS WEIGHT", mkInp("number", "fdUsedReelsWt", d.usedReelsWt, v => d.usedReelsWt = v)],
     ["الآلة", "MACHINE", mSel, "وزن الورق التالف", "WEIGH OF WASTE PAPER", mkInp("number", "fdWastePaperWt", d.wastePaperWt, v => { d.wastePaperWt = v; calcReelsSheetTotals(); })],
@@ -575,7 +580,7 @@ function renderShiftMatSheetSection(parent, isLeaderEditMode) {
       el("td", null, [mkSmInp("text", st.sigPages, v => st.sigPages = v)]),
       el("td", null, [mkSmInp("text", st.sigNo, v => st.sigNo = v)]),
       el("td", null, [mkSmInp("number", st.sigWeight, v => st.sigWeight = v)]),
-      el("td", null, [mkSmInp("text", st.date, v => st.date = v)])
+      el("td", null, [mkSmInp("date", st.date || window.getLocalDateKey(), v => st.date = v)])
     ])
   ]);
   sheet.appendChild(el("div", { className: "sm-scroll" }, [topTbl]));
@@ -786,6 +791,10 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
 
   const isReels = activeFeederTab === "reels";
   const payload = JSON.parse(JSON.stringify(isReels ? reelsDraft : shiftMatDraft));
+  const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(String(payload.date || ""))
+    ? String(payload.date)
+    : window.getLocalDateKey();
+  payload.date = dateKey;
   const machineNamesAr = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
   const shiftNamesAr = ["الصباح", "المساء", "الليل"];
   const mIdx = Number(document.getElementById("feederMachineSelect")?.value ?? payload.machineIdx ?? 0);
@@ -808,7 +817,7 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
     machineIdx: mIdx,
     shiftIdx: sIdx,
     shift: sName,
-    date: payload.date || new Date().toISOString().slice(0, 10),
+    date: payload.date || window.getLocalDateKey(),
     timestamp: new Date().toLocaleString("ar-SA"),
     editableByLeader: !isReels,
     cardData: isReels ? payload : null,
@@ -818,6 +827,7 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
   if (!Array.isArray(appState.feederCards)) appState.feederCards = [];
   if (!Array.isArray(appState.leaderInbox)) appState.leaderInbox = [];
   if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = [];
+  if (!Array.isArray(appState.productionDeptInbox)) appState.productionDeptInbox = [];
   if (!Array.isArray(appState.reports)) appState.reports = [];
 
   const sentNames = [];
@@ -828,7 +838,13 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
     sentNames.push("قائد الآلة");
   }
   if (toProdDept) {
-    appState.productionDeptCards.unshift(record);
+    appState.productionDeptInbox.unshift({
+      ...record,
+      readOnly: true,
+      summary: isReels
+        ? `الإصدار: ${payload.edition || "—"} | الكمية: ${payload.qtySig || "0"}\nالسليم: ${payload.soundWt || "0"} | التالف: ${payload.wastePaperWt || "0"}`
+        : `الإصدار: ${payload.edition || "—"} | الملزمة: ${payload.sigNo || "—"}\nالملازم السليمة: ${payload.soundSigs || "0"} | المتلفة: ${payload.damagedSigs || "0"}\nالتفاصيل: ${payload.edition || "—"}`
+    });
     sentNames.push("دائرة الإنتاج");
   }
   if (toAdmin) {
@@ -853,10 +869,10 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
   if (typeof applyAllUI === "function") applyAllUI();
 
   if (typeof saveToCloud === "function") {
-    await saveToCloud();
-    alert(isLeaderEditMode
+    const saved = await saveToCloud();
+    showProductionSendResult(saved, isLeaderEditMode
       ? "✅ تم حفظ تعديلات قائد الآلة بنجاح!"
-      : "✅ تم حفظ البطاقة بنجاح وإرسالها إلى:\n• " + sentNames.join("\n• "));
+      : "✅ تم حفظ البطاقة وإرسالها إلى:\n• " + sentNames.join("\n• "));
   }
 }
 

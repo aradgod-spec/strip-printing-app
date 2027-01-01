@@ -31,6 +31,13 @@ let appState = {
 
 let currentMachine = 0, currentShift = 0, isAdmin = false, assignKey = "";
 
+window.getLocalDateKey = function (date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 async function syncFromCloud(manual = false) {
   const cached = localStorage.getItem("print_app_cache");
   if (cached) {
@@ -62,16 +69,33 @@ async function syncFromCloud(manual = false) {
 }
 
 async function saveToCloud() {
-  localStorage.setItem("print_app_cache", JSON.stringify(appState));
-  document.getElementById("syncLabel").innerText = "جاري الحفظ في السحابة...";
+  const syncLabel = document.getElementById("syncLabel");
+  let localSaved = true;
   try {
-    await fetch(`${SB_URL}/rest/v1/print_app_store`, {
+    localStorage.setItem("print_app_cache", JSON.stringify(appState));
+  } catch (e) {
+    localSaved = false;
+    console.error("تعذر حفظ نسخة الجهاز", e);
+  }
+  if (syncLabel) syncLabel.innerText = "جاري الحفظ في السحابة...";
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/print_app_store`, {
       method: "POST",
       headers: { "apikey": SB_KEY, "Authorization": `Bearer ${SB_KEY}`, "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates" },
       body: JSON.stringify({ id: "main_state", data: appState })
     });
-    document.getElementById("syncLabel").innerText = "تم الحفظ والمزامنة للجميع ✅";
-  } catch (e) { document.getElementById("syncLabel").innerText = "تعذر الحفظ السحابي"; }
+    if (!res.ok) throw new Error(`تعذر الحفظ السحابي (HTTP ${res.status})`);
+    if (syncLabel) syncLabel.innerText = localSaved
+      ? "تم الحفظ والمزامنة للجميع ✅"
+      : "تم الحفظ سحابياً، لكن تعذر حفظ نسخة الجهاز";
+    return true;
+  } catch (e) {
+    console.error("تعذر الحفظ السحابي", e);
+    if (syncLabel) syncLabel.innerText = localSaved
+      ? "تعذر الحفظ السحابي — النسخة محفوظة على هذا الجهاز"
+      : "تعذر الحفظ على الجهاز وفي السحابة";
+    return false;
+  }
 }
 
 function renderTable() {

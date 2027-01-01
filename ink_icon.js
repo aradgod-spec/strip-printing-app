@@ -233,12 +233,12 @@
     ].join('\n');
 
     if (typeof sendItemToProductionDept !== 'function') return alert('تعذر الوصول إلى خدمة دائرة الإنتاج.');
-    await sendItemToProductionDept({
+    const saved = await sendItemToProductionDept({
       type: 'ink_report',
       title: 'تقرير الحبر ومقادير الخلط',
       machineIdx,
       shiftIdx,
-      dateKey: new Date().toISOString().slice(0, 10),
+      dateKey: window.getLocalDateKey(),
       summary,
       payload: {
         inkData,
@@ -246,7 +246,7 @@
         recipe: recipe ? recipe.innerText : ''
       }
     });
-    alert('✅ تم إرسال تقرير الحبر إلى دائرة الإنتاج ومقفل للقراءة فقط.');
+    showProductionSendResult(saved, '✅ تم إرسال تقرير الحبر إلى دائرة الإنتاج ومقفل للقراءة فقط.');
   };
 
   window.computeInkRecipe = function () {

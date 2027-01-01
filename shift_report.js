@@ -236,16 +236,30 @@ window.renderShiftReportForm = function (customHost, optMachine, optShift, snaps
   const thYr = mk("th", "height:14px;", "السنة", "c-olive"); thYr.colSpan = 2;
   dtR1.appendChild(thYr);
   dtTbl.appendChild(dtR1);
+  const initialDate = snapshotData?.date || window.getLocalDateKey();
+  const initialWeekday = new Date(`${initialDate}T12:00:00`).toLocaleDateString("ar-SA", { weekday: "long" });
   [
-    { ar: "اليوم", en: "DAY", id: "srDay", val: new Date().toLocaleDateString("ar-SA", { weekday: "long" }), cls: "c-wht" },
-    { ar: "التاريخ", en: "DATE", id: "srDate", val: new Date().toISOString().slice(0, 10), cls: "c-grn-l" },
+    { ar: "اليوم", en: "DAY", id: "srDay", val: initialWeekday, cls: "c-wht" },
+    { ar: "التاريخ", en: "DATE", id: "srDate", val: initialDate, cls: "c-grn-l" },
     { ar: "السرعة", en: "SPEED", id: "srSpeed", val: "", cls: "c-wht" }
   ].forEach(r => {
     const tr = mk("tr", "", "", r.cls);
     tr.appendChild(mk("td", "width:30%; font-weight:bold; height:16px;", r.ar, r.cls === "c-grn-l" ? "c-grn-l" : "c-gry-l"));
     const wrapTd = mk("td", "", "", r.cls);
     const inner = mk("div", "display:flex; justify-content:space-between; align-items:center;");
-    const inp = mk("input", "width:70% !important;"); inp.id = r.id; inp.value = r.val;
+    const inp = mk("input", "width:70% !important;");
+    inp.id = r.id;
+    inp.value = r.val;
+    if (r.id === "srDate") {
+      inp.type = "date";
+      inp.onchange = () => {
+        const dayInput = paper.querySelector("#srDay");
+        if (dayInput && inp.value) {
+          dayInput.value = new Date(`${inp.value}T12:00:00`).toLocaleDateString("ar-SA", { weekday: "long" });
+        }
+        if (!isReadOnly) window.saveQuarterUpdateDraft(true);
+      };
+    }
     inner.append(inp, mk("span", "font-weight:bold; padding-left:4px;", r.en));
     wrapTd.appendChild(inner); tr.appendChild(wrapTd); dtTbl.appendChild(tr);
   });
@@ -538,7 +552,8 @@ function buildOfficialPaperSnapshot() {
     machineName: mList[mIdx] || "آلة كومباكتا 1",
     shiftIdx: sIdx,
     shiftName: sNames[sIdx] || "صباح A.M",
-    date: paper.querySelector("#srDate")?.value || new Date().toISOString().slice(0, 10),
+    date: paper.querySelector("#srDate")?.value || window.getLocalDateKey(),
+    dayName: paper.querySelector("#srDay")?.value || "",
     total: paper.querySelector("#srTotal")?.textContent || "0",
     good: paper.querySelector("#srGood")?.textContent || "0",
     waste: paper.querySelector("#srWaste")?.value || "0",
@@ -625,9 +640,9 @@ window.sendOfficialSheetToDailyBook = async function () {
 
   appState.lockedLeaderReports.unshift(rec);
   try { localStorage.removeItem(getQuarterDraftKey()); } catch (e) {}
-  if (typeof saveToCloud === "function") await saveToCloud();
+  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
-  alert("✅ تم اعتماد وإرسال الورقة الرسمية إلى دفتر دائرة الإنتاج (للقراءة فقط 🔒)!");
+  showProductionSendResult(saved, "✅ تم حفظ وإرسال الورقة الرسمية إلى دفتر دائرة الإنتاج (للقراءة فقط 🔒).");
 };
 
 window.openSentOfficialPaper = function (reportId) {
@@ -689,7 +704,7 @@ window.openProdBookNow = function (mIdx, sIdx) {
     fbState.viewMode = "book";
     fbState.machineIdx = Number(mIdx) || 0;
     fbState.shiftIdx = Number(sIdx) || 0;
-    fbState.selectedDay = new Date().toISOString().slice(0, 10);
+    fbState.selectedDay = window.getLocalDateKey();
     fbState.pageIdx = 0;
     window.renderProductionDeptNotebook();
   } catch (err) {
@@ -710,8 +725,8 @@ window.extractItemDayKey = function (item) {
   const dmy = String(raw).match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
   if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}`;
   const ts = Number(item?.id);
-  if (ts > 1600000000000) return new Date(ts).toISOString().slice(0, 10);
-  return new Date().toISOString().slice(0, 10);
+  if (ts > 1600000000000) return window.getLocalDateKey(new Date(ts));
+  return window.getLocalDateKey();
 };
 
 window.formatArabicDayTitle = function (dayKey) {
@@ -860,7 +875,7 @@ window.renderProductionDeptNotebook = function () {
   const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
   const sList = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
   const sNames = ["الصباح", "المساء", "الليل"];
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = window.getLocalDateKey();
   const isAdmin = window.isNotebookAdminUser();
 
   const locked = Array.isArray(appState?.lockedLeaderReports) ? appState.lockedLeaderReports : [];
