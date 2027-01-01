@@ -395,7 +395,11 @@ window.renderShiftReportForm = function (customHost, optMachine, optShift, snaps
     sendProdBtn.type = "button";
     sendProdBtn.onclick = () => sendOfficialSheetToDailyBook();
 
-    actions.append(saveQBtn, sendProdBtn);
+    const clearBtn = mk("button", "width:100%; background:#dc2626; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; font-size:0.9rem; cursor:pointer;", "🗑️ مسح التقرير للكتابة من جديد");
+    clearBtn.type = "button";
+    clearBtn.onclick = () => clearOfficialShiftReportDraft();
+
+    actions.append(saveQBtn, sendProdBtn, clearBtn);
     box.appendChild(actions);
   }
 };
@@ -558,6 +562,20 @@ window.saveQuarterUpdateDraft = function (silent) {
     localStorage.setItem(getQuarterDraftKey(), JSON.stringify(snap));
     if (!silent) alert("✅ تم حفظ التحديث المؤقت للوردية بنجاح!");
   } catch (e) {}
+};
+
+window.clearOfficialShiftReportDraft = function () {
+  if (!confirm("هل تريد مسح جميع خانات التقرير الحالي والكتابة من جديد؟")) return;
+  const paper = document.getElementById("officialInlinePaper");
+  if (paper) {
+    paper.querySelectorAll("input").forEach(input => { input.value = ""; });
+    paper.querySelectorAll(".q-red-on").forEach(cell => cell.classList.remove("q-red-on"));
+  }
+  try { localStorage.removeItem(getQuarterDraftKey()); } catch (e) {}
+  if (typeof window.calcShiftSigs === "function") window.calcShiftSigs();
+  const grid = document.getElementById("officialOpsGrid");
+  if (grid) Array.from(grid.rows).forEach(tr => updateOfficialRowSum(tr));
+  alert("🗑️ تم مسح التقرير بنجاح. الحقول جاهزة للكتابة من جديد.");
 };
 
 window.restoreQuarterUpdateDraft = function () {

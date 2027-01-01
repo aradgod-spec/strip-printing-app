@@ -66,6 +66,7 @@ function renderLeader() {
       <div style="display:flex; gap:8px;">
         <button type="button" onclick="saveLeaderProductionReport()" style="flex:1; background:#15803d; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">💾 حفظ وإرسال للتقرير الرسمي</button>
      <button type="button" onclick="openLeaderOfficial8HourSheet()" style="background:#1e3a8a; color:#fff; border:none; padding:10px 14px; border-radius:6px; font-weight:bold; cursor:pointer;">📄 تقرير الوردية</button>
+        <button type="button" onclick="clearLeaderProductionFields()" style="background:#dc2626; color:#fff; border:none; padding:10px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">🗑️ مسح</button>
       </div>
       <button type="button" onclick="openLeaderExitPermit()" style="width:100%; background:#b45309; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🚪 إذن خروج الموظف</button>
       <button type="button" onclick="openLeaderMaintenanceJob()" style="width:100%; background:#7c2d12; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;">🛠️ طلب صيانة الآلة (نموذج A4)</button>
@@ -189,6 +190,17 @@ function getAttendanceSummaryText(m, s) {
     absentCount: absentNames.length,
     text: `الحضور (${presentDetails.length}): ${presentDetails.join("، ") || "لا أحد"} | الغياب (${absentNames.length}): ${absentNames.join("، ") || "لا يوجد"}`
   };
+}
+
+function clearLeaderProductionFields() {
+  ["ldStart", "ldEnd", "ldWaste", "ldSigInfo", "ldIssue"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  const status = document.getElementById("ldIssueStatus");
+  if (status) status.value = "تعمل بشكل طبيعي";
+  calcLeaderStats();
+  alert("🗑️ تم مسح حقول تقرير الوردية. اختر الآلة والوردية وأعد الإدخال.");
 }
 
 async function saveLeaderProductionReport() {
@@ -731,7 +743,19 @@ function updateLeaderMaintenancePreview() {
 async function sendLeaderMaintenanceJob() {
   const leader = getLeaderMaintenanceJobData();
   if (!leader.description) return alert("يرجى كتابة وصف العطل قبل الإرسال.");
+  if (!Array.isArray(appState.maint)) appState.maint = [];
   if (!Array.isArray(appState.maintenanceJobSheets)) appState.maintenanceJobSheets = [];
+  appState.maint.unshift({
+    id: Date.now(),
+    machine: leader.machine,
+    machineIdx: leader.machineIdx,
+    shift: leader.shift,
+    shiftIdx: leader.shiftIdx,
+    issue: leader.description,
+    fixed: false,
+    date: new Date().toLocaleString("ar-SA"),
+    source: "leaderMaintenanceJob"
+  });
   const sheet = {
     id: Date.now(),
     leader,
@@ -770,10 +794,12 @@ function renderMaintenanceJobCard(sheet, mode) {
 async function saveMaintenanceJobRepair(id) {
   const sheet = (appState.maintenanceJobSheets || []).find(item => String(item.id) === String(id));
   if (!sheet) return;
+  const technicianInput = document.getElementById(`mjs-maint-tech-${id}`);
+  const timeInput = document.getElementById(`mjs-maint-time-${id}`);
   sheet.maintenance = {
     work: document.getElementById(`mjs-maint-work-${id}`)?.value.trim() || "",
-    technician: document.getElementById(`mjs-maint-tech-${id}`)?.value.trim() || "",
-    time: document.getElementById(`mjs-maint-time-${id}`)?.value || "",
+    technician: technicianInput ? technicianInput.value.trim() : (sheet.maintenance?.technician || ""),
+    time: timeInput ? timeInput.value : (sheet.maintenance?.time || ""),
     status: "تمت المعالجة"
   };
   await saveToCloud();

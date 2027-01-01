@@ -207,5 +207,12 @@ function selectMachine(i) { currentMachine = i; renderTable(); }
 function selectShift(i) { currentShift = i; renderTable(); }
 function nextMachine() { currentMachine = (currentMachine + 1) % 3; renderTable(); }
 function prevMachine() { currentMachine = (currentMachine + 2) % 3; renderTable(); }
-function openView(id) { document.getElementById("homeView").style.display = "none"; document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active")); document.getElementById(id).classList.add("active"); }
+function openView(id) {
+  document.getElementById("homeView").style.display = "none";
+  document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (id === "maintView" && typeof renderMaint === "function") renderMaint();
+  if (id === "leaderView" && typeof renderLeader === "function") renderLeader();
+  if (id === "feederView" && typeof renderFeeder === "function") renderFeeder();
+}
 function goHome() { document.querySelectorAll(".sub-view").forEach(v => v.classList.remove("active")); document.getElementById("homeView").style.display = "block"; }

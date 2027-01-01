@@ -4,6 +4,8 @@ let activeFeederTab = "reels"; // "reels" = جميع الورديات | "shiftMa
 function createEmptyReelsDraft() {
   return {
     date: new Date().toISOString().slice(0, 10),
+    machineIdx: 2,
+    shiftIdx: 0,
     qtySig: "", edition: "", soundWt: "", itemNo: "",
     usedReelsWt: "", machine: "Rotoman", wastePaperWt: "",
     gramage: "36Gram", wastePct: "0%", width: "94 Cm",
@@ -20,6 +22,8 @@ function createEmptyShiftMatDraft() {
   return {
     id: null,
     date: new Date().toISOString().slice(0, 10),
+    machineIdx: 0,
+    shiftIdx: 0,
     machines: { c1: false, c2: false, rotoman: false },
     shifts: { morning: false, evening: false, night: false },
     edition: "", sigNo: "", sigPages: "", sigWeight: "",
@@ -192,6 +196,49 @@ function renderFeeder() {
     })
   ]);
   container.appendChild(navBar);
+
+  const sharedDraft = activeFeederTab === "reels" ? reelsDraft : shiftMatDraft;
+  const machineOptions = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const shiftOptions = ["الصباح", "المساء", "الليل"];
+  const feederSelectionBar = el("div", {
+    className: "item-card",
+    style: "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;border-right:4px solid #0284c7;"
+  }, [
+    el("label", { style: "font-weight:bold;", text: "الآلة:" }),
+    el("label", { style: "font-weight:bold;", text: "الوردية:" })
+  ]);
+  const machineSelect = el("select", {
+    id: "feederMachineSelect",
+    onchange: function () {
+      const idx = Number(this.value);
+      reelsDraft.machineIdx = idx;
+      reelsDraft.machine = ["Compacta 1", "Compacta 2", "Rotoman"][idx];
+      shiftMatDraft.machineIdx = idx;
+      shiftMatDraft.machines = { c1: idx === 0, c2: idx === 1, rotoman: idx === 2 };
+      persistDraftsNow();
+    }
+  }, machineOptions.map((name, idx) => {
+    const opt = el("option", { value: String(idx), text: name });
+    if (Number(sharedDraft.machineIdx ?? 0) === idx) opt.selected = true;
+    return opt;
+  }));
+  const shiftSelect = el("select", {
+    id: "feederShiftSelect",
+    onchange: function () {
+      const idx = Number(this.value);
+      reelsDraft.shiftIdx = idx;
+      shiftMatDraft.shiftIdx = idx;
+      shiftMatDraft.shifts = { morning: idx === 0, evening: idx === 1, night: idx === 2 };
+      persistDraftsNow();
+    }
+  }, shiftOptions.map((name, idx) => {
+    const opt = el("option", { value: String(idx), text: name });
+    if (Number(sharedDraft.shiftIdx ?? 0) === idx) opt.selected = true;
+    return opt;
+  }));
+  feederSelectionBar.children[0].appendChild(machineSelect);
+  feederSelectionBar.children[1].appendChild(shiftSelect);
+  container.appendChild(feederSelectionBar);
 
   if (activeFeederTab === "reels") {
     renderReelsSheetSection(container);
@@ -739,15 +786,28 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
 
   const isReels = activeFeederTab === "reels";
   const payload = JSON.parse(JSON.stringify(isReels ? reelsDraft : shiftMatDraft));
-  const mName = isReels
-    ? (payload.machine || "Rotoman")
-    : [payload.machines?.c1 ? "Compacta 1" : "", payload.machines?.c2 ? "Compacta 2" : "", payload.machines?.rotoman ? "Rotoman" : ""].filter(Boolean).join(" / ") || "غير محدد";
+  const machineNamesAr = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
+  const shiftNamesAr = ["الصباح", "المساء", "الليل"];
+  const mIdx = Number(document.getElementById("feederMachineSelect")?.value ?? payload.machineIdx ?? 0);
+  const sIdx = Number(document.getElementById("feederShiftSelect")?.value ?? payload.shiftIdx ?? 0);
+  payload.machineIdx = mIdx;
+  payload.shiftIdx = sIdx;
+  const mName = machineNamesAr[mIdx] || "غير محدد";
+  const sName = shiftNamesAr[sIdx] || "غير محدد";
+  if (isReels) payload.machine = ["Compacta 1", "Compacta 2", "Rotoman"][mIdx];
+  else {
+    payload.machines = { c1: mIdx === 0, c2: mIdx === 1, rotoman: mIdx === 2 };
+    payload.shifts = { morning: sIdx === 0, evening: sIdx === 1, night: sIdx === 2 };
+  }
 
   const record = {
     id: payload.id || Date.now(),
     type: isReels ? "reels_all_shifts" : "shift_materials_sheet",
     title: isReels ? "بكرات الورق المستعملة في الملزمة" : "المواد المستعملة في الوردية",
     machine: mName,
+    machineIdx: mIdx,
+    shiftIdx: sIdx,
+    shift: sName,
     date: payload.date || new Date().toISOString().slice(0, 10),
     timestamp: new Date().toLocaleString("ar-SA"),
     editableByLeader: !isReels,
@@ -763,7 +823,7 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
   const sentNames = [];
   if (toLeader) {
     const exIdx = appState.leaderInbox.findIndex(x => x.id === record.id);
-    if (exIdx !== -1) appState.leaderInbox[exIdx].shiftMatData = payload;
+    if (exIdx !== -1) appState.leaderInbox[exIdx] = { ...appState.leaderInbox[exIdx], ...record };
     else appState.leaderInbox.unshift(record);
     sentNames.push("قائد الآلة");
   }
