@@ -80,6 +80,7 @@ let fbState = {
     .pd-readonly-lock input, .pd-readonly-lock textarea, .pd-readonly-lock select {
       pointer-events: none !important; user-select: none !important; -webkit-user-select: none !important;
     }
+    .pd-readonly-lock button { pointer-events: none !important; }
     .pd-readonly-lock #officialOpsGrid td { pointer-events: none !important; cursor: default !important; }
     .pd-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 10px; }
     .pd-sum-card {
@@ -670,6 +671,7 @@ window.openProdBookNow = function (mIdx, sIdx) {
     fbState.viewMode = "book";
     fbState.machineIdx = Number(mIdx) || 0;
     fbState.shiftIdx = Number(sIdx) || 0;
+    fbState.selectedDay = new Date().toISOString().slice(0, 10);
     fbState.pageIdx = 0;
     window.renderProductionDeptNotebook();
   } catch (err) {
@@ -706,7 +708,14 @@ window.formatArabicDayTitle = function (dayKey) {
 
 window.openProdDayFolder = function (dayKey) {
   fbState.selectedDay = dayKey;
-  fbState.viewMode = "day_machines";
+  fbState.viewMode = "day_shifts";
+  window.renderProductionDeptNotebook();
+};
+
+window.openProdShift = function (dayKey, shiftIdx) {
+  fbState.selectedDay = dayKey;
+  fbState.shiftIdx = shiftIdx;
+  fbState.viewMode = "shift_machines";
   window.renderProductionDeptNotebook();
 };
 
@@ -726,7 +735,7 @@ window.deleteProdArchiveDay = async function (dayKey, ev) {
     if (Array.isArray(appState.lockedLeaderReports)) {
       appState.lockedLeaderReports = appState.lockedLeaderReports.filter(r => window.extractItemDayKey(r) !== dayKey);
     }
-    ["cards", "productionCards", "savedCards", "history"].forEach(k => {
+    ["cards", "productionCards", "productionDeptCards", "savedCards", "history"].forEach(k => {
       if (Array.isArray(appState[k])) {
         appState[k] = appState[k].filter(c => window.extractItemDayKey(c) !== dayKey);
       }
@@ -738,15 +747,92 @@ window.deleteProdArchiveDay = async function (dayKey, ev) {
   window.renderProductionDeptNotebook();
 };
 
+window.deleteProductionNotebookEntry = async function (source, id) {
+  if (!window.isNotebookAdminUser()) return alert("⛔ هذه الصلاحية متاحة للمسؤول فقط.");
+  const allowedSources = ["lockedLeaderReports", "cards", "productionCards", "productionDeptCards", "savedCards", "history"];
+  if (!allowedSources.includes(source) || !Array.isArray(appState?.[source])) return;
+  const entries = appState[source];
+  const entryIndex = entries.findIndex(item => String(item?.id) === String(id));
+  if (entryIndex === -1) return alert("تعذر العثور على التقرير المطلوب حذفه.");
+  if (!confirm("هل أنت متأكد من حذف هذا التقرير المرسل إلى دائرة الإنتاج نهائياً؟")) return;
+  entries.splice(entryIndex, 1);
+  if (typeof saveToCloud === "function") await saveToCloud();
+  if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
+  window.renderProductionDeptNotebook();
+};
+
 window.turnProdBookPage = function (delta) {
   fbState.pageIdx = Math.max(0, (fbState.pageIdx || 0) + delta);
   window.renderProductionDeptNotebook();
 };
 
 window.backToProdSummaries = function () {
-  fbState.viewMode = fbState.viewMode === "book" ? "day_machines" : "summary";
+  if (fbState.viewMode === "book") fbState.viewMode = "shift_machines";
+  else if (fbState.viewMode === "shift_machines") fbState.viewMode = "day_shifts";
+  else fbState.viewMode = "summary";
   window.renderProductionDeptNotebook();
 };
+
+function getNotebookItemShiftIndices(item) {
+  const shiftIndex = item?.paperSnapshot?.shiftIdx ?? item?.rawProData?.shiftIdx ?? item?.shiftIdx;
+  if (shiftIndex !== undefined && shiftIndex !== null && shiftIndex !== "") {
+    const parsedIndex = Number(shiftIndex);
+    if (Number.isInteger(parsedIndex) && parsedIndex >= 0 && parsedIndex < 3) return [parsedIndex];
+  }
+
+  const selectedShifts = item?.shiftMatData?.shifts;
+  if (selectedShifts && typeof selectedShifts === "object") {
+    const indices = ["morning", "evening", "night"]
+      .map((key, index) => selectedShifts[key] ? index : -1)
+      .filter(index => index !== -1);
+    if (indices.length) return indices;
+  }
+
+  const shiftName = String(item?.shift || item?.rawProData?.shiftName || item?.shiftName || "").toLowerCase();
+  if (shiftName.includes("صباح") || shiftName.includes("morning")) return [0];
+  if (shiftName.includes("مساء") || shiftName.includes("evening")) return [1];
+  if (shiftName.includes("ليل") || shiftName.includes("night")) return [2];
+
+  return [0, 1, 2];
+}
+
+function notebookItemMatchesMachine(item, machineIndex) {
+  const machineFlags = item?.shiftMatData?.machines;
+  const machineKeys = ["c1", "c2", "rotoman"];
+  if (machineFlags && Object.values(machineFlags).some(Boolean)) return !!machineFlags[machineKeys[machineIndex]];
+
+  const savedIndex = item?.paperSnapshot?.machineIdx ?? item?.rawProData?.machineIdx ?? item?.machineIdx;
+  if (savedIndex !== undefined && savedIndex !== null && savedIndex !== "") {
+    const parsedIndex = Number(savedIndex);
+    if (Number.isInteger(parsedIndex)) return parsedIndex === machineIndex;
+  }
+
+  const machineText = [
+    item?.machine,
+    item?.paperSnapshot?.machineName,
+    item?.rawProData?.machineName,
+    item?.cardData?.machine
+  ].filter(Boolean).join(" ").toLowerCase();
+  const machineNames = [
+    ["آلة كومباكتا 1", "compacta 1"],
+    ["آلة كومباكتا 2", "compacta 2"],
+    ["آلة الروتمان", "rotoman"]
+  ][machineIndex];
+  return machineNames.some(name => machineText.includes(name));
+}
+
+function notebookItemStats(item) {
+  const data = item?.paperSnapshot || item?.rawProData || item || {};
+  return {
+    good: Number(data.good ?? item?.good) || 0,
+    waste: Number(data.waste ?? item?.waste) || 0
+  };
+}
+
+function getNotebookItemSource(item) {
+  return ["productionDeptCards", "cards", "productionCards", "savedCards", "history"]
+    .find(source => Array.isArray(appState?.[source]) && appState[source].includes(item));
+}
 
 window.renderProductionDeptNotebook = function () {
   const box = document.getElementById("shiftReportContainer");
@@ -755,14 +841,15 @@ window.renderProductionDeptNotebook = function () {
 
   const mList = typeof machineNames !== "undefined" ? machineNames : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
   const sList = ["صباح A.M", "مساء P.M", "ليل NIGHT"];
-  const sKeys = ["صباح", "مساء", "ليل"];
+  const sNames = ["الصباح", "المساء", "الليل"];
   const todayKey = new Date().toISOString().slice(0, 10);
   const isAdmin = window.isNotebookAdminUser();
 
   const locked = Array.isArray(appState?.lockedLeaderReports) ? appState.lockedLeaderReports : [];
   const allProdCards = [
     ...(Array.isArray(appState?.cards) ? appState.cards : []),
-    ...(Array.isArray(appState?.productionCards) ? appState.productionCards : [])
+    ...(Array.isArray(appState?.productionCards) ? appState.productionCards : []),
+    ...(Array.isArray(appState?.productionDeptCards) ? appState.productionDeptCards : [])
   ].filter((item, i, arr) => arr.indexOf(item) === i);
 
   // المستوى 1: أرشيف الأيام (بطاقات التاريخ المختصرة + حذف للمسؤول فقط)
@@ -780,6 +867,7 @@ window.renderProductionDeptNotebook = function () {
     days.forEach(dKey => {
       const dRep = locked.filter(r => window.extractItemDayKey(r) === dKey);
       const dCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey);
+      const dItems = [...dRep, ...dCards];
       const isToday = dKey === todayKey;
       const card = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid " + (isToday ? "#1b5e43" : "#9a7b3e") + "; border-radius:12px; padding:14px; cursor:pointer; box-shadow:0 4px 12px rgba(35,31,28,0.08); display:flex; flex-direction:column; gap:8px;");
       card.onclick = () => window.openProdDayFolder(dKey);
@@ -788,7 +876,7 @@ window.renderProductionDeptNotebook = function () {
           <strong style="color:#231f1c; font-size:0.95rem;">📅 ${window.formatArabicDayTitle(dKey)}</strong>
           ${isToday ? `<span style="background:#1b5e43; color:#fff; padding:2px 8px; border-radius:12px; font-size:0.72rem; font-weight:bold;">اليوم</span>` : ""}
         </div>
-        <div style="font-size:0.8rem; color:#5c5346;">📄 إجمالي الأوراق والتقارير المحفوظة: <b>${dRep.length + dCards.length}</b></div>
+        <div style="font-size:0.8rem; color:#5c5346;">📄 إجمالي الأوراق والتقارير المحفوظة: <b>${dItems.length}</b></div>
         <div style="display:flex; gap:6px; margin-top:4px;">
           <button type="button" style="flex:1; background:#231f1c; color:#faf6ee; border:none; padding:8px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.82rem;">📂 فتح ملف اليوم</button>
           ${isAdmin ? `<button type="button" onclick="window.deleteProdArchiveDay('${dKey}', event)" style="background:#b91c1c; color:#fff; border:none; padding:8px 11px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.8rem;">🗑️ حذف</button>` : ""}
@@ -800,11 +888,12 @@ window.renderProductionDeptNotebook = function () {
     return;
   }
 
-  // المستوى 2: بطاقات الآلات داخل اليوم المختار
-  if (fbState.viewMode === "day_machines") {
+  // المستوى 2: ملخص اليوم والورديات
+  if (fbState.viewMode === "day_shifts") {
     const dKey = fbState.selectedDay || todayKey;
     const dRep = locked.filter(r => window.extractItemDayKey(r) === dKey);
     const dCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey);
+    const dayItems = [...dRep, ...dCards];
 
     const topBar = mk("div", "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#f3ece0; border:1px solid #d6cbb5; padding:10px 14px; border-radius:12px; margin-bottom:10px;");
     topBar.innerHTML = `
@@ -813,13 +902,63 @@ window.renderProductionDeptNotebook = function () {
     `;
     box.appendChild(topBar);
 
+    const dayGood = dayItems.reduce((sum, item) => sum + notebookItemStats(item).good, 0);
+    const dayWaste = dayItems.reduce((sum, item) => sum + notebookItemStats(item).waste, 0);
+    const daySummary = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid #1b5e43; border-radius:12px; padding:14px; margin-bottom:12px; color:#231f1c;");
+    daySummary.innerHTML = `
+      <strong style="font-size:1rem;">📊 ملخص اليوم الكامل</strong>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-top:10px; text-align:center;">
+        <div style="background:#f3ece0; border-radius:8px; padding:8px;">📄 التقارير والأوراق<br><b>${dayItems.length}</b></div>
+        <div style="background:#f3ece0; border-radius:8px; padding:8px;">✅ الإنتاج السليم<br><b>${dayGood}</b></div>
+        <div style="background:#f3ece0; border-radius:8px; padding:8px;">⛔ الإنتاج التالف<br><b>${dayWaste}</b></div>
+      </div>
+    `;
+    box.appendChild(daySummary);
+
+    const shiftGrid = mk("div", "display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px;");
+    sList.forEach((shiftLabel, shiftIndex) => {
+      const shiftItems = dayItems.filter(item => getNotebookItemShiftIndices(item).includes(shiftIndex));
+      const shiftGood = shiftItems.reduce((sum, item) => sum + notebookItemStats(item).good, 0);
+      const shiftWaste = shiftItems.reduce((sum, item) => sum + notebookItemStats(item).waste, 0);
+      const shiftCard = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid #9a7b3e; border-radius:12px; padding:15px; color:#231f1c; display:flex; flex-direction:column; gap:10px;");
+      shiftCard.innerHTML = `
+        <strong style="font-size:1.02rem;">🕒 ملخص وردية ${sNames[shiftIndex]} (${shiftLabel})</strong>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; text-align:center;">
+          <div style="background:#f3ece0; border-radius:8px; padding:7px;"><small>الأوراق</small><br><b>${shiftItems.length}</b></div>
+          <div style="background:#f3ece0; border-radius:8px; padding:7px;"><small>السليم</small><br><b style="color:#1b5e43;">${shiftGood}</b></div>
+          <div style="background:#f3ece0; border-radius:8px; padding:7px;"><small>التالف</small><br><b style="color:#b91c1c;">${shiftWaste}</b></div>
+        </div>
+        <button type="button" style="background:#1b5e43; color:#fff; border:none; padding:10px; border-radius:9px; font-weight:800; cursor:pointer;">فتح ملخص الوردية والآلات</button>
+      `;
+      shiftCard.querySelector("button").onclick = () => window.openProdShift(dKey, shiftIndex);
+      shiftGrid.appendChild(shiftCard);
+    });
+    box.appendChild(shiftGrid);
+    return;
+  }
+
+  // المستوى 3: ملخص الآلات داخل الوردية المختارة
+  if (fbState.viewMode === "shift_machines") {
+    const dKey = fbState.selectedDay || todayKey;
+    const shiftIndex = Number(fbState.shiftIdx) || 0;
+    const dRep = locked.filter(r => window.extractItemDayKey(r) === dKey && getNotebookItemShiftIndices(r).includes(shiftIndex));
+    const dCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex));
+
+    const topBar = mk("div", "display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#f3ece0; border:1px solid #d6cbb5; padding:10px 14px; border-radius:12px; margin-bottom:10px;");
+    topBar.innerHTML = `
+      <button type="button" onclick="window.backToProdSummaries()" style="background:#231f1c; color:#faf6ee; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">→ العودة لملخص الورديات</button>
+      <strong style="color:#231f1c; font-size:0.95rem;">📅 ${window.formatArabicDayTitle(dKey)} — وردية ${sNames[shiftIndex]}</strong>
+    `;
+    box.appendChild(topBar);
+
     const mGrid = mk("div", "display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px;");
     mList.forEach((mName, mIdx) => {
-      const mReps = dRep.filter(r => (r.machine || "").includes(mName));
-      const mLCards = dCards.filter(c => c.rawProData && (c.machine || "").includes(mName));
-      const mFCards = dCards.filter(c => !c.rawProData && ((c.machine || "").includes(mName) || (mIdx === 2 && (c.machine || "").includes("Rotoman"))));
-      const totalGood = mReps.reduce((s, r) => s + (Number(r.good) || 0), 0) || mLCards.reduce((s, c) => s + (Number(c.rawProData?.good) || 0), 0);
-      const totalWaste = mReps.reduce((s, r) => s + (Number(r.waste) || 0), 0) || mLCards.reduce((s, c) => s + (Number(c.rawProData?.waste) || 0), 0);
+      const mReps = dRep.filter(r => notebookItemMatchesMachine(r, mIdx));
+      const mLCards = dCards.filter(c => c.rawProData && notebookItemMatchesMachine(c, mIdx));
+      const mFCards = dCards.filter(c => !c.rawProData && notebookItemMatchesMachine(c, mIdx));
+      const machineItems = [...mReps, ...mLCards, ...mFCards];
+      const totalGood = machineItems.reduce((sum, item) => sum + notebookItemStats(item).good, 0);
+      const totalWaste = machineItems.reduce((sum, item) => sum + notebookItemStats(item).waste, 0);
       const sheetsCount = mReps.length + mLCards.length + mFCards.length;
 
       const mc = mk("div", "background:#faf6ee; border:1.5px solid #d6cbb5; border-right:5px solid #1b5e43; border-radius:14px; padding:15px; box-shadow:0 4px 14px rgba(35,31,28,0.08); display:flex; flex-direction:column; gap:10px;");
@@ -837,37 +976,41 @@ window.renderProductionDeptNotebook = function () {
       `;
       mGrid.appendChild(mc);
     });
-      box.appendChild(mGrid);
+    box.appendChild(mGrid);
     return;
   }
-    // 2. شاشة الدفتر القابل للتقليب (موحد للآلة في اليوم المختار + بيج فاخر + تقليب بالضغط واللمس)
+  // المستوى 4: دفتر الآلة القابل للتقليب
   const dKey = fbState.selectedDay || todayKey;
   const mName = mList[fbState.machineIdx] || mList[0];
+  const shiftIndex = Number(fbState.shiftIdx) || 0;
 
-  const dayReps = locked.filter(r => window.extractItemDayKey(r) === dKey && (r.machine || "").includes(mName));
-  const dayLCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && c.rawProData && (c.machine || "").includes(mName));
-  const dayFCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && !c.rawProData && ((c.machine || "").includes(mName) || (fbState.machineIdx === 2 && (c.machine || "").includes("Rotoman"))));
+  const dayReps = locked.filter(r => window.extractItemDayKey(r) === dKey && getNotebookItemShiftIndices(r).includes(shiftIndex) && notebookItemMatchesMachine(r, fbState.machineIdx));
+  const dayLCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex) && c.rawProData && notebookItemMatchesMachine(c, fbState.machineIdx));
+  const dayFCards = allProdCards.filter(c => window.extractItemDayKey(c) === dKey && getNotebookItemShiftIndices(c).includes(shiftIndex) && !c.rawProData && notebookItemMatchesMachine(c, fbState.machineIdx));
 
   const pages = [];
   dayReps.forEach((rep, idx) => {
     pages.push({
       type: rep.paperSnapshot ? "official" : "leader_summary",
-      title: `📄 ورقة قائد الآلة الرسمية (${rep.shift || ""}) #${idx + 1}`,
-      data: rep
+      title: `📄 ورقة قائد الآلة الرسمية (${rep.shift || sNames[shiftIndex]}) #${idx + 1}`,
+      data: rep,
+      source: "lockedLeaderReports"
     });
   });
   dayLCards.forEach((lc, idx) => {
     pages.push({
       type: "leader_card",
       title: `🎛️ تقرير قائد الآلة (${lc.rawProData?.shiftName || ""}) #${idx + 1}`,
-      data: lc
+      data: lc,
+      source: getNotebookItemSource(lc)
     });
   });
   dayFCards.forEach((fc, idx) => {
     pages.push({
       type: "feeder",
       title: `🧻 ورقة وحدة التغذية #${idx + 1}: ${fc.title || ""}`,
-      data: fc
+      data: fc,
+      source: getNotebookItemSource(fc)
     });
   });
   if (!pages.length) pages.push({ type: "empty", title: "لا توجد أوراق مسجلة لهذه الآلة في هذا اليوم", data: null });
@@ -879,7 +1022,7 @@ window.renderProductionDeptNotebook = function () {
   topNav.innerHTML = `
     <div style="display:flex; align-items:center; gap:8px;">
       <button type="button" onclick="window.backToProdSummaries()" style="background:#231f1c; color:#faf6ee; border:none; padding:7px 14px; border-radius:8px; font-weight:bold; cursor:pointer;">→ العودة للآلات</button>
-      <strong style="color:#231f1c; font-size:0.95rem;">📖 دفتر ${mName} — ${window.formatArabicDayTitle(dKey)}</strong>
+      <strong style="color:#231f1c; font-size:0.95rem;">📖 دفتر ${mName} — وردية ${sNames[shiftIndex]} — ${window.formatArabicDayTitle(dKey)}</strong>
     </div>
     <span style="background:#e7dec8; color:#4a3f35; border:1px solid #cbbd9f; padding:5px 10px; border-radius:8px; font-size:0.78rem; font-weight:bold;">🔒 للقراءة فقط — اضغط على حافة الورقة أو الأزرار للتقليب</span>
   `;
@@ -892,6 +1035,12 @@ window.renderProductionDeptNotebook = function () {
     <span style="font-weight:800; color:#1b5e43; font-size:0.95rem;">${cur.title}</span>
     <span style="background:#231f1c; color:#faf6ee; padding:3px 12px; border-radius:20px; font-size:0.78rem; font-weight:bold;">ورقة ${fbState.pageIdx + 1} من ${pages.length}</span>
   `;
+  if (isAdmin && cur.source && cur.data?.id !== undefined) {
+    const deleteBtn = mk("button", "background:#b91c1c; color:#fff; border:0; border-radius:7px; padding:6px 10px; font-weight:bold; cursor:pointer;", "🗑️ حذف التقرير");
+    deleteBtn.type = "button";
+    deleteBtn.onclick = () => window.deleteProductionNotebookEntry(cur.source, cur.data.id);
+    pageHeader.appendChild(deleteBtn);
+  }
   bookFrame.appendChild(pageHeader);
 
   const sheetCanvas = mk("div", "width:100%; min-height:360px; background:#fffdf9; border:1px solid #dfd5c0; border-radius:12px; padding:12px; position:relative; overflow-x:auto; box-shadow:inset 0 0 18px rgba(154,123,62,0.08);");
