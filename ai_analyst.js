@@ -21,7 +21,7 @@ function captureBrowserSnapshot() {
     url: window.location.href,
     visibleText: document.body.innerText.slice(0, 1500),
     appState: typeof appState !== "undefined" ? {
-      color: appState.color, pin: appState.pin, shiftTimes: appState.shiftTimes,
+      color: appState.color, shiftTimes: appState.shiftTimes,
       schedule: appState.schedule, reports: (appState.reports || []).slice(0, 20),
       machineLogs: (appState.machineLogs || []).slice(0, 15)
     } : {}
@@ -71,7 +71,7 @@ async function runSmartAiAgent() {
   }
 
   const sys = "أنت مساعد برمجي وإداري ترى المتصفح والبيانات: " + JSON.stringify(captureBrowserSnapshot()) +
-    "\nلتعديل الإعدادات أرجع: <ACTION>{\"type\":\"update_settings\",\"color\":\"#15803d\",\"pin\":\"1234\",\"jsCode\":\"...\"}</ACTION>" +
+    "\nلتعديل الإعدادات أرجع: <ACTION>{\"type\":\"update_settings\",\"color\":\"#15803d\",\"jsCode\":\"...\"}</ACTION>" +
     "\nلتعديل ملف في GitHub أرجع: <ACTION>{\"type\":\"write_github\",\"file\":\"leader.js\",\"code\":\"الكود الكامل\",\"message\":\"تعديل\"}</ACTION>";
 
   try {
@@ -88,7 +88,6 @@ async function runSmartAiAgent() {
       const act = JSON.parse(match[1]);
       if (act.type === "update_settings") {
         if (act.color && typeof setThemeColor === "function") setThemeColor(act.color);
-        if (act.pin && typeof appState !== "undefined") { appState.pin = act.pin; if (typeof saveToCloud === "function") await saveToCloud(); }
         if (act.jsCode) eval(act.jsCode);
         appendAiBubble("النظام", "✅ تم تطبيق التعديل وحفظه!", false);
       } else if (act.type === "write_github" && cfg.ghUser && cfg.ghToken) {
@@ -110,7 +109,13 @@ setInterval(function () {
     btn.className = "submit-btn";
     btn.style.cssText = "background:linear-gradient(135deg,#7c3aed,#1e3a8a); margin-top:8px; font-weight:bold;";
     btn.innerText = "🤖 المساعد البرمجي والإداري الذكي (شات + صيانة)";
-    btn.onclick = openAiAnalystModal;
+    btn.onclick = function () {
+      if (typeof openAiAnalystModal === "function") {
+        openAiAnalystModal();
+      } else {
+        alert("المساعد الذكي غير متاح في هذا الإصدار المعاينة.");
+      }
+    };
     const summaryBox = document.getElementById("adminSummaryBox");
     if (summaryBox && summaryBox.parentNode) {
       summaryBox.parentNode.insertBefore(btn, summaryBox.nextSibling);

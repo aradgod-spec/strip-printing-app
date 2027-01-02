@@ -1,5 +1,49 @@
 window.currentEmployee = null;
 let adminSessionVerified = false;
+
+const EMPLOYEE_PERMISSION_LABELS = {
+  canLogin: "تسجيل الدخول",
+  canViewReports: "عرض التقارير",
+  canAddReports: "إضافة التقارير",
+  canDeleteReports: "حذف التقارير",
+  canEditSchedules: "تعديل الجداول",
+  canViewProduction: "عرض دائرة الإنتاج",
+  canEditProduction: "تعديل دائرة الإنتاج",
+  canManageStaff: "إدارة سجل الموظفين",
+  canViewAuditLogs: "عرض سجل الحركات"
+};
+
+const DEFAULT_EMPLOYEE_PERMISSIONS = {
+  canLogin: true,
+  canViewReports: true,
+  canAddReports: true,
+  canDeleteReports: false,
+  canEditSchedules: false,
+  canViewProduction: true,
+  canEditProduction: false,
+  canManageStaff: false,
+  canViewAuditLogs: false
+};
+
+function normalizeEmployeePermissions(employee) {
+  if (!employee || typeof employee !== "object") return { ...DEFAULT_EMPLOYEE_PERMISSIONS };
+  if (!employee.permissions || typeof employee.permissions !== "object") {
+    employee.permissions = { ...DEFAULT_EMPLOYEE_PERMISSIONS };
+  }
+  Object.keys(DEFAULT_EMPLOYEE_PERMISSIONS).forEach((key) => {
+    if (typeof employee.permissions[key] !== "boolean") {
+      employee.permissions[key] = DEFAULT_EMPLOYEE_PERMISSIONS[key];
+    }
+  });
+  return employee.permissions;
+}
+
+function canCurrentEmployee(permission) {
+  if (isAdmin && adminSessionVerified) return true;
+  if (!window.currentEmployee) return false;
+  return normalizeEmployeePermissions(window.currentEmployee)[permission] === true;
+}
+
 async function verifyEmployeeLogin() {
   const nameInput = document.getElementById("loginUserName").value.trim();
   const pinInput = document.getElementById("loginUserPin").value.trim();
@@ -31,6 +75,14 @@ async function verifyEmployeeLogin() {
     String(s.pin || "1111") === pinInput
   );
   if (emp) {
+    normalizeEmployeePermissions(emp);
+    if (emp.enabled === false || emp.permissions.canLogin !== true) {
+      if (errEl) {
+        errEl.innerText = "⛔ تم إيقاف حساب هذا الموظف. تواصل مع المسؤول.";
+        errEl.style.display = "block";
+      }
+      return;
+    }
     window.currentEmployee = emp;
     document.getElementById("employeeLoginOverlay").style.display = "none";
     if (!emp.pinChanged) {
@@ -47,12 +99,13 @@ async function verifyEmployeeLogin() {
 
 function saveNewPersonalPin() {
   const newPin = document.getElementById("newPersonalPin").value.trim();
-  if (newPin.length < 3) return alert("يرجى إدخال 3 أرقام على الأقل");
+  if (!/^\d{4,8}$/.test(newPin)) return alert("يرجى إدخال رقم سري من 4 إلى 8 أرقام");
   const empIndex = appState.staffPool.findIndex(s => s.name === window.currentEmployee.name);
   if (empIndex !== -1) {
     appState.staffPool[empIndex].pin = newPin;
     appState.staffPool[empIndex].pinChanged = true;
     window.currentEmployee = appState.staffPool[empIndex];
+    recordActivityLog("permission", `غيّر الموظف (${window.currentEmployee.name}) الرقم السري الشخصي لحسابه`);
     saveToCloud();
     alert("✅ تم حفظ رقمك السري الجديد بنجاح!");
   }
@@ -85,9 +138,8 @@ async function checkServerAdminPin(pinInput) {
     if (!res.ok) return false;
     return (await res.json()) === true;
   } catch (e) {
-        alert("تفاصيل الخطأ: " + e.message);
-    return pinInput === (appState.pin || "1234");
-
+    console.error("تعذر التحقق الآمن من رقم المسؤول", e);
+    return false;
   }
 }
 async function toggleRole() {
@@ -149,8 +201,11 @@ function addToPool() {
   if (!requireAdminGuard()) return;
   const name = document.getElementById("poolName").value.trim(), comp = document.getElementById("poolComp").value.trim(), pin = document.getElementById("poolPin").value.trim() || "1111", role = document.getElementById("poolRole").value;
   if (!name) return alert("اكتب اسم الموظف أولاً");
-  appState.staffPool.push({ name, comp: comp || "—", pin, pinChanged: false, role });
+  if (pin.length < 4) return alert("الرقم السري المؤقت يجب أن يتكون من 4 أرقام على الأقل");
+  const employee = { id: `emp-${Date.now()}`, name, comp: comp || "—", pin, pinChanged: false, role, enabled: true, permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS } };
+  appState.staffPool.push(employee);
   document.getElementById("poolName").value = ""; document.getElementById("poolComp").value = ""; document.getElementById("poolPin").value = "";
+  recordActivityLog("add", `أضاف المسؤول الموظف (${name}) إلى سجل الموظفين`);
   renderPool(); saveToCloud();
   alert(`✅ تم حفظ الموظف (${name}) في السجل الدائم!`);
 }
@@ -160,11 +215,65 @@ function renderPool() {
   if (!poolBox) return;
   const totalCount = appState.staffPool.length;
   const headerHtml = `<div class="item-card" style="background:rgba(21,128,61,0.1); border-right:4px solid var(--green); font-weight:bold;">📊 إجمالي عدد الموظفين المسجلين: ${totalCount} موظف</div>`;
-  poolBox.innerHTML = totalCount === 0 ? headerHtml + `<div class="item-card">لا يوجد موظفون مسجلون في السجل بعد.</div>` : headerHtml + appState.staffPool.map((s, i) => `
-    <div class="item-card" style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-      <div><strong>${i + 1}. ${s.name}</strong> <span style="color:var(--muted);">(${s.comp})</span><br><small style="color:var(--green); font-weight:bold;">🏷️ ${s.role} | 🔒 الحساب: ${s.pinChanged ? "مُفعّل ✅" : "مؤقت ⏳"}</small></div>
-      ${isAdmin ? `<button class="del-btn" onclick="if(confirm('هل تريد حذف الموظف ${s.name} نهائياً؟')){ appState.staffPool.splice(${i},1); renderPool(); saveToCloud(); }">حذف 🗑️</button>` : ""}
-    </div>`).join("");
+  poolBox.innerHTML = totalCount === 0 ? headerHtml + `<div class="item-card">لا يوجد موظفون مسجلون في السجل بعد.</div>` : headerHtml + appState.staffPool.map((s, i) => {
+    normalizeEmployeePermissions(s);
+    if (typeof s.enabled !== "boolean") s.enabled = true;
+    const permissionControls = Object.entries(EMPLOYEE_PERMISSION_LABELS).map(([key, label]) => `
+      <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px;">
+        <span>${label}</span>
+        <input type="checkbox" ${s.permissions[key] ? "checked" : ""} onchange="toggleEmployeePermission(${i}, '${key}', this.checked)">
+      </label>
+    `).join("");
+    return `
+      <div class="item-card" style="margin-top:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div><strong>${i + 1}. ${s.name}</strong> <span style="color:var(--muted);">(${s.comp})</span><br><small style="color:var(--green); font-weight:bold;">🏷️ ${s.role} | 🔒 الحساب: ${s.enabled ? "مُفعّل ✅" : "موقوف ⛔"} | ${s.pinChanged ? "رمز شخصي" : "رمز مؤقت"}</small></div>
+          ${isAdmin ? `
+            <button type="button" class="sm-btn" style="background:${s.enabled ? "#b45309" : "#15803d"}" onclick="toggleEmployeeEnabled(${i})">${s.enabled ? "إيقاف الحساب" : "تفعيل الحساب"}</button>
+            <button type="button" class="del-btn" onclick="deleteEmployeeWithAudit(${i})">حذف 🗑️</button>
+          ` : ""}
+        </div>
+        ${isAdmin ? `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:6px; margin-top:10px;">${permissionControls}</div>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+async function toggleEmployeePermission(index, permission, enabled) {
+  if (!requireAdminGuard()) return;
+  const employee = appState.staffPool[index];
+  if (!employee) return;
+  normalizeEmployeePermissions(employee);
+  if (!Object.prototype.hasOwnProperty.call(DEFAULT_EMPLOYEE_PERMISSIONS, permission)) return;
+  employee.permissions[permission] = Boolean(enabled);
+  recordActivityLog("permission", `غيّر المسؤول صلاحية (${EMPLOYEE_PERMISSION_LABELS[permission]}) للموظف (${employee.name}) إلى ${enabled ? "مفعلة" : "موقوفة"}`);
+  await saveToCloud();
+  renderActivityLogsInAdmin();
+}
+
+async function toggleEmployeeEnabled(index) {
+  if (!requireAdminGuard()) return;
+  const employee = appState.staffPool[index];
+  if (!employee) return;
+  employee.enabled = employee.enabled === false;
+  normalizeEmployeePermissions(employee);
+  employee.permissions.canLogin = employee.enabled;
+  recordActivityLog("permission", `${employee.enabled ? "فعّل" : "أوقف"} المسؤول حساب الموظف (${employee.name})`);
+  await saveToCloud();
+  renderPool();
+  renderActivityLogsInAdmin();
+}
+
+async function deleteEmployeeWithAudit(index) {
+  if (!requireAdminGuard()) return;
+  const employee = appState.staffPool[index];
+  if (!employee) return;
+  if (!confirm(`هل تريد حذف الموظف (${employee.name}) نهائياً؟`)) return;
+  appState.staffPool.splice(index, 1);
+  recordActivityLog("delete", `حذف المسؤول الموظف (${employee.name}) نهائياً من سجل الموظفين`);
+  await saveToCloud();
+  renderPool();
+  renderActivityLogsInAdmin();
 }
 
 function setThemeColor(c) { if (requireAdminGuard()) { appState.color = c; applyAllUI(); saveToCloud(); } }
@@ -467,8 +576,21 @@ function quickAddStaffToRole(key, rKey, rTitle) {
   if (!name) return alert("اكتب اسم الموظف أولاً");
   if (!appState.schedule[key]) appState.schedule[key] = new Array();
   appState.schedule[key].push({ name, comp });
-  if (!appState.staffPool.some(s => s.name === name && s.role === rTitle)) appState.staffPool.push({ name, comp, role: rTitle });
+  if (!appState.staffPool.some(s => s.name === name && s.role === rTitle)) {
+    appState.staffPool.push({
+      id: `emp-${Date.now()}`,
+      name,
+      comp,
+      role: rTitle,
+      pin: "1111",
+      pinChanged: false,
+      enabled: true,
+      permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS }
+    });
+  }
+  recordActivityLog("add", `أضاف المسؤول الموظف (${name}) إلى جدول الوردية (${rTitle})`);
   renderAdminEditor();
+  saveToCloud();
 }
 
 async function publishScheduleToHome() {
@@ -548,6 +670,10 @@ addReport = function () {
   const machine = document.getElementById("repMachine")?.value || "تقرير";
   const done = document.getElementById("repDone")?.value?.trim() || "";
   const dropped = document.getElementById("repDropped")?.value?.trim() || "";
+  if (!isAdmin && !canCurrentEmployee("canAddReports")) {
+    alert("⛔ ليس لديك صلاحية لإضافة التقارير.");
+    return;
+  }
   if (!done && !dropped) return _baseAddReport.apply(this, arguments);
 
   const actor = getCurrentActorName();
@@ -570,6 +696,10 @@ addReport = function () {
 // 3. دالة حذف التقرير مع تسجيل اسم الشخص الذي حذفه وتوقيت الحذف
 async function deleteReportWithAudit(idx) {
   if (!Array.isArray(appState.reports) || !appState.reports[idx]) return;
+  if (!isAdmin && !canCurrentEmployee("canDeleteReports")) {
+    alert("⛔ ليس لديك صلاحية لحذف التقارير.");
+    return;
+  }
   const target = appState.reports[idx];
   const actor = getCurrentActorName();
 
@@ -646,7 +776,8 @@ function renderActivityLogsInAdmin() {
   const badgeMap = {
     login: { icon: "🔓", color: "#0284c7", bg: "#f0f9ff" },
     add: { icon: "📤", color: "#15803d", bg: "#f0fdf4" },
-    delete: { icon: "🗑️", color: "#dc2626", bg: "#fef2f2" }
+    delete: { icon: "🗑️", color: "#dc2626", bg: "#fef2f2" },
+    permission: { icon: "🛡️", color: "#7c3aed", bg: "#faf5ff" }
   };
 
   logBox.innerHTML = `
@@ -673,6 +804,27 @@ const _baseOpenAdminPanel = openAdminPanel;
 openAdminPanel = async function () {
   await _baseOpenAdminPanel.apply(this, arguments);
   renderActivityLogsInAdmin();
+};
+
+const _baseOpenViewForPermissions = openView;
+openView = function (id) {
+  if (isAdmin && adminSessionVerified) {
+    return _baseOpenViewForPermissions(id);
+  }
+
+  const viewPermissions = {
+    reportView: "canViewReports",
+    shiftReportView: "canViewProduction",
+    scheduleEditorView: "canEditSchedules",
+    staffPoolView: "canManageStaff"
+  };
+  const requiredPermission = viewPermissions[id];
+  if (requiredPermission && !canCurrentEmployee(requiredPermission)) {
+    alert("⛔ ليس لديك صلاحية لدخول هذه الشاشة.");
+    goHome();
+    return;
+  }
+  return _baseOpenViewForPermissions(id);
 };
 
 

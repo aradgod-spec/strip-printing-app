@@ -4,13 +4,16 @@ window.goHome = function () {
   if (h) { h.classList.remove("hidden"); h.style.display = "block"; }
 };
 
-window.launchAdmin = function () {
-  const validPin = (typeof appState !== "undefined" && appState.adminPin) ? appState.adminPin : "1234";
+window.launchAdmin = async function () {
   if (!window.isAdmin) {
     const pin = prompt("أدخل الرقم السري للمسؤول:");
     if (pin === null) return;
-    if (pin.trim() !== String(validPin).trim()) { alert("الرقم السري غير صحيح ❌"); return; }
+    if (typeof checkServerAdminPin !== "function" || !(await checkServerAdminPin(pin.trim()))) {
+      alert("الرقم السري غير صحيح ❌");
+      return;
+    }
     window.isAdmin = true;
+    if (typeof adminSessionVerified !== "undefined") adminSessionVerified = true;
   }
   const rb = document.getElementById("roleBtn");
   if (rb) rb.innerText = "مسؤول 🔓";
@@ -38,12 +41,7 @@ document.addEventListener("click", function (e) {
     else { window.goHome(); alert("اختر الآلة والوردية من الجدول لإضافة وحذف الموظفين"); }
   } else if (txt.includes("الإعدادات") || txt.includes("الرقم السري")) {
     e.preventDefault();
-    const np = prompt("أدخل الرقم السري الجديد للمسؤول (4 أرقام):");
-    if (np && np.trim().length >= 4 && typeof appState !== "undefined") {
-      appState.adminPin = np.trim();
-      if (typeof saveToCloud === "function") saveToCloud();
-      alert("تم تغيير الرقم السري بنجاح ✅");
-    }
+    if (typeof changePin === "function") changePin();
   } else if (txt.includes("إرسال تقرير")) {
     e.preventDefault();
     if (typeof openShiftReport === "function") openShiftReport();
