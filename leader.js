@@ -253,25 +253,10 @@ async function saveLeaderProductionReport() {
     rawProData: reportPayload
   });
 
-  let saved = false;
-  if (typeof sendItemToProductionDept === "function") {
-    saved = await sendItemToProductionDept({
-      type: "leader_attendance_production",
-      title: `تقرير الوردية والحضور - ${machines[m]}`,
-      machineIdx: m,
-      shiftIdx: s,
-      machine: machines[m],
-      shift: shiftNames[s],
-      dateKey: reportPayload.date,
-      summary: `الملزمة: ${sigInfo}\nالعداد: ${start} إلى ${end}\nالسليم: ${good} | التالف: ${waste} (${pct}%)\nالحضور: ${att.presentCount}\nالحالة: ${status}\nالملاحظات: ${issue}\n${att.text}`,
-      payload: reportPayload
-    });
-  } else if (typeof saveToCloud === "function") {
-    saved = await saveToCloud();
-  }
+  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
 
   if (typeof renderReports === "function") renderReports();
-  showProductionSendResult(saved, "✅ تم حفظ التقرير وإرساله إلى دائرة الإنتاج.");
+  showSaveResult(saved, "✅ تم حفظ التقرير.");
 }
 
 function openLeaderExitPermit() {
@@ -333,7 +318,7 @@ function openLeaderExitPermit() {
         </label>
       </div>
       <div style="display:flex;gap:8px;">
-        <button type="button" onclick="printLeaderExitPermit()" style="flex:1;background:#1e3a8a;color:#fff;border:none;padding:9px;border-radius:7px;font-weight:bold;">💾 حفظ وإرسال للمسؤول ودائرة الإنتاج / طباعة PDF</button>
+        <button type="button" onclick="printLeaderExitPermit()" style="flex:1;background:#1e3a8a;color:#fff;border:none;padding:9px;border-radius:7px;font-weight:bold;">💾 حفظ إذن الخروج / طباعة PDF</button>
         <button type="button" onclick="document.getElementById('leaderExitPermitPanel').style.display='none'" style="background:#e2e8f0;color:#0f172a;border:none;padding:9px;border-radius:7px;font-weight:bold;">إغلاق</button>
       </div>
       <div id="leaderExitPermitPreview"></div>
@@ -480,24 +465,9 @@ async function printLeaderExitPermit() {
     sentToAdmin: true
   };
   appState.exitPermits.unshift(record);
-  let saved = false;
-  if (typeof sendItemToProductionDept === "function") {
-    saved = await sendItemToProductionDept({
-      type: "exit_permit",
-      title: `إذن خروج رقم ${data.number || "—"}`,
-      machine: data.machine,
-      machineIdx: ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"].indexOf(data.machine),
-      shift: data.shift,
-      shiftIdx: ["الصباح", "المساء", "الليل"].indexOf(data.shift),
-      dateKey: document.getElementById("exitDate")?.value || window.getLocalDateKey(),
-      summary: `الموظف: ${data.employee} | الكمبيوتر: ${data.computer} | المغادرة: ${data.departure} | المدة: ${data.duration || "—"} ساعة | العودة: ${data.returnTime}`,
-      payload: record
-    });
-  } else if (typeof saveToCloud === "function") {
-    saved = await saveToCloud();
-  }
+  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
   if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
-  showProductionSendResult(saved, "✅ تم حفظ وإرسال إذن الخروج إلى المسؤول ودائرة الإنتاج.");
+  showSaveResult(saved, "✅ تم حفظ إذن الخروج.");
 
   const styleId = "exit-permit-print-style";
   let style = document.getElementById(styleId);
@@ -773,7 +743,7 @@ function updateLeaderMaintenancePreview() {
 
 async function sendLeaderMaintenanceJob() {
   const leader = getLeaderMaintenanceJobData();
-  if (!leader.description) return alert("يرجى كتابة وصف العطل قبل الإرسال.");
+  if (!leader.description) return alert("يرجى كتابة وصف العطل قبل الحفظ.");
   if (!Array.isArray(appState.maint)) appState.maint = [];
   if (!Array.isArray(appState.maintenanceJobSheets)) appState.maintenanceJobSheets = [];
   appState.maint.unshift({
@@ -795,25 +765,10 @@ async function sendLeaderMaintenanceJob() {
     createdAt: new Date().toLocaleString("ar-SA")
   };
   appState.maintenanceJobSheets.unshift(sheet);
-  let saved = false;
-  if (typeof sendItemToProductionDept === "function") {
-    saved = await sendItemToProductionDept({
-      type: "maintenance_job",
-      title: `طلب صيانة ${leader.number || "—"}`,
-      machine: leader.machine,
-      machineIdx: leader.machineIdx,
-      shift: leader.shift,
-      shiftIdx: leader.shiftIdx,
-      dateKey: leader.date || window.getLocalDateKey(),
-      summary: `الآلة: ${leader.machine} | الوردية: ${leader.shift}\nالعطل: ${leader.description || "—"}\nالإنتاج المفقود: ${leader.loss || "—"} | MRM: ${leader.mrm || "—"}`,
-      payload: sheet
-    });
-  } else if (typeof saveToCloud === "function") {
-    saved = await saveToCloud();
-  }
+  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
   if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
   if (typeof renderMaint === "function") renderMaint();
-  showProductionSendResult(saved, "✅ تم حفظ وإرسال نموذج الصيانة إلى قسم الصيانة والمسؤول ودائرة الإنتاج.");
+  showSaveResult(saved, "✅ تم حفظ نموذج الصيانة.");
   openMaintenanceJobModal(sheet.id);
 }
 
@@ -1008,81 +963,6 @@ setInterval(function () {
     renderLeaderFeederInbox();
   }
 }, 600);
-// === بداية: إضافة زر إرسال تقرير قائد الآلة إلى دائرة الإنتاج (للقراءة فقط) ===
-async function sendLeaderDataToProdDept() {
-  if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
-
-  const m = Number(document.getElementById("ldMachine")?.value || 0);
-  const s = Number(document.getElementById("ldShift")?.value || 0);
-  const shiftNames = ["الصباح", "المساء", "الليل"];
-  const machines = (typeof machineNames !== "undefined" && Array.isArray(machineNames))
-    ? machineNames
-    : ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-
-  const start = +document.getElementById("ldStart")?.value || 0;
-  const end = +document.getElementById("ldEnd")?.value || 0;
-  const waste = +document.getElementById("ldWaste")?.value || 0;
-  const total = Math.max(0, end - start);
-  const good = Math.max(0, total - waste);
-  const pct = total > 0 ? ((waste / total) * 100).toFixed(2) : "0";
-
-  const sigInfo = document.getElementById("ldSigInfo")?.value?.trim() || "غير محدد";
-  const issue = document.getElementById("ldIssue")?.value?.trim() || "لا توجد ملاحظات";
-  const status = document.getElementById("ldIssueStatus")?.value || "تعمل بشكل طبيعي";
-  const att = (typeof getAttendanceSummaryText === "function")
-    ? getAttendanceSummaryText(m, s)
-    : { crew: [], presentCount: 0, text: "" };
-
-  const reportPayload = {
-    machineIdx: m,
-    machineName: machines[m],
-    shiftIdx: s,
-    shiftName: shiftNames[s],
-    date: window.getLocalDateKey(),
-    dayName: new Date().toLocaleDateString("ar-SA", { weekday: "long" }),
-    sig: sigInfo,
-    start: start,
-    end: end,
-    total: total,
-    good: good,
-    waste: waste,
-    workers: att.crew,
-    remarks: `${status} - ${issue} | ${att.text}`,
-    readOnlyProdDept: true
-  };
-
-  if (!Array.isArray(appState.reports)) appState.reports = [];
-  if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = [];
-
-  appState.latestOfficialReport = reportPayload;
-
-  appState.reports.unshift({
-    machine: `📊 [دائرة الإنتاج] ${machines[m]} - ${shiftNames[s]}`,
-    date: new Date().toLocaleString("ar-SA"),
-    done: `الملزمة: ${sigInfo} | العداد: (${start} ➔ ${end}) | السليم: ${good.toLocaleString()} | الحضور: ${att.presentCount}`,
-    dropped: `التالف: ${waste.toLocaleString()} (${pct}%) | الحالة: ${status} | ملاحظات: ${issue}`,
-    rawProData: reportPayload,
-    readOnly: true
-  });
-
-  appState.productionDeptCards.unshift({
-    id: Date.now(),
-    type: "leader_production_report",
-    title: `تقرير قائد الآلة (${machines[m]} - ${shiftNames[s]})`,
-    machine: machines[m],
-    shiftIdx: s,
-    date: reportPayload.date,
-    timestamp: new Date().toLocaleString("ar-SA"),
-    readOnly: true,
-    rawProData: reportPayload
-  });
-
-  if (typeof renderReports === "function") renderReports();
-  if (typeof saveToCloud === "function") await saveToCloud();
-
-  alert(`✅ تم إرسال تقرير (${machines[m]} - وردية ${shiftNames[s]}) إلى دائرة الإنتاج (للقراءة فقط) بنجاح!`);
-}
-
 // === فتح الورقة الرسمية (جدول الـ 8 ساعات) من لوحة قائد الآلة ===
 function openLeaderOfficial8HourSheet() {
   const m = Number(document.getElementById("ldMachine")?.value || 0);
@@ -1109,30 +989,5 @@ function openLeaderOfficial8HourSheet() {
   if (extraHost) extraHost.style.display = "none";
   if (page1) page1.style.display = "block";
 }
-
-function injectLeaderSendToProdBtn() {
-  const lc = document.getElementById("leaderContainer");
-  if (!lc || document.getElementById("btnLeaderSendToProdDept")) return;
-
-  const targetBtn = lc.querySelector("button[onclick*='saveLeaderProductionReport']");
-  if (!targetBtn) return;
-
-  const btn = document.createElement("button");
-  btn.id = "btnLeaderSendToProdDept";
-  btn.type = "button";
-  btn.textContent = "📊 إرسال إلى دائرة الإنتاج (للقراءة فقط)";
-  btn.style.cssText = "width:100%; background:#0284c7; color:#fff; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:8px;";
-  btn.onclick = sendLeaderDataToProdDept;
-
-  targetBtn.parentNode.parentNode.insertBefore(btn, targetBtn.parentNode.nextSibling);
-}
-
-setInterval(function () {
-  const lv = document.getElementById("leaderView");
-  if (lv && lv.style.display !== "none") {
-    injectLeaderSendToProdBtn();
-  }
-}, 500);
-
 
   
