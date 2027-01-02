@@ -270,7 +270,6 @@ function renderFeeder() {
     }),
     el("div", { style: "display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;" }, [
       makeTargetCb("sendToLeader", "🎛️ قائد الآلة"),
-      makeTargetCb("sendToProdDept", "📊 دائرة الإنتاج"),
       makeTargetCb("sendToAdmin", "👑 المسؤول"),
       makeTargetCb("sendToReports", "📝 التقارير")
     ])
@@ -781,11 +780,10 @@ function renderShiftMatSheetSection(parent, isLeaderEditMode) {
 async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
   if (typeof appState === "undefined") return alert("قاعدة البيانات غير جاهزة");
   const toLeader = isLeaderEditMode ? true : document.getElementById("sendToLeader")?.checked;
-  const toProdDept = isLeaderEditMode ? false : document.getElementById("sendToProdDept")?.checked;
   const toAdmin = isLeaderEditMode ? true : document.getElementById("sendToAdmin")?.checked;
   const toReports = isLeaderEditMode ? true : document.getElementById("sendToReports")?.checked;
 
-  if (!toLeader && !toProdDept && !toAdmin && !toReports) {
+  if (!toLeader && !toAdmin && !toReports) {
     return alert("⚠️ يرجى تحديد جهة واحدة على الأقل لإرسال البطاقة إليها.");
   }
 
@@ -826,8 +824,6 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
 
   if (!Array.isArray(appState.feederCards)) appState.feederCards = [];
   if (!Array.isArray(appState.leaderInbox)) appState.leaderInbox = [];
-  if (!Array.isArray(appState.productionDeptCards)) appState.productionDeptCards = [];
-  if (!Array.isArray(appState.productionDeptInbox)) appState.productionDeptInbox = [];
   if (!Array.isArray(appState.reports)) appState.reports = [];
 
   const sentNames = [];
@@ -836,16 +832,6 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
     if (exIdx !== -1) appState.leaderInbox[exIdx] = { ...appState.leaderInbox[exIdx], ...record };
     else appState.leaderInbox.unshift(record);
     sentNames.push("قائد الآلة");
-  }
-  if (toProdDept) {
-    appState.productionDeptInbox.unshift({
-      ...record,
-      readOnly: true,
-      summary: isReels
-        ? `الإصدار: ${payload.edition || "—"} | الكمية: ${payload.qtySig || "0"}\nالسليم: ${payload.soundWt || "0"} | التالف: ${payload.wastePaperWt || "0"}`
-        : `الإصدار: ${payload.edition || "—"} | الملزمة: ${payload.sigNo || "—"}\nالملازم السليمة: ${payload.soundSigs || "0"} | المتلفة: ${payload.damagedSigs || "0"}\nالتفاصيل: ${payload.edition || "—"}`
-    });
-    sentNames.push("دائرة الإنتاج");
   }
   if (toAdmin) {
     appState.feederCards.unshift(record);
@@ -870,7 +856,7 @@ async function saveAndSendActiveFeederSheet(isLeaderEditMode) {
 
   if (typeof saveToCloud === "function") {
     const saved = await saveToCloud();
-    showProductionSendResult(saved, isLeaderEditMode
+    showSaveResult(saved, isLeaderEditMode
       ? "✅ تم حفظ تعديلات قائد الآلة بنجاح!"
       : "✅ تم حفظ البطاقة وإرسالها إلى:\n• " + sentNames.join("\n• "));
   }

@@ -112,7 +112,6 @@
     const items = Array.from(grid.querySelectorAll(".circle-item"));
     const findByText = (txt) => items.find(el => el.innerText.includes(txt));
     const ordered = [
-      findByText("دائرة الإنتاج") || findByText("تقرير الإنتاج"),
       findByText("قائد الآلة"),
       findByText("وحدة التغذية"),
       findByText("الصيانة"),
@@ -145,8 +144,7 @@
 
     const tabs = [
       { label: "🏠 الرئيسية", fn: () => { if (typeof goHome === "function") goHome(); } },
-      { label: "📊 دائرة الإنتاج", fn: () => { if (typeof openShiftReport === "function") openShiftReport(); } },
-      { label: "🎛️ قائد الآلة", fn: () => { if (typeof openShiftReport === "function") openShiftReport(); } },
+      { label: "🎛️ قائد الآلة", fn: () => { if (typeof openView === "function") openView("leaderView"); } },
       { label: "🔄 وحدة التغذية", fn: () => { if (typeof openView === "function") openView("feederView"); } },
       { label: "🛠️ الصيانة", fn: () => { if (typeof openView === "function") openView("maintView"); } },
       { label: "📝 التقارير", fn: () => { if (typeof openView === "function") openView("reportsView"); } },

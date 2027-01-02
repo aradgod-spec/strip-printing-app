@@ -405,15 +405,11 @@ window.renderShiftReportForm = function (customHost, optMachine, optShift, snaps
     saveQBtn.type = "button";
     saveQBtn.onclick = () => saveQuarterUpdateDraft(false);
 
-    const sendProdBtn = mk("button", "width:100%; background:#15803d; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; font-size:0.9rem; cursor:pointer;", "🏭 إرسال التقرير إلى دائرة الإنتاج (دفتر الإنتاج اليومي 🔒)");
-    sendProdBtn.type = "button";
-    sendProdBtn.onclick = () => sendOfficialSheetToDailyBook();
-
     const clearBtn = mk("button", "width:100%; background:#dc2626; color:#fff; border:none; padding:11px; border-radius:8px; font-weight:bold; font-size:0.9rem; cursor:pointer;", "🗑️ مسح التقرير للكتابة من جديد");
     clearBtn.type = "button";
     clearBtn.onclick = () => clearOfficialShiftReportDraft();
 
-    actions.append(saveQBtn, sendProdBtn, clearBtn);
+    actions.append(saveQBtn, clearBtn);
     box.appendChild(actions);
   }
 };
@@ -614,35 +610,6 @@ window.restoreQuarterUpdateDraft = function () {
     }
     window.calcShiftSigs();
   } catch (e) {}
-};
-
-window.sendOfficialSheetToDailyBook = async function () {
-  const snap = buildOfficialPaperSnapshot();
-  if (!snap) return;
-  if (typeof window.appState === "undefined") window.appState = {};
-  if (!Array.isArray(appState.lockedLeaderReports)) appState.lockedLeaderReports = [];
-
-  const rec = {
-    id: Date.now(),
-    machine: snap.machineName,
-    shift: snap.shiftName,
-    dest: "all",
-    total: snap.total,
-    good: snap.good,
-    waste: snap.waste,
-    hours: snap.hours,
-    stops: "الورقة الرسمية المعتمدة",
-    remarks: snap.remarks,
-    date: new Date().toLocaleString("ar-SA"),
-    locked: true,
-    paperSnapshot: snap
-  };
-
-  appState.lockedLeaderReports.unshift(rec);
-  try { localStorage.removeItem(getQuarterDraftKey()); } catch (e) {}
-  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
-  if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
-  showProductionSendResult(saved, "✅ تم حفظ وإرسال الورقة الرسمية إلى دفتر دائرة الإنتاج (للقراءة فقط 🔒).");
 };
 
 window.openSentOfficialPaper = function (reportId) {

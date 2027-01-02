@@ -59,7 +59,6 @@
   </header>
   <div id="quickTopNavBar">
     <button type="button" class="qnav-chip active-chip" onclick="navJump(this, () => goHome())">🏠 الرئيسية</button>
-    <button type="button" class="qnav-chip" onclick="navJump(this, () => openShiftReport())">📊 دائرة الإنتاج</button>
     <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('leaderView'))">🎛️ قائد الآلة</button>
     <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('feederView'))">🔄 وحدة التغذية</button>
     <button type="button" class="qnav-chip" onclick="navJump(this, () => openView('maintView'))">🛠️ الصيانة</button>
@@ -92,10 +91,6 @@
       </style>
 
       <div class="modern-cards-grid">
-        <div class="m-card" style="--accent:#4ade80" onclick="openShiftReport()">
-          <img src="IMG_0c179981-0276-4b1f-820a-1cebc7da340d.jpg" alt="دائرة الإنتاج" />
-          <span>دائرة الإنتاج</span>
-        </div>
         <div class="m-card" style="--accent:#38bdf8" onclick="openView('leaderView')">
           <img src="image_67d9ad72.jpg" alt="قائد الآلة" />
           <span>قائد الآلة</span>

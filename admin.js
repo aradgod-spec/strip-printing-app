@@ -125,7 +125,6 @@ function applyAllUI() {
   if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
   if (typeof renderExitPermitsInAdmin === "function") renderExitPermitsInAdmin();
   if (typeof renderMaintenanceJobsInAdmin === "function") renderMaintenanceJobsInAdmin();
-  if (typeof injectUniversalProductionSendButton === "function") injectUniversalProductionSendButton();
 }
 
 async function checkServerAdminPin(pinInput) {
@@ -311,119 +310,10 @@ function renderCustomIcons() {
 
 function openCustomPage(i) { const ic = appState.customIcons[i]; document.getElementById("customPageTitle").innerText = `${ic.emoji} ${ic.title}`; document.getElementById("customPageContent").innerText = ic.body; openView("customPageView"); }
 
-async function sendItemToProductionDept(options) {
-  if (!options || typeof options !== "object") return;
-  if (!Array.isArray(appState.productionDeptInbox)) appState.productionDeptInbox = [];
-
-  const machineNamesAr = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-  const shiftNamesAr = ["الصباح", "المساء", "الليل"];
-  let machineIdx = Number(options.machineIdx);
-  let shiftIdx = Number(options.shiftIdx);
-  if (!Number.isInteger(machineIdx) || machineIdx < 0 || machineIdx > 2) machineIdx = 0;
-  if (!Number.isInteger(shiftIdx) || shiftIdx < 0 || shiftIdx > 2) shiftIdx = 0;
-  const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(String(options.dateKey || ""))
-    ? String(options.dateKey)
-    : window.getLocalDateKey();
-
-  const record = {
-    id: options.id || Date.now(),
-    type: options.type || "production_report",
-    title: options.title || "تقرير مسجل",
-    machine: options.machine || machineNamesAr[machineIdx] || "",
-    machineIdx,
-    shift: options.shift || shiftNamesAr[shiftIdx] || "",
-    shiftIdx,
-    date: dateKey,
-    timestamp: options.timestamp || new Date().toLocaleString("ar-SA"),
-    readOnly: true,
-    summary: options.summary || "",
-    payload: options.payload || {}
-  };
-
-  appState.productionDeptInbox.unshift(record);
-  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
-  if (typeof renderLockedReportsInTargets === "function") renderLockedReportsInTargets();
-  if (typeof window.renderProductionDeptNotebook === "function") window.renderProductionDeptNotebook();
-  return saved;
-}
-
-function showProductionSendResult(saved, successMessage) {
+function showSaveResult(saved, successMessage) {
   alert(saved
     ? successMessage
-    : "⚠️ لم يؤكد النظام حفظ الإرسال في السحابة. تحقق من حالة المزامنة قبل الاعتماد على ظهوره في الأجهزة الأخرى.");
-}
-
-function openProductionSendModal(prefill) {
-  const existing = document.getElementById("productionSendModal");
-  if (existing) existing.remove();
-  const machines = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"];
-  const shifts = ["الصباح", "المساء", "الليل"];
-  const data = prefill && typeof prefill === "object" ? prefill : {};
-  const today = window.getLocalDateKey();
-  const modal = document.createElement("div");
-  modal.id = "productionSendModal";
-  modal.style.cssText = "position:fixed;z-index:3200;inset:0;background:rgba(15,23,42,.78);overflow:auto;padding:12px;";
-  modal.innerHTML = `
-    <div style="width:100%;max-width:620px;margin:0 auto;background:#f8fafc;color:#0f172a;padding:16px;border-radius:12px;box-sizing:border-box;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <strong style="font-size:1rem;">📤 إرسال إلى دائرة الإنتاج - قراءة فقط</strong>
-        <button type="button" onclick="this.closest('#productionSendModal').remove()" style="background:#dc2626;color:#fff;border:none;border-radius:7px;padding:7px 10px;font-weight:bold;">إغلاق</button>
-      </div>
-      <label style="font-weight:bold;">عنوان التقرير
-        <input id="prodSendTitle" type="text" value="${String(data.title || "").replace(/["<>]/g, "")}" placeholder="مثال: تقرير الوردية اليومي">
-      </label>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-        <label style="font-weight:bold;">الآلة
-          <select id="prodSendMachine">${machines.map((name, i) => `<option value="${i}" ${i === Number(data.machineIdx || 0) ? "selected" : ""}>${name}</option>`).join("")}</select>
-        </label>
-        <label style="font-weight:bold;">الوردية
-          <select id="prodSendShift">${shifts.map((name, i) => `<option value="${i}" ${i === Number(data.shiftIdx || 0) ? "selected" : ""}>${name}</option>`).join("")}</select>
-        </label>
-        <label style="font-weight:bold;">التاريخ
-          <input id="prodSendDate" type="date" value="${String(data.dateKey || today)}">
-        </label>
-      </div>
-      <label style="font-weight:bold;">تفاصيل التقرير
-        <textarea id="prodSendContent" rows="8" placeholder="اكتب التقرير أو أضف أي تفاصيل تريد إرسالها..." style="width:100%;margin-top:5px;">${String(data.summary || "").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</textarea>
-      </label>
-      <button type="button" onclick="submitProductionSendModal()" style="width:100%;background:#15803d;color:#fff;border:none;border-radius:8px;padding:11px;font-weight:bold;margin-top:8px;">🔒 إرسال ومقفل للقراءة فقط</button>
-    </div>
-  `;
-  document.body.appendChild(modal);
-}
-
-async function submitProductionSendModal() {
-  const title = document.getElementById("prodSendTitle")?.value.trim();
-  const content = document.getElementById("prodSendContent")?.value.trim();
-  if (!title || !content) return alert("يرجى كتابة عنوان التقرير وتفاصيله.");
-  const machineIdx = Number(document.getElementById("prodSendMachine")?.value || 0);
-  const shiftIdx = Number(document.getElementById("prodSendShift")?.value || 0);
-  const dateKey = document.getElementById("prodSendDate")?.value || window.getLocalDateKey();
-  const saved = await sendItemToProductionDept({
-    type: "manual_report",
-    title,
-    summary: content,
-    machineIdx,
-    shiftIdx,
-    dateKey,
-    payload: { content }
-  });
-  document.getElementById("productionSendModal")?.remove();
-  showProductionSendResult(saved, "✅ تم إرسال التقرير إلى دائرة الإنتاج ومقفل للقراءة فقط.");
-}
-
-function injectUniversalProductionSendButton() {
-  const nav = document.getElementById("quickTopNavBar");
-  if (nav && !document.getElementById("navSendProductionChip")) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "navSendProductionChip";
-    btn.className = "qnav-chip";
-    btn.textContent = "📤 إرسال إلى الإنتاج";
-    btn.onclick = () => openProductionSendModal();
-    const adminChip = Array.from(nav.children).find(el => el.textContent.includes("المسؤول"));
-    adminChip ? nav.insertBefore(btn, adminChip) : nav.appendChild(btn);
-  }
+    : "⚠️ لم يؤكد النظام حفظ البيانات في السحابة. تحقق من حالة المزامنة قبل الاعتماد على ظهورها في الأجهزة الأخرى.");
 }
 
 async function addReport() {
@@ -431,17 +321,9 @@ async function addReport() {
   if (!done && !dropped) return alert("اكتب تفاصيل التقرير");
   const report = { machine, done: done || "—", dropped: dropped || "—", date: new Date().toLocaleString("ar-SA") };
   appState.reports.unshift(report);
-  const machineIdx = ["آلة كومباكتا 1", "آلة كومباكتا 2", "آلة الروتمان"].indexOf(machine);
-  const saved = await sendItemToProductionDept({
-    type: "daily_report",
-    title: `تقرير الوردية اليومي - ${machine}`,
-    machineIdx: machineIdx >= 0 ? machineIdx : 0,
-    shiftIdx: typeof currentShift === "number" ? currentShift : 0,
-    summary: `✅ المنجز: ${done || "—"}\n⛔ المستغنى عنه: ${dropped || "—"}`,
-    payload: report
-  });
+  const saved = typeof saveToCloud === "function" ? await saveToCloud() : false;
   document.getElementById("repDone").value = ""; document.getElementById("repDropped").value = ""; renderReports(); renderAdminReports();
-  showProductionSendResult(saved, "✅ تم حفظ التقرير وإرساله إلى دائرة الإنتاج.");
+  showSaveResult(saved, "✅ تم حفظ التقرير.");
 }
 function renderReports() { document.getElementById("reportsList").innerHTML = appState.reports.map(r => `<div class="item-card"><strong>${r.machine}</strong> (${r.date})<br>✅ المنجز: ${r.done}<br>⛔ المستغنى عنه: ${r.dropped}</div>`).join(""); }
 

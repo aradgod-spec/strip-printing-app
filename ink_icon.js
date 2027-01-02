@@ -89,7 +89,6 @@
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;"><div><label style="font-size:0.78rem;">الكمية في البرميل (جرام):</label><input type="number" id="inkBatchGrams" value="10000" inputmode="numeric" /></div>' +
         '<div><label style="font-size:0.78rem;">نوع الأبيض (الشحم):</label><select id="inkWhiteType"><option value="auto" selected>تلقائي ذكي (مقترح)</option><option value="opaque">شحم تفتيح معتم (تغطية)</option><option value="extender">شحم تخفيف شفاف (تركيز)</option></select></div></div>' +
         '<button class="submit-btn" style="background:#b45309;margin-top:8px;" onclick="computeInkRecipe()">احسب مقادير الخلط بالجرام ⚖️</button><div id="inkRecipeResultBox" style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(15,23,42,0.6);font-size:0.85rem;display:none;"></div></div>' +
-        '<div class="item-card"><strong>4. إرسال تقرير الحبر إلى دائرة الإنتاج</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><label>الآلة<select id="inkSendMachine"><option value="0">آلة كومباكتا 1</option><option value="1">آلة كومباكتا 2</option><option value="2">آلة الروتمان</option></select></label><label>الوردية<select id="inkSendShift"><option value="0">الصباح</option><option value="1">المساء</option><option value="2">الليل</option></select></label></div><button class="submit-btn" style="background:#15803d;margin-top:8px;" onclick="sendInkReportToProduction()">🔒 إرسال تقرير الحبر ومقفل للقراءة فقط</button></div>';
       container.appendChild(view);
     }
     renderInkMiniBadge();
@@ -220,34 +219,6 @@
     const colorBudget = Math.max(0, 1 - whiteShare - blackShare);
     return { white: whiteShare, black: blackShare, red: colorBudget * (wR / sumPig), green: colorBudget * (wG / sumPig), blue: colorBudget * (wB / sumPig) };
   }
-
-  window.sendInkReportToProduction = async function () {
-    const machineIdx = Number(document.getElementById('inkSendMachine')?.value || 0);
-    const shiftIdx = Number(document.getElementById('inkSendShift')?.value || 0);
-    const prePress = document.getElementById('prePressResultBox');
-    const recipe = document.getElementById('inkRecipeResultBox');
-    const summary = [
-      prePress && prePress.innerText ? prePress.innerText : 'لم يتم حساب ملخص ما قبل الطبع.',
-      recipe && recipe.innerText ? recipe.innerText : 'لم يتم حساب وصفة خلط الحبر.',
-      'مخزون الأحبار: ' + Object.values(inkData.tanks).map(t => `${t.label}: ${(t.grams / 1000).toFixed(1)} كجم`).join(' | ')
-    ].join('\n');
-
-    if (typeof sendItemToProductionDept !== 'function') return alert('تعذر الوصول إلى خدمة دائرة الإنتاج.');
-    const saved = await sendItemToProductionDept({
-      type: 'ink_report',
-      title: 'تقرير الحبر ومقادير الخلط',
-      machineIdx,
-      shiftIdx,
-      dateKey: window.getLocalDateKey(),
-      summary,
-      payload: {
-        inkData,
-        prePress: prePress ? prePress.innerText : '',
-        recipe: recipe ? recipe.innerText : ''
-      }
-    });
-    showProductionSendResult(saved, '✅ تم إرسال تقرير الحبر إلى دائرة الإنتاج ومقفل للقراءة فقط.');
-  };
 
   window.computeInkRecipe = function () {
     const mode = document.getElementById('inkCamMode').value;
