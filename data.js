@@ -21,12 +21,11 @@ const sheetColorOptions = [
 ];
 
 let appState = {
-  pin: "1234",
   color: "#1e3a8a",
   sheetColors: { m0: "#ffffff", m1: "#ffffff", m2: "#ffffff" },
   shiftTimes: ["06:00 إلى 14:00 (8 ساعات)", "14:00 إلى 22:00 (8 ساعات)", "22:00 إلى 06:00 (8 ساعات)", "الإجازات"],
   schedule: {}, staffPool: [], reports: [], decisions: [], customIcons: [], maintenanceJobSheets: [],
-  productionDeptInbox: []
+  productionDeptInbox: [], activityLogs: []
 };
 
 let currentMachine = 0, currentShift = 0, isAdmin = false, assignKey = "";
