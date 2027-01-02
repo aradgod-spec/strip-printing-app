@@ -82,17 +82,6 @@
   `;
   document.head.appendChild(navCss);
 
-  // دالة تنظيف وحذف الأزرار والأيقونات الزائدة من أي مكان في الصفحة
-  function removeUnwantedButtons() {
-    const unwantedTexts = ["دائرة الإنتاج", "تقرير الإنتاج", "إرسال إلى الإنتاج", "إرسال إلى تقرير الإنتاج"];
-    document.querySelectorAll("button, a, .circle-item, .qnav-chip").forEach(el => {
-      const txt = (el.innerText || el.textContent || "").trim();
-      if (unwantedTexts.some(bad => txt.includes(bad))) {
-        el.remove();
-      }
-    });
-  }
-
   // ضبط ارتفاع الترويسة تلقائياً لمنع تداخل الشريط مع أعلى الصفحة
   function syncHeaderOffset() {
     const header = document.querySelector("header");
@@ -116,15 +105,14 @@
     }
   }
 
-  // 2. إعادة ترتيب الأيقونات وإزالة أيقونة دائرة الإنتاج الزائدة
+  // 2. إعادة ترتيب الأيقونات بصرياً فقط
   function reorderHomeCircles() {
-    removeUnwantedButtons();
     const grid = document.querySelector("#homeView .circle-grid");
     if (!grid) return;
-
-    const remainingItems = Array.from(grid.querySelectorAll(".circle-item"));
-    const findByText = (txt) => remainingItems.find(el => el.innerText.includes(txt));
+    const items = Array.from(grid.querySelectorAll(".circle-item"));
+    const findByText = (txt) => items.find(el => el.innerText.includes(txt));
     const ordered = [
+      findByText("دائرة الإنتاج") || findByText("تقرير الإنتاج"),
       findByText("قائد الآلة"),
       findByText("وحدة التغذية"),
       findByText("الصيانة"),
@@ -157,6 +145,7 @@
 
     const tabs = [
       { label: "🏠 الرئيسية", fn: () => { if (typeof goHome === "function") goHome(); } },
+      { label: "📊 دائرة الإنتاج", fn: () => { if (typeof openShiftReport === "function") openShiftReport(); } },
       { label: "🎛️ قائد الآلة", fn: () => { if (typeof openShiftReport === "function") openShiftReport(); } },
       { label: "🔄 وحدة التغذية", fn: () => { if (typeof openView === "function") openView("feederView"); } },
       { label: "🛠️ الصيانة", fn: () => { if (typeof openView === "function") openView("maintView"); } },
@@ -195,9 +184,6 @@
   function initSafeNav() {
     reorderHomeCircles();
     buildQuickTopNav();
-    removeUnwantedButtons();
-    // تكرار الفحص بعد ثانية واحدة لحذف أي زر يضيفه ملف آخر متأخراً مثل pro_report.js
-    setTimeout(removeUnwantedButtons, 800);
     syncHeaderOffset();
   }
 
