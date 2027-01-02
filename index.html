@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes" />
   <meta name="theme-color" content="#0d4a44" />
-      <link rel="manifest" href="/manifest.json?v=16" />
-  <link rel="icon" type="image/png" href="/android-chrome-192x192.png" />
-  <link rel="apple-touch-icon" href="/android-chrome-512x512.png" />
+  <base href="./" />
+  <link rel="manifest" href="./manifest.json?v=17" />
+  <link rel="icon" type="image/png" href="./android-chrome-192x192.png" />
+  <link rel="apple-touch-icon" href="./android-chrome-512x512.png" />
 
   <title>قسم الطباعة الشريطية</title>
   <link rel="stylesheet" href="style.css" />
@@ -154,7 +155,7 @@
     document.getElementById('quickTopNavBar')?.insertAdjacentHTML('beforeend', '<button type="button" class="qnav-chip" onclick="navJump(this, () => openMyPersonalEvaluation())">⭐ تقييمي</button>');
   </script>
   <script>
-      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+      if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js?v=17'); }
     const fixIconsMap = { 'قائد الآلة':'image_67d9ad72.jpg', 'الصيانة':'image_25b367dc.jpg', 'التقارير':'image_2ce6755e.jpg', 'القرارات':'image_8acc8072.jpg' };
     document.querySelectorAll('.circle-btn img').forEach(img => { if (fixIconsMap[img.alt]) img.src = fixIconsMap[img.alt]; });
       
